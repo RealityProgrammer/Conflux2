@@ -7,14 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record AccountDeletionStatusQuery : IQuery<Result<AccountDeletionStatusDto>>, IAllowNonActiveAccount;
+public sealed record QueryAccountDeletionStatus : IQuery<Result<AccountDeletionStatusDto>>, IAllowNonActiveAccount;
 
-public sealed class AccountDeletionStatusQueryHandler(
+public sealed class QueryAccountDeletionStatusHandler(
     ICurrentUserService currentUserService,
     IUserAccountDeletionRepository userAccountDeletionRepository
-) : IQueryHandler<AccountDeletionStatusQuery, Result<AccountDeletionStatusDto>> {
+) : IQueryHandler<QueryAccountDeletionStatus, Result<AccountDeletionStatusDto>> {
     public async ValueTask<Result<AccountDeletionStatusDto>> Handle(
-        AccountDeletionStatusQuery query, 
+        QueryAccountDeletionStatus query,
         CancellationToken cancellationToken
     ) {
         if (currentUserService.UserId is not { } userId) {

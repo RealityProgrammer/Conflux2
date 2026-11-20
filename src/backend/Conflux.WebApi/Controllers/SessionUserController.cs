@@ -20,15 +20,15 @@ public sealed class SessionUserController(
     [HttpPost("avatar")]
     public async Task<ActionResult<ApiResponse<int>>> UploadAvatar([FromForm] UploadAvatarRequest request) {
         var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        
+
         if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out var userId)) {
             return BadRequest(new ApiResponse(Errors.InvalidIdentifier()));
         }
-        
+
         await using var avatarStream = request.File.OpenReadStream();
-        
+
         var result = await sender.Send(new UpdateProfileCommand(
-            userId, 
+            userId,
             default,
             default,
             default,
@@ -47,18 +47,18 @@ public sealed class SessionUserController(
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
-    
+
     [HttpPost("names")]
     public async Task<ActionResult<ApiResponse>> SetNames([FromBody] SetNamesRequest request) {
         Result result = await sender.Send(new SetUserNamesCommand(
             request.UserName,
             request.DisplayName
         ));
-        
+
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
         }
-        
+
         return result.Error.Code switch {
             nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
@@ -69,11 +69,11 @@ public sealed class SessionUserController(
     [HttpPost("lock-name")]
     public async Task<ActionResult<ApiResponse>> LockName() {
         Result result = await sender.Send(new LockNameCommand());
-        
+
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
         }
-        
+
         return result.Error.Code switch {
             nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
@@ -99,18 +99,18 @@ public sealed class SessionUserController(
             FileOperationType.Set => new(avatarStream),
             _ => default,
         };
-        
+
         Facet.Optional<Stream?> bannerField = request.Banner.Type switch {
             FileOperationType.Delete => new(null),
             FileOperationType.Set => new(bannerStream),
             _ => default,
         };
-        
+
         var result = await sender.Send(new UpdateProfileCommand(
-            userId, 
-            request.DisplayName, 
-            request.Pronouns, 
-            request.Biography, 
+            userId,
+            request.DisplayName,
+            request.Pronouns,
+            request.Biography,
             request.ManualPresenceStatus,
             avatarField,
             bannerField
@@ -129,12 +129,12 @@ public sealed class SessionUserController(
 
     [HttpGet("deletion")]
     public async Task<ActionResult<ApiResponse<AccountDeletionStatusDto>>> GetAccountDeletionStatus() {
-        var result = await sender.Send(new AccountDeletionStatusQuery());
-        
+        var result = await sender.Send(new QueryAccountDeletionStatus());
+
         if (result.IsSuccess) {
             return Ok(new ApiResponse<AccountDeletionStatusDto>(result.Value, Error.None));
         }
-        
+
         return result.Error.Code switch {
             nameof(Errors.NoPendingAccountDeletion) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
@@ -149,13 +149,13 @@ public sealed class SessionUserController(
         if (result.IsSuccess) {
             return Ok(new ApiResponse<IReadOnlyList<ServerEmojiGroupDto>>(result.Value!, Error.None));
         }
-        
+
         return result.Error.Code switch {
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
-    
+
     public sealed record SetNamesRequest(
         [Required(ErrorMessage = "Username is required."), StringLength(32, MinimumLength = 8, ErrorMessage = "Username must be between 8 and 32 characters.")]
         string UserName,
