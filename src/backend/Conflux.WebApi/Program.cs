@@ -637,19 +637,6 @@ if (app.Environment.IsDevelopment()) {
     var schemaPath = System.IO.Path.Combine(app.Environment.ContentRootPath, "schema.graphql");
     
     await File.WriteAllTextAsync(schemaPath, schemaText);
-    
-    // seeding database
-
-    var logger = services.GetRequiredService<ILogger<DatabaseSeedHelper>>();
-
-    try {
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        await using var dbContext = services.GetRequiredService<ApplicationDbContext>();
-        
-        await DatabaseSeedHelper.SeedUserAsync(userManager, dbContext, logger);
-    } catch (Exception e) {
-        logger.LogError(e, "Exception thrown while seeding the database.");
-    }
 }
 
 app.UseHttpsRedirection();

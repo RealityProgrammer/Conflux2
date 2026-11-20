@@ -1,17 +1,17 @@
 using Conflux.Application.Options;
-using Conflux.Application.Services;
 using Conflux.Domain;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using MailKit;
 
 namespace Conflux.Infrastructure.Services;
 
 internal sealed class MailService(
     IOptions<MailOptions> mailOptions,
     ILogger<MailService> logger
-) : IMailService {
+) : Conflux.Application.Services.IMailService {
     private readonly MailOptions _mailOptions = mailOptions.Value;
     
     public async Task<Result> SendHtmlEmailAsync(
@@ -29,7 +29,7 @@ internal sealed class MailService(
         };
         
         using var smtp = new SmtpClient();
-
+        
         try {
             await smtp.ConnectAsync(_mailOptions.ServerHost, _mailOptions.ServerPort, SecureSocketOptions.StartTls, cancellationToken);
             await smtp.AuthenticateAsync(_mailOptions.SenderEmail, _mailOptions.Password, cancellationToken);
