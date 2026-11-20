@@ -98,12 +98,6 @@ public sealed class AuthenticateController(
     
     [AllowAnonymous, HttpPost("register", Name = "Register"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> Register([FromBody] RegisterRequest request) {
-        if (request.Password != request.ConfirmPassword) {
-            return BadRequest(new ApiResponse(Errors.ValidationErrorsOccurred(new() {
-                [nameof(RegisterRequest.ConfirmPassword)] = ["Passwords are mismatch."],
-            })));
-        }
-        
         var response = await sender.Send(new RegisterCommand(request.Email, request.Password));
     
         if (response.IsSuccess) {
@@ -429,8 +423,7 @@ public sealed class AuthenticateController(
     
     public sealed record RegisterRequest(
         [Required, EmailAddress] string Email, 
-        [Required, DataType(DataType.Password)] string Password,
-        [Required, DataType(DataType.Password)] string ConfirmPassword
+        [Required, DataType(DataType.Password)] string Password
     );
     // ReSharper restore NotAccessedPositionalProperty.Global
 

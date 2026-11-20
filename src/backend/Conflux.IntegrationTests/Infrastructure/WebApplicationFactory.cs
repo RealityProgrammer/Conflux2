@@ -3,7 +3,7 @@ using TUnit.AspNetCore;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
-internal sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
+public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
     public PostgresFixture Postgres { get; set; } = null!;
     
