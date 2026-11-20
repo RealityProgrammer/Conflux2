@@ -102,9 +102,9 @@ var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.Authentic
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["JWT:Issuer"],
-        ValidAudience = builder.Configuration["JWT:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret at JWT:Secret."))),
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret."))),
         ClockSkew = TimeSpan.FromSeconds(30),
     };
 
@@ -299,7 +299,7 @@ builder.Services
     .AddScoped<IServerRoleVersioningService, ServerRoleVersioningService>()
     .AddScoped<IConversationMetadataProvider, ConversationMetadataProvider>()
     .AddSingleton<IEmailQueue, EmailQueue>()
-    .AddSingleton<IMailService, MailService>()
+    .AddSingleton<IEmailSender, EmailSender>()
     .AddScoped<IAuthMailService, AuthMailService>()
     .AddScoped<IPresenceCacheService, PresenceCacheService>()
     .AddScoped<IPresenceService, PresenceService>()

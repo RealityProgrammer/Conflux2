@@ -4,16 +4,16 @@ using Conflux.Domain;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record SessionsQueryResult(SessionDetails CurrentSession, List<SessionDetails> AllSessions);
+public sealed record QuerySessionsResult(SessionDetails CurrentSession, List<SessionDetails> AllSessions);
 
-public sealed record SessionsQuery : IQuery<Result<SessionsQueryResult>>;
+public sealed record QuerySessions : IQuery<Result<QuerySessionsResult>>;
 
-public sealed class SessionsQueryHandler(
+public sealed class QuerySessionsHandler(
     ICurrentUserService currentUserService,
     ISessionService sessionService
-) : IQueryHandler<SessionsQuery, Result<SessionsQueryResult>> {
-    public async ValueTask<Result<SessionsQueryResult>> Handle(
-        SessionsQuery query, 
+) : IQueryHandler<QuerySessions, Result<QuerySessionsResult>> {
+    public async ValueTask<Result<QuerySessionsResult>> Handle(
+        QuerySessions query,
         CancellationToken cancellationToken
     ) {
         if (currentUserService.UserId is not { } userId) {
@@ -29,9 +29,9 @@ public sealed class SessionsQueryHandler(
         if (currentSession == null) {
             return Errors.InvalidSession();
         }
-        
+
         var allSessions = await sessionService.GetSessions(userId);
-        
-        return Result<SessionsQueryResult>.Success(new(currentSession, allSessions));
+
+        return Result<QuerySessionsResult>.Success(new(currentSession, allSessions));
     }
 }

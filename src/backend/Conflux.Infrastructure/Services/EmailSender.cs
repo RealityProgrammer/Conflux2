@@ -8,10 +8,10 @@ using MailKit;
 
 namespace Conflux.Infrastructure.Services;
 
-internal sealed class MailService(
+internal sealed class EmailSender(
     IOptions<MailOptions> mailOptions,
-    ILogger<MailService> logger
-) : Conflux.Application.Services.IMailService {
+    ILogger<EmailSender> logger
+) : Conflux.Application.Services.IEmailSender {
     private readonly MailOptions _mailOptions = mailOptions.Value;
     
     public async Task<Result> SendHtmlEmailAsync(

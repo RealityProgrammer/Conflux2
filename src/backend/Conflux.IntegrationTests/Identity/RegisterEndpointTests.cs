@@ -1,6 +1,11 @@
+using Conflux.Application.Services;
+using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
+using Conflux.WebApi;
+using NSubstitute;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Identity;
 
@@ -14,19 +19,45 @@ public class RegisterEndpointTests : IntegrationTestsBase {
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("email");
     }
-    
+
     [Test]
     public async Task Register_WithMissingPassword_Return400() {
         var client = Factory.CreateClient();
-        
+
         var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
     }
-    
+
     [Test]
     public async Task Register_PasswordInsufficientLength_Return400() {
         var client = Factory.CreateClient();
@@ -37,8 +68,21 @@ public class RegisterEndpointTests : IntegrationTestsBase {
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
     }
-    
+
     [Test]
     public async Task Register_PasswordMissingNumerical_Return400() {
         var client = Factory.CreateClient();
@@ -49,8 +93,21 @@ public class RegisterEndpointTests : IntegrationTestsBase {
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
     }
-    
+
     [Test]
     public async Task Register_PasswordMissingSpecialCharacter_Return400() {
         var client = Factory.CreateClient();
@@ -61,8 +118,21 @@ public class RegisterEndpointTests : IntegrationTestsBase {
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
     }
-    
+
     [Test]
     public async Task Register_PasswordMissingUppercase_Return400() {
         var client = Factory.CreateClient();
@@ -73,17 +143,63 @@ public class RegisterEndpointTests : IntegrationTestsBase {
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
     }
-    
+
     [Test]
     public async Task Register_Successful_Return201() {
         var client = Factory.CreateClient();
 
+        string email = $"{GetIsolatedName("user")}@example.com";
+
         var response = await client.PostAsJsonAsync("api/auth/register", new {
-            email = $"{GetIsolatedName("user")}@example.com",
+            email,
             password = "Password1!",
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var queuedEmails = GlobalFactory.EmailQueueMock
+            .ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IEmailQueue.QueueEmail))
+            .Select(call => call.GetArguments()[0])
+            .OfType<EmailMessage>()
+            .ToList();
+
+        queuedEmails.Should().Contain(m => m.ToEmail == email);
+    }
+
+    [Test]
+    public async Task Register_DuplicateEmail_Return400() {
+        var client = Factory.CreateClient();
+
+        var email = $"{GetIsolatedName("user")}@example.com";
+
+        var response = await client.PostAsJsonAsync("api/auth/register", new {
+            email,
+            password = "Password1!",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        response = await client.PostAsJsonAsync("api/auth/register", new {
+            email,
+            password = "Password1!",
+        });
+
+        // general BadRequest instead of Conflicted
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

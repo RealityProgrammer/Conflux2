@@ -1,7 +1,100 @@
+using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
+using Conflux.WebApi;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Identity;
 
 public class LoginEndpointTests : IntegrationTestsBase {
-    
+    [Test]
+    public async Task Login_RequireAuthenticateEndpoint_Return401() {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("api/auth-healthcheck");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task Login_WithMissingEmail_Return400() {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("api/auth/login", new {
+            password = "Password1!",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("email");
+    }
+
+    [Test]
+    public async Task Login_WithMissingPassword_Return400() {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("api/auth/login", new {
+            email = $"{GetIsolatedName("user")}@example.com",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+
+        var jsonElement = apiResponse.Error.Details
+            .Should().BeOfType<JsonElement>().Which;
+
+        jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
+
+        jsonElement
+            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+            .Which.Key.Should().Be("password");
+    }
+
+    [Test]
+    public async Task Login_InvalidCredentials_Return400() {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("api/auth/login", new {
+            email = $"{GetIsolatedName("user")}@example.com",
+            password = "Password1!",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task Login_AfterRegister_Return200() {
+        var client = Factory.CreateClient();
+
+        var email = $"{GetIsolatedName("user")}@example.com";
+        var password = "Password123!";
+
+        var response = await client.PostAsJsonAsync("api/auth/register", new {
+            email,
+            password,
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        await LoginUser(client, email, password);
+
+        response = await client.GetAsync("api/auth-healthcheck");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }
