@@ -22,18 +22,18 @@ public sealed record UpdateProfileCommand(
 public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProfileCommand> {
     public UpdateProfileCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
-        
+
         RuleFor(c => c.DisplayName)
             .Must(p => !p.HasValue || p.Value is { Length: >= 8 and <= 48 })
-            .WithMessage("{PropertyName} must have at least 8 and maximum of 48 characters.");
+            .WithMessage(string.Format(ValidationMessages.StringLengthBetween_Format, 8, 48));
 
         RuleFor(c => c.Pronouns)
             .Must(p => !p.HasValue || p.Value is { Length: <= 32 })
-            .WithMessage("{PropertyName} cannot exceed 32 characters.");
+            .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 32));
         
         RuleFor(c => c.Biography)
             .Must(p => !p.HasValue || p.Value is { Length: <= 255 })
-            .WithMessage("{PropertyName} cannot exceed 255 characters.");
+            .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 255));
         
         RuleFor(c => c.Avatar)
             .Must(stream => !stream.HasValue || stream.Value == null || stream.Value.Length <= options.MaxAvatarSize)

@@ -22,7 +22,11 @@ public sealed class CreateServerInvitationCommandValidator : AbstractValidator<C
     public CreateServerInvitationCommandValidator() {
         RuleFor(c => c.MaxUses)
             .InclusiveBetween(1, 500_000)
-            .WithMessage("{PropertyName} must be between 1 or 500000.");
+            .WithMessage(ValidationMessages.NumericalValueBetweenInclusive);
+
+        RuleFor(c => c.ValidDuration)
+            .GreaterThan(TimeSpan.Zero)
+            .WithMessage(ValidationMessages.TimeSpanPositive);
     }
 }
 

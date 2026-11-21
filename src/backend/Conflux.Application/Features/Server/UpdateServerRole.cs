@@ -25,11 +25,11 @@ public sealed class UpdateServerRoleCommandValidator : AbstractValidator<UpdateS
     public UpdateServerRoleCommandValidator() {
         RuleFor(c => c.Name)
             .Must(name => !name.HasValue || name.Value is { Length: >= 1 and <= 32 })
-            .WithMessage("{PropertyName} must have at least 1 and maximum of 32 characters.");
+            .WithMessage(string.Format(ValidationMessages.StringLengthBetween_Format, 1, 32));
         
         RuleFor(c => c.AuthorizeLevel)
             .Must(level => !level.HasValue || level.Value is >= 0 and <= 500_000)
-            .WithMessage("Authorize level must be greater than or equal to 0 and less than or equal to 500000.");
+            .WithMessage(string.Format(ValidationMessages.NumericalValueBetweenInclusive_Format, 0, 500_000));
     }
 }
 

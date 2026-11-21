@@ -18,10 +18,7 @@
 
     <ItemGroup>
         <Using Include="AwesomeAssertions"/>
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="Servers\" />
+        <Using Include="NSubstitute"/>
     </ItemGroup>
     
 </Project>

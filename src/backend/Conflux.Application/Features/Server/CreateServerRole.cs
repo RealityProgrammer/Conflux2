@@ -21,7 +21,10 @@ public sealed record CreateServerRoleCommand(
 public sealed class CreateServerRoleCommandValidator : AbstractValidator<CreateServerRoleCommand> {
     public CreateServerRoleCommandValidator() {
         RuleFor(c => c.Name)
-            .Length(1, 32)
+            .NotNull()
+            .NotEmpty()
+            .WithMessage(ValidationMessages.PropertyRequired)
+            .MaximumLength(32)
             .WithMessage(ValidationMessages.StringLengthBetween);
     }
 }

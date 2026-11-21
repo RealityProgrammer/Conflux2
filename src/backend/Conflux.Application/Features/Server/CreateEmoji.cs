@@ -37,13 +37,7 @@ public sealed partial class CreateEmojiCommandValidator : AbstractValidator<Crea
         RuleFor(command => command.Image)
             .NotNull()
             .WithMessage(ValidationMessages.PropertyRequired)
-            .Must(stream => {
-                if (stream.CanSeek) {
-                    return stream.Length <= options.MaxEmojiSize;
-                }
-
-                return true;
-            })
+            .Must(stream => stream == null || stream.Length <= options.MaxEmojiSize)
             .WithMessage($"{{PropertyName}} cannot exceed {options.MaxEmojiSize.Bytes().Kilobytes}KB.");
     }
     

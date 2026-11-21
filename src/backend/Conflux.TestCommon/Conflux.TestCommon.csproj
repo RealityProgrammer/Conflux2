@@ -14,5 +14,11 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
     </ItemGroup>
+    
+    <ItemGroup>
+      <Reference Include="TUnit.Core">
+        <HintPath>..\..\..\..\..\.nuget\packages\tunit.core\1.87.12\lib\net10.0\TUnit.Core.dll</HintPath>
+      </Reference>
+    </ItemGroup>
 
 </Project>

@@ -27,8 +27,8 @@ public sealed class CreateServerCommandValidator : AbstractValidator<CreateServe
             .NotNull()
             .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
-            .Length(1, 48)
-            .WithMessage(ValidationMessages.StringLengthBetween);
+            .MaximumLength(48)
+            .WithMessage(ValidationMessages.StringMaxLength);
 
         RuleFor(c => c.AvatarStream)
             .Must(stream => stream == null || stream.Length <= options.MaxAvatarSize)

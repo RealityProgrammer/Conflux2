@@ -24,9 +24,14 @@ public sealed class CreateServerChannelCommandValidator : AbstractValidator<Crea
     public CreateServerChannelCommandValidator() {
         RuleFor(c => c.Name)
             .NotNull()
+            .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
-            .Length(1, 32)
-            .WithMessage(ValidationMessages.StringLengthBetween);
+            .MaximumLength(32)
+            .WithMessage(ValidationMessages.StringMaxLength);
+
+        RuleFor(c => c.Type)
+            .IsInEnum()
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
     }
 }
 

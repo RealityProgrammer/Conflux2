@@ -24,6 +24,9 @@
     <data name="StringLengthBetween" xml:space="preserve">
         <value>{PropertyName} must have at least {MinLength} and maximum of {MaxLength} characters.</value>
     </data>
+    <data name="StringLengthBetween_Format" xml:space="preserve">
+        <value>{{PropertyName}} must have at least {0} and maximum of {1} characters.</value>
+    </data>
     <data name="StringMaxLength" xml:space="preserve">
         <value>{PropertyName} cannot exceed {MaxLength} characters.</value>
     </data>
@@ -38,5 +41,17 @@
     </data>
     <data name="EnumUndefinedValue" xml:space="preserve">
         <value>{PropertyName} has undefined value.</value>
+    </data>
+    <data name="NumericalValueBetweenExclusive" xml:space="preserve">
+        <value>{PropertyName} must be between {From} and {To} (exclusive).</value>
+    </data>
+    <data name="NumericalValueBetweenExclusive_Format" xml:space="preserve">
+        <value>{{PropertyName}} must be between {0} and {1} (exclusive).</value>
+    </data>
+    <data name="NumericalValueBetweenInclusive" xml:space="preserve">
+        <value>{PropertyName} must be between {From} and {To} (inclusive).</value>
+    </data>
+    <data name="NumericalValueBetweenInclusive_Format" xml:space="preserve">
+        <value>{{PropertyName}} must be between {0} and {1} (inclusive).</value>
     </data>
 </root>
