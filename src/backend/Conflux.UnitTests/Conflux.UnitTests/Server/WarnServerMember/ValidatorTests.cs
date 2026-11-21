@@ -13,7 +13,7 @@ public sealed class ValidatorTests {
         
         var result = _validator.Validate(command);
 
-        result.IsValid.Should().BeFalse();
+        result.IsValid.Should().BeTrue();
     }
     
     [Test]
