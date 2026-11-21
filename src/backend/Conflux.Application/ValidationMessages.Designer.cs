@@ -80,5 +80,11 @@ namespace Conflux.Application {
                 return ResourceManager.GetString("MessageMaximumAttachmentsCount", resourceCulture);
             }
         }
+        
+        internal static string EnumUndefinedValue {
+            get {
+                return ResourceManager.GetString("EnumUndefinedValue", resourceCulture);
+            }
+        }
     }
 }

@@ -16,7 +16,7 @@ public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleRea
     public ToggleReactionCommandValidator() {
         RuleFor(c => c.Action)
             .IsInEnum()
-            .WithMessage("{PropertyName} is undefined.");
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
 
         RuleFor(c => c.ReactionKey)
             .Must(k => k.StartsWith("unicode.") || k.StartsWith("emoji."))

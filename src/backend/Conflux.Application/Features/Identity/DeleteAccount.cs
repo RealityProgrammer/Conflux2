@@ -17,6 +17,10 @@ public sealed record DeleteAccountCommand(
 
 public sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAccountCommand> {
     public DeleteAccountCommandValidator() {
+        RuleFor(c => c.Reason)
+            .IsInEnum()
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
+        
         RuleFor(c => c.ExtraMessage)
             .MaximumLength(255)
             .WithMessage(ValidationMessages.StringMaxLength);

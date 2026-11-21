@@ -17,7 +17,7 @@ public sealed class QueryTimelineMessagesValidator : AbstractValidator<QueryTime
     public QueryTimelineMessagesValidator() {
         RuleFor(x => x.LoadDirection)
             .IsInEnum()
-            .WithMessage("Invalid load direction.");
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
 
         RuleFor(x => x.CursorMessageId)
             .Null()

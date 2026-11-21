@@ -36,4 +36,7 @@
     <data name="MessageMaximumAttachmentsCount" xml:space="preserve">
         <value>A message can have at most {0} attachments.</value>
     </data>
+    <data name="EnumUndefinedValue" xml:space="preserve">
+        <value>{PropertyName} has undefined value.</value>
+    </data>
 </root>

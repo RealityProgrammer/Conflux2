@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Friends;
+using Conflux.Application.Features.Friend;
 using Conflux.WebApi.SignalR;
 using Facet;
 using Mediator;

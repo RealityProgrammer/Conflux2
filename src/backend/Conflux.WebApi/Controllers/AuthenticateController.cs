@@ -1,7 +1,7 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Enums;
 using Conflux.Application.Features.Identity;
-using Conflux.Application.Features.Users;
+using Conflux.Application.Features.User;
 using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.Attributes;

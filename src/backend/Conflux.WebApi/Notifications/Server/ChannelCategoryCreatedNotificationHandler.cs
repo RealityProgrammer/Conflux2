@@ -1,8 +1,6 @@
-using Conflux.Application.Features.Servers;
-using Conflux.Domain.Dto;
+using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
 using Facet;
-using Facet.Extensions;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 

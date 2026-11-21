@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TUnit" Version="1.8*"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\Conflux.Application\Conflux.Application.csproj" />
+      <ProjectReference Include="..\..\Conflux.TestCommon\Conflux.TestCommon.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="AwesomeAssertions"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Servers\" />
+    </ItemGroup>
+    
+</Project>

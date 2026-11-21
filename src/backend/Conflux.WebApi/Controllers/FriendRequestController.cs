@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Friends;
+using Conflux.Application.Features.Friend;
 using Conflux.Domain;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;

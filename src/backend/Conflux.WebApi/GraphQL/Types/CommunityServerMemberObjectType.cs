@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Infrastructure;
@@ -9,7 +9,6 @@ using Conflux.WebApi.Helpers;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Frozen;
-using System.Runtime.Intrinsics.Arm;
 
 namespace Conflux.WebApi.GraphQL.Types;
 

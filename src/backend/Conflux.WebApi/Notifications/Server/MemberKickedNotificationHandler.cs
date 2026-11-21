@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.SignalR;

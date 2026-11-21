@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Notifications;
+using Conflux.Application.Features.Notification;
 using Conflux.Domain;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;

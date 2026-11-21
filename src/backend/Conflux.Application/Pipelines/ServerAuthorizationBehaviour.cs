@@ -1,5 +1,5 @@
 using Conflux.Application.Features;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Enums;

@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain.Dto;
 using Conflux.WebApi.SignalR;
 using Facet;

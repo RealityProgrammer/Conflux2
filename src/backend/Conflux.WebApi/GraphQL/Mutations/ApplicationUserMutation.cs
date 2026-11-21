@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Users;
+using Conflux.Application.Features.User;
 using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.Helpers;

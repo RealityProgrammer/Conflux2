@@ -1,0 +1,35 @@
+using Conflux.Application.Dto;
+using Conflux.Domain;
+using Conflux.Domain.Enums;
+using Conflux.Domain.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+namespace Conflux.Application.Features.Server;
+
+public sealed record QueryEmojisForManagement(Guid ServerId) : IQuery<Result<List<EmojiManagementDto>>>, IServerCommand {
+    public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.ManageEmojis];
+};
+
+public sealed class QueryEmojisForManagementHandler(
+    IEmojiRepository emojiRepository
+) : IQueryHandler<QueryEmojisForManagement, Result<List<EmojiManagementDto>>> {
+    public async ValueTask<Result<List<EmojiManagementDto>>> Handle(
+        QueryEmojisForManagement query, 
+        CancellationToken cancellationToken
+    ) {
+        var results = await emojiRepository
+            .AsQueryable()
+            .Where(e => e.ServerId == query.ServerId)
+            .OrderBy(e => e.ShortCode)
+            .Include(e => e.Creator)
+            .Select(e => new EmojiManagementDto(
+                e.Id,
+                e.ShortCode,
+                e.CreatedAt,
+                new(e.CreatorId, e.Creator.DisplayName!, e.Creator.AvatarVersion)
+            ))
+            .ToListAsync(cancellationToken);
+        
+        return Result<List<EmojiManagementDto>>.Success(results);
+    }
+}

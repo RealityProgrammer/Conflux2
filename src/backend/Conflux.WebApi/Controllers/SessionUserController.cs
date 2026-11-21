@@ -1,6 +1,6 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Features.Identity;
-using Conflux.Application.Features.Users;
+using Conflux.Application.Features.User;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
@@ -8,7 +8,6 @@ using Conflux.WebApi.Dto;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
@@ -19,16 +18,9 @@ public sealed class SessionUserController(
 ) : ControllerBase {
     [HttpPost("avatar")]
     public async Task<ActionResult<ApiResponse<int>>> UploadAvatar([FromForm] UploadAvatarRequest request) {
-        var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-
-        if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out var userId)) {
-            return BadRequest(new ApiResponse(Errors.InvalidIdentifier()));
-        }
-
         await using var avatarStream = request.File.OpenReadStream();
 
         var result = await sender.Send(new UpdateProfileCommand(
-            userId,
             default,
             default,
             default,
@@ -85,29 +77,29 @@ public sealed class SessionUserController(
     public async Task<ActionResult<ApiResponse<UpdateProfileResult>>> UpdateProfile(
         [FromForm] UpdateProfileRequest request
     ) {
-        var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        await using var avatarStream = request.Avatar is { HasValue: true, Value.Type: FileOperationType.Set, Value.File: { } avatarFile } ? avatarFile.OpenReadStream() : Stream.Null;
+        Facet.Optional<Stream?> avatarField = default;
 
-        if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out var userId)) {
-            return BadRequest(new ApiResponse<PendingFriendRequestDto>(null, Errors.InvalidIdentifier()));
+        if (request.Avatar.HasValue) {
+            avatarField = request.Avatar.Value.Type switch {
+                FileOperationType.Delete => new(null),
+                FileOperationType.Set => ReferenceEquals(avatarStream, Stream.Null) ? default : new(avatarStream),
+                _ => default,
+            };
         }
 
-        await using var avatarStream = request.Avatar.Type == FileOperationType.Set ? request.Avatar.File!.OpenReadStream() : Stream.Null;
-        await using var bannerStream = request.Banner.Type == FileOperationType.Set ? request.Banner.File!.OpenReadStream() : Stream.Null;
+        await using var bannerStream = request.Banner is { HasValue: true, Value.Type: FileOperationType.Set, Value.File: { } bannerFile } ? bannerFile.OpenReadStream() : Stream.Null;
+        Facet.Optional<Stream?> bannerField = default;
 
-        Facet.Optional<Stream?> avatarField = request.Avatar.Type switch {
-            FileOperationType.Delete => new(null),
-            FileOperationType.Set => new(avatarStream),
-            _ => default,
-        };
-
-        Facet.Optional<Stream?> bannerField = request.Banner.Type switch {
-            FileOperationType.Delete => new(null),
-            FileOperationType.Set => new(bannerStream),
-            _ => default,
-        };
+        if (request.Banner.HasValue) {
+            bannerField = request.Banner.Value.Type switch {
+                FileOperationType.Delete => new(null),
+                FileOperationType.Set => ReferenceEquals(bannerStream, Stream.Null) ? default : new(bannerStream),
+                _ => default,
+            };
+        }
 
         var result = await sender.Send(new UpdateProfileCommand(
-            userId,
             request.DisplayName,
             request.Pronouns,
             request.Biography,
@@ -171,7 +163,7 @@ public sealed class SessionUserController(
         Facet.Optional<string> Pronouns,
         Facet.Optional<string> Biography,
         Facet.Optional<PresenceStatus> ManualPresenceStatus,
-        AvatarOperationInput Avatar,
-        AvatarOperationInput Banner
+        Facet.Optional<AvatarOperationInput> Avatar,
+        Facet.Optional<AvatarOperationInput> Banner
     );
 }

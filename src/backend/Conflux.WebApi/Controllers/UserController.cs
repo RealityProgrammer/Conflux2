@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Users;
+using Conflux.Application.Features.User;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
