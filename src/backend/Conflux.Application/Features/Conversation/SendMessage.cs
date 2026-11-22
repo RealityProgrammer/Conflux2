@@ -1,4 +1,5 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Helpers;
 using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
@@ -66,15 +67,15 @@ public sealed partial class SendMessageHandler(
     IConversationRepository conversationRepository,
     IConversationParticipantsProvider conversationParticipantsProvider,
     IConversationAuthorizeService conversationAuthorizeService,
+    IEmojiRepository emojiRepository,
     IUnitOfWork unitOfWork,
     IPublisher publisher,
-    IEmojiValidationService emojiValidationService,
     TimeProvider timeProvider,
     IMessageMediaService messageMediaService,
     ILogger<SendMessageHandler> logger
 ) : ICommandHandler<SendMessageCommand, Result<TimelineMessageDto>> {
     public async ValueTask<Result<TimelineMessageDto>> Handle(SendMessageCommand command, CancellationToken cancellationToken) {
-        if (currentUserService.UserId is not { } senderUserId) {
+        if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }
         
@@ -89,7 +90,7 @@ public sealed partial class SendMessageHandler(
             return Errors.ResourceNotFound("Conversation", [new("Id", conversationId.ToString())]);
         }
 
-        if (!await conversationAuthorizeService.CanSendMessage(senderUserId, conversationId, cancellationToken)) {
+        if (!await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken)) {
             return Errors.Forbidden("You are not allowed to send message in this conversation.");
         }
 
@@ -100,11 +101,14 @@ public sealed partial class SendMessageHandler(
 
         if (!string.IsNullOrEmpty(trimmedBody)) {
             markdownDocument = Markdown.Parse(trimmedBody);
+
+            var emojiIds = MarkdownHelpers.ExtractEmojiIds(markdownDocument);
             
             // ensure that user is allowed to use the emoji (user is member of the server contains the emoji).
-            var error = await emojiValidationService.ValidateMessageEmojis(markdownDocument, senderUserId, cancellationToken);
-            if (error != Error.None) {
-                return error;
+            var accessibleEmojisCount = await emojiRepository.CountAccessibleEmojis(emojiIds, userId, cancellationToken);
+            
+            if (emojiIds.Count != accessibleEmojisCount) {
+                return Errors.Forbidden("The message contains one or more emoji that you are not allowed to use.");
             }
         }
 
@@ -113,7 +117,7 @@ public sealed partial class SendMessageHandler(
         // create and update
         Message message = new() {
             Body = trimmedBody,
-            SenderUserId = senderUserId,
+            SenderUserId = userId,
             Conversation = conversation,
             ReplyToId = command.ReplyToId,
         };
@@ -147,7 +151,7 @@ public sealed partial class SendMessageHandler(
         try {
             await unitOfWork.SaveChangesAsync(cancellationToken);
         } catch (OperationCanceledException) {
-            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], cancellationToken);
+            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], CancellationToken.None);
             throw;
         } catch (Exception e) {
             await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], cancellationToken);
@@ -166,7 +170,7 @@ public sealed partial class SendMessageHandler(
                 .FirstOrDefaultAsync(CancellationToken.None),
             message.Body,
             [..message.Attachments.SelectFacets<MediaItem, MessageAttachmentDto>()],
-            await messageRepository
+            message.ReplyToId == null ? null : await messageRepository
                 .AsQueryable()
                 .Where(m => m.Id == message.ReplyToId)
                 .Select(m => new TimelineMessageReplyDto(m.Id, new(m.Sender!.Id, m.Sender!.DisplayName, m.Sender!.AvatarVersion), m.Body, m.Attachments.Count))
@@ -187,13 +191,13 @@ public sealed partial class SendMessageHandler(
         
         // publish mentioning notification
         // check regex isMatch to quickly discard any message that doesn't have any mentioning token
-        if (markdownDocument != null && MentionUserRegex.IsMatch(message.Body!)) {
+        if (markdownDocument != null && MarkdownHelpers.MentionUserRegex.IsMatch(message.Body!)) {
             await PublishMentionNotification(
                 conversation.Type,
                 conversationId, 
                 message.Id, 
                 markdownDocument,
-                senderUserId
+                userId
             );
         }
         
@@ -218,15 +222,10 @@ public sealed partial class SendMessageHandler(
         MarkdownDocument markdownDocument,
         Guid messageSenderId
     ) {
-        var userIds = new HashSet<Guid>();
+        var mentionedUserIds = MarkdownHelpers.ExtractMentionUserIds(markdownDocument);
+        mentionedUserIds.Remove(messageSenderId);   // prevent self-pinging
 
-        foreach (Block block in markdownDocument) {
-            TraverseObject(block, userIds);
-        }
-
-        userIds.Remove(messageSenderId);   // prevent self-pinging
-
-        if (userIds.Count > 0) {
+        if (mentionedUserIds.Count > 0) {
             MentionMessageSource? mentionSource;
             HashSet<Guid>? filteredUserIds;
             
@@ -237,11 +236,20 @@ public sealed partial class SendMessageHandler(
             switch (conversationType) {
                 case ConversationType.Direct:
                     mentionSource = new(new MentionFromDm(conversationId, messageSenderId), messageId);
+
+                    var queryable = conversationRepository
+                        .AsQueryable()
+                        .Where(c => c.Id == conversationId)
+                        .SelectMany(c => c.Participants.Select(p => p.User))
+                        .Where(u => mentionedUserIds.Contains(u.Id))
+                        .ToListAsync();
+                    GC.KeepAlive(queryable);
+                    
                     filteredUserIds = await conversationRepository
                         .AsQueryable()
                         .Where(c => c.Id == conversationId)
                         .SelectMany(c => c.Participants.Select(p => p.User))
-                        .Where(u => userIds.Contains(u.Id))
+                        .Where(u => mentionedUserIds.Contains(u.Id))
                         .Select(u => u.Id)
                         .ToHashSetAsync();
                     break;
@@ -262,7 +270,7 @@ public sealed partial class SendMessageHandler(
                         .AsQueryable()
                         .Where(c => c.Id == conversationId)
                         .SelectMany(c => c.Channel!.CommunityServer.Members.Select(m => m.User))
-                        .Where(u => userIds.Contains(u.Id))
+                        .Where(u => mentionedUserIds.Contains(u.Id))
                         .Select(u => u.Id)
                         .ToHashSetAsync();
                     break;
@@ -280,53 +288,5 @@ public sealed partial class SendMessageHandler(
                 ));
             }
         }
-        
-        return;
-
-        static void TraverseObject(MarkdownObject markdownObject, HashSet<Guid> userIds) {
-            while (true) {
-                // skip these blocks
-                if (markdownObject is CodeBlock or FencedCodeBlock or CodeInline or QuoteBlock) {
-                    return;
-                }
-
-                switch (markdownObject) {
-                    case ContainerBlock containerBlock:
-                        foreach (var children in containerBlock) {
-                            TraverseObject(children, userIds);
-                        }
-                        break;
-
-                    case LeafBlock leafBlock:
-                        if (leafBlock.Inline is { } inline) {
-                            markdownObject = inline;
-                            continue;
-                        }
-                        break;
-
-                    case ContainerInline containerInline:
-                        foreach (var children in containerInline) {
-                            TraverseObject(children, userIds);
-                        }
-                        break;
-
-                    case LiteralInline literalInline:
-                        var text = literalInline.Content.AsSpan();
-
-                        foreach (var match in MentionUserRegex.EnumerateMatches(text)) {
-                            ReadOnlySpan<char> userIdSlice = text.Slice(match.Index + 2, match.Length - 3);
-
-                            if (Guid.TryParse(userIdSlice, out Guid userId)) {
-                                userIds.Add(userId);
-                            }
-                        }
-                        break;
-                }
-                break;
-            }
-        }
     }
-
-    [GeneratedRegex(@":m([\da-f\-]+):", RegexOptions.Compiled)]
-    private static partial Regex MentionUserRegex { get; }
 }

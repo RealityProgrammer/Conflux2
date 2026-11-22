@@ -6,6 +6,7 @@ using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Humanizer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
@@ -72,8 +73,11 @@ public sealed partial class CreateEmojiHandler(
                 new(nameof(CommunityServer.Id), serverId.ToString()),
             ]);
         }
+
+        int emojiCount = await emojiRepository
+            .AsQueryable()
+            .CountAsync(x => x.Id == serverId, cancellationToken);
         
-        int emojiCount = await emojiRepository.CountByServerId(serverId, cancellationToken);
         if (emojiCount >= MaxEmojiCount) {
             return Errors.ServerEmojiLimit();
         }

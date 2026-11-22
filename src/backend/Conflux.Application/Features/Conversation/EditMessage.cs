@@ -1,4 +1,5 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Helpers;
 using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
@@ -51,9 +52,9 @@ public sealed class EditMessageHandler(
     TimeProvider timeProvider,
     IConversationAuthorizeService conversationAuthorizeService,
     IMessageMediaService messageMediaService,
+    IEmojiRepository emojiRepository,
     IUnitOfWork unitOfWork,
     IPublisher publisher,
-    IEmojiValidationService emojiValidationService,
     ILogger<EditMessageHandler> logger
 ) : ICommandHandler<EditMessageCommand, Result<EditedMessageDto>> {
     public async ValueTask<Result<EditedMessageDto>> Handle(EditMessageCommand command, CancellationToken cancellationToken) {
@@ -128,9 +129,13 @@ public sealed class EditMessageHandler(
         if (command.Body is { HasValue: true, Value: { } body } && !string.IsNullOrWhiteSpace(body)) {
             var markdownDocument = Markdown.Parse(body);
 
-            var error = await emojiValidationService.ValidateMessageEmojis(markdownDocument, userId, cancellationToken);
-            if (error != Error.None) {
-                return error;
+            var emojiIds = MarkdownHelpers.ExtractEmojiIds(markdownDocument);
+            
+            // ensure that user is allowed to use the emoji (user is member of the server contains the emoji).
+            var accessibleEmojisCount = await emojiRepository.CountAccessibleEmojis(emojiIds, userId, cancellationToken);
+            
+            if (emojiIds.Count != accessibleEmojisCount) {
+                return Errors.Forbidden("The message contains one or more emoji that you are not allowed to use.");
             }
         }
         

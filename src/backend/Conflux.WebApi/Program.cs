@@ -308,7 +308,6 @@ builder.Services
     .AddScoped<IConversationParticipantsProvider, ConversationParticipantsProvider>()
     .AddScoped<IServerEmojiCacheService, ServerEmojiCacheService>()
     .AddScoped<IServerEmojiProvider, ServerEmojiProvider>()
-    .AddScoped<IEmojiValidationService, EmojiValidationService>()
     .AddScoped<IServerMemberRepository, ServerMemberRepository>()
     .AddScoped<IUserRepository, UserRepository>()
     .AddScoped<IFriendRequestRepository, FriendRequestRepository>()

@@ -21,5 +21,9 @@
         <Using Include="NSubstitute"/>
         <Using Include="Conflux.TestCommon.Attributes"/>
     </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Features\" />
+    </ItemGroup>
     
 </Project>
