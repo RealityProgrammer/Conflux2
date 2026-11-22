@@ -3,6 +3,7 @@ using Conflux.Domain.Enums;
 
 namespace Conflux.UnitTests.Identity.DeleteAccount;
 
+[Category(nameof(DeleteAccount)), CategoryPrefixDisplayName]
 public sealed class ValidatorTests {
     private readonly DeleteAccountCommandValidator _validator = new();
 
@@ -13,11 +14,12 @@ public sealed class ValidatorTests {
         var result = _validator.Validate(command);
 
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountCommand.Reason));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Reason));
     }
 
     [Test]
-    public void Validate_EmptyExtraMessage_Succeeds() {
+    [Arguments(""), Arguments("    "), Arguments(null)]
+    public void Validate_EmptyOrNullOrWhitespaceExtraMessage_Succeeds(string? extraMessage) {
         var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, string.Empty, "Password1!");
         
         var result = _validator.Validate(command);
@@ -26,42 +28,37 @@ public sealed class ValidatorTests {
     }
     
     [Test]
-    public void Validate_ExtraMessageLength255_Succeeds() {
-        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, new('A', 255), "Password1!");
+    [Arguments(254, true), Arguments(255, true), Arguments(256, false)]
+    public void Validate_ExtraMessageLength_MatchesExpectedValidity(int length, bool expectedValid) {
+        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, new('A', length), "Password1!");
         
         var result = _validator.Validate(command);
         
+        result.IsValid.Should().Be(expectedValid);
+
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.ExtraMessage));
+        }
+    }
+    
+    [Test]
+    [Arguments(""), Arguments(null)]
+    public void Validate_EmptyOrNullRestorationPassword_Fails(string? restorationPassword) {
+        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, string.Empty, restorationPassword!);
+        
+        var result = _validator.Validate(command);
+        
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.RestorationPassword));
+    }
+
+    [Test]
+    public void Validate_WhitespaceRestorationPassword_Succeeds() {
+        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, string.Empty, "    ");
+
+        var result = _validator.Validate(command);
+
         result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_ExtraMessageLength256_Fails() {
-        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, new('A', 256), "Password1!");
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountCommand.ExtraMessage));
-    }
-    
-    [Test]
-    public void Validate_EmptyRestorationPassword_Fails() {
-        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, "", string.Empty);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountCommand.RestorationPassword));
-    }
-    
-    [Test]
-    public void Validate_NullRestorationPassword_Fails() {
-        var command = new DeleteAccountCommand(UserAccountDeleteReason.Other, "", null!);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountCommand.RestorationPassword));
     }
     
     [Test]

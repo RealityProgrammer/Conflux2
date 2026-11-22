@@ -77,27 +77,20 @@ public sealed class SessionUserController(
     public async Task<ActionResult<ApiResponse<UpdateProfileResult>>> UpdateProfile(
         [FromForm] UpdateProfileRequest request
     ) {
-        await using var avatarStream = request.Avatar is { HasValue: true, Value.Type: FileOperationType.Set, Value.File: { } avatarFile } ? avatarFile.OpenReadStream() : Stream.Null;
-        Facet.Optional<Stream?> avatarField = default;
+        await using var avatarStream = request.Avatar is { Type: FileOperationType.Set, File: { } avatarFile } ? avatarFile.OpenReadStream() : Stream.Null;
+        await using var bannerStream = request.Banner is { Type: FileOperationType.Set, File: { } bannerFile } ? bannerFile.OpenReadStream() : Stream.Null;
+        
+        Facet.Optional<Stream?> avatarField = request.Avatar.Type switch {
+            FileOperationType.Delete => new(null),
+            FileOperationType.Set => ReferenceEquals(avatarStream, Stream.Null) ? default : new(avatarStream),
+            _ => default,
+        };
 
-        if (request.Avatar.HasValue) {
-            avatarField = request.Avatar.Value.Type switch {
-                FileOperationType.Delete => new(null),
-                FileOperationType.Set => ReferenceEquals(avatarStream, Stream.Null) ? default : new(avatarStream),
-                _ => default,
-            };
-        }
-
-        await using var bannerStream = request.Banner is { HasValue: true, Value.Type: FileOperationType.Set, Value.File: { } bannerFile } ? bannerFile.OpenReadStream() : Stream.Null;
-        Facet.Optional<Stream?> bannerField = default;
-
-        if (request.Banner.HasValue) {
-            bannerField = request.Banner.Value.Type switch {
-                FileOperationType.Delete => new(null),
-                FileOperationType.Set => ReferenceEquals(bannerStream, Stream.Null) ? default : new(bannerStream),
-                _ => default,
-            };
-        }
+        Facet.Optional<Stream?> bannerField = request.Banner.Type switch {
+            FileOperationType.Delete => new(null),
+            FileOperationType.Set => ReferenceEquals(bannerStream, Stream.Null) ? default : new(bannerStream),
+            _ => default,
+        };
 
         var result = await sender.Send(new UpdateProfileCommand(
             request.DisplayName,
@@ -113,7 +106,7 @@ public sealed class SessionUserController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
@@ -163,7 +156,7 @@ public sealed class SessionUserController(
         Facet.Optional<string> Pronouns,
         Facet.Optional<string> Biography,
         Facet.Optional<PresenceStatus> ManualPresenceStatus,
-        Facet.Optional<AvatarOperationInput> Avatar,
-        Facet.Optional<AvatarOperationInput> Banner
+        AvatarOperationInput Avatar,
+        AvatarOperationInput Banner
     );
 }

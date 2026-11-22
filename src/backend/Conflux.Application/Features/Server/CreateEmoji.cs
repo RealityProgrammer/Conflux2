@@ -27,8 +27,9 @@ public sealed partial class CreateEmojiCommandValidator : AbstractValidator<Crea
         
         RuleFor(command => command.ShortCode)
             .NotNull()
-            .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
             .Matches(ShortCodeRegex())
             .WithMessage("{PropertyName} can only contain letters, numbers, dashes, and underscores.")
             .MaximumLength(48)

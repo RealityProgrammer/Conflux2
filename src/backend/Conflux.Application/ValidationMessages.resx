@@ -54,4 +54,7 @@
     <data name="NumericalValueBetweenInclusive_Format" xml:space="preserve">
         <value>{{PropertyName}} must be between {0} and {1} (inclusive).</value>
     </data>
+    <data name="StringNotEmpty" xml:space="preserve">
+        <value>{PropertyName} cannot be empty string.</value>
+    </data>
 </root>

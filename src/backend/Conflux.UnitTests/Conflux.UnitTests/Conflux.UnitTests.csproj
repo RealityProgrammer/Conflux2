@@ -19,6 +19,7 @@
     <ItemGroup>
         <Using Include="AwesomeAssertions"/>
         <Using Include="NSubstitute"/>
+        <Using Include="Conflux.TestCommon.Attributes"/>
     </ItemGroup>
     
 </Project>

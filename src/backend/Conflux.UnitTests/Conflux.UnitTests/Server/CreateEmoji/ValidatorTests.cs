@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Conflux.UnitTests.Server.CreateEmoji;
 
+[Category(nameof(CreateEmoji)), CategoryPrefixDisplayName]
 public sealed class ValidatorTests {
     // max emoji size 256KB for testing purpose
     private static readonly int MaxEmojiSize = (int)256.Kilobytes().Bytes;
@@ -14,44 +15,30 @@ public sealed class ValidatorTests {
     }));
     
     [Test]
-    public void Validate_NullShortCode_Fails() {
-        var command = new CreateEmojiCommand(Guid.Empty, null!, Stream.Null);
+    [Arguments(""), Arguments(null)]
+    public void Validate_NullOrEmptyShortCode_Fails(string? shortCode) {
+        var command = new CreateEmojiCommand(Guid.Empty, shortCode!, Stream.Null);
         
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.ShortCode));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.ShortCode));
     }
     
     [Test]
-    public void Validate_EmptyShortCode_Fails() {
-        var command = new CreateEmojiCommand(Guid.Empty, string.Empty, Stream.Null);
+    [Arguments(47, true), Arguments(48, true), Arguments(49, false)]
+    public void Validate_ShortCodeLength_MatchesExpectedValidity(int length, bool expectedValid) {
+        var command = new CreateEmojiCommand(Guid.Empty, new('A', length), Stream.Null);
         
         var result = _validator.Validate(command);
         
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.ShortCode));
+        result.IsValid.Should().Be(expectedValid);
+
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.ShortCode));
+        }
     }
 
-    [Test]
-    public void Validate_ShortCodeLength48_Succeeds() {
-        var command = new CreateEmojiCommand(Guid.Empty, new('A', 48), Stream.Null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
-    }
-
-    [Test]
-    public void Validate_ShortCodeLength49_Fails() {
-        var command = new CreateEmojiCommand(Guid.Empty, new('A', 49), Stream.Null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.ShortCode));
-    }
-    
     [Test]
     public void Validate_ShortCodeInvalidCharacter_Fails() {
         var command = new CreateEmojiCommand(Guid.Empty, "pepe!", Stream.Null);
@@ -59,7 +46,7 @@ public sealed class ValidatorTests {
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.ShortCode));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.ShortCode));
     }
     
     [Test]
@@ -78,7 +65,7 @@ public sealed class ValidatorTests {
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.Image));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Image));
     }
 
     [Test]
@@ -115,6 +102,6 @@ public sealed class ValidatorTests {
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateEmojiCommand.Image));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Image));
     }
 }

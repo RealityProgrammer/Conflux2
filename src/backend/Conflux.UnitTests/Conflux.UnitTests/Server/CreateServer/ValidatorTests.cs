@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Conflux.UnitTests.Server.CreateServer;
 
+[Category(nameof(CreateServer)), CategoryPrefixDisplayName]
 public sealed class ValidatorTests {
     private static readonly int MaxAvatarSize = (int)256.Kilobytes().Bytes;
     
@@ -13,42 +14,28 @@ public sealed class ValidatorTests {
     }));
     
     [Test]
-    public void Validate_NullName_Fails() {
-        var command = new CreateServerCommand(null!, Stream.Null);
+    [Arguments(""), Arguments(null)]
+    public void Validate_EmptyOrNullName_Fails(string? name) {
+        var command = new CreateServerCommand(name!, Stream.Null);
         
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateServerCommand.Name));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Name));
     }
     
     [Test]
-    public void Validate_EmptyName_Fails() {
-        var command = new CreateServerCommand(string.Empty, Stream.Null);
+    [Arguments(1, true), Arguments(47, true), Arguments(48, true), Arguments(49, false)]
+    public void Validate_NameLength_MatchesExpectedValidity(int length, bool expectedValid) {
+        var command = new CreateServerCommand(new('A', length), Stream.Null);
         
         var result = _validator.Validate(command);
         
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateServerCommand.Name));
-    }
-    
-    [Test]
-    public void Validate_NameLength48_Succeeds() {
-        var command = new CreateServerCommand(new('A', 48), Stream.Null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_NameLength49_Succeeds() {
-        var command = new CreateServerCommand(new('A', 49), Stream.Null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateServerCommand.Name));
+        result.IsValid.Should().Be(expectedValid);
+
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Name));
+        }
     }
     
     [Test]
@@ -94,6 +81,6 @@ public sealed class ValidatorTests {
         var result = _validator.Validate(command);
         
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateServerCommand.AvatarStream));
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.AvatarStream));
     }
 }

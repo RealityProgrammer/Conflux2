@@ -26,9 +26,10 @@ public sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAcco
             .WithMessage(ValidationMessages.StringMaxLength);
 
         RuleFor(c => c.RestorationPassword)
-            .NotEmpty()
             .NotNull()
-            .WithMessage(ValidationMessages.PropertyRequired);
+            .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEqual(string.Empty)
+            .WithMessage(ValidationMessages.StringNotEmpty);
     }
 }
 
@@ -63,7 +64,7 @@ public sealed class DeleteAccountHandler(
         UserAccountDeletion request = new() {
             UserId = userId,
             Reason = command.Reason,
-            ExtraMessage = command.ExtraMessage,
+            ExtraMessage = command.ExtraMessage?.Trim(),
             Status = UserAccountDeleteStatus.Pending,
             RestorationPasswordHash = hashedPassword,
         };

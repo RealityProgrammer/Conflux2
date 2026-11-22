@@ -2,12 +2,14 @@ using Conflux.Application.Features.Server;
 
 namespace Conflux.UnitTests.Server.KickServerMember;
 
+[Category(nameof(KickServerMember)), CategoryPrefixDisplayName]
 public sealed class ValidatorTests {
     private readonly KickServerMemberCommandValidator _validator = new();
 
     [Test]
-    public void Validate_EmptyReason_Succeeds() {
-        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, string.Empty);
+    [Arguments(""), Arguments(null)]
+    public void Validate_EmptyOrNullReason_Succeeds(string? reason) {
+        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, reason);
         
         var result = _validator.Validate(command);
 
@@ -15,39 +17,16 @@ public sealed class ValidatorTests {
     }
     
     [Test]
-    public void Validate_NullReason_Succeeds() {
-        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, null);
+    [Arguments(1, true), Arguments(255, true), Arguments(256, true), Arguments(257, false)]
+    public void Validate_ReasonLength_MatchesExpectedValidity(int length, bool expectedValid) {
+        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, new('A', length));
         
         var result = _validator.Validate(command);
 
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_ReasonLength255_Succeeds() {
-        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, new('A', 255));
-        
-        var result = _validator.Validate(command);
+        result.IsValid.Should().Be(expectedValid);
 
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_ReasonLength256_Succeeds() {
-        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, new('A', 256));
-        
-        var result = _validator.Validate(command);
-
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_ReasonLength257_Fails() {
-        var command = new KickServerMemberCommand(Guid.Empty, Guid.Empty, new('A', 257));
-        
-        var result = _validator.Validate(command);
-
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(KickServerMemberCommand.Reason));
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Reason));
+        }
     }
 }

@@ -116,5 +116,11 @@ namespace Conflux.Application {
                 return ResourceManager.GetString("NumericalValueBetweenInclusive_Format", resourceCulture);
             }
         }
+        
+        internal static string StringNotEmpty {
+            get {
+                return ResourceManager.GetString("StringNotEmpty", resourceCulture);
+            }
+        }
     }
 }

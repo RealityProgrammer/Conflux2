@@ -41,6 +41,11 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
         RuleForEach(c => c.Attachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
             .WithMessage($"Attachment {{CollectionIndex}} is larger than allowed size, maximum is {options.MaxMessageAttachmentSize.Bytes().Megabytes}MB ({options.MaxMessageAttachmentSize} bytes).");
+        
+        RuleFor(c => c)
+            .Must(c => !string.IsNullOrWhiteSpace(c.Body) || c.Attachments is { Count: > 0 })
+            .WithName(nameof(SendMessageCommand.Body))
+            .WithMessage("Message must contain text or at least one attachment.");
     }
 }
 
@@ -88,11 +93,13 @@ public sealed partial class SendMessageHandler(
             return Errors.Forbidden("You are not allowed to send message in this conversation.");
         }
 
+        string? trimmedBody = command.Body?.Trim();
+
         // parse the Markdown document here since we going to use it for both validation and extract mentioning.
         MarkdownDocument? markdownDocument = null;
 
-        if (!string.IsNullOrWhiteSpace(command.Body)) {
-            markdownDocument = Markdown.Parse(command.Body);
+        if (!string.IsNullOrEmpty(trimmedBody)) {
+            markdownDocument = Markdown.Parse(trimmedBody);
             
             // ensure that user is allowed to use the emoji (user is member of the server contains the emoji).
             var error = await emojiValidationService.ValidateMessageEmojis(markdownDocument, senderUserId, cancellationToken);
@@ -105,7 +112,7 @@ public sealed partial class SendMessageHandler(
 
         // create and update
         Message message = new() {
-            Body = command.Body,
+            Body = trimmedBody,
             SenderUserId = senderUserId,
             Conversation = conversation,
             ReplyToId = command.ReplyToId,

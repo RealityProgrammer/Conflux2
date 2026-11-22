@@ -24,8 +24,9 @@ public sealed class CreateServerChannelCommandValidator : AbstractValidator<Crea
     public CreateServerChannelCommandValidator() {
         RuleFor(c => c.Name)
             .NotNull()
-            .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
             .MaximumLength(32)
             .WithMessage(ValidationMessages.StringMaxLength);
 

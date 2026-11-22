@@ -31,7 +31,7 @@ public class UpdateProfileEndpointTests : IntegrationTestsBase {
         
         var response = await client.PatchAsync("api/users/me/profile", formContent);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
         apiResponse.Should().NotBeNull();

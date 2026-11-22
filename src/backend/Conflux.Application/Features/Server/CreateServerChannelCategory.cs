@@ -22,8 +22,9 @@ public sealed class CreateServerChannelCategoryCommandValidator : AbstractValida
     public CreateServerChannelCategoryCommandValidator() {
         RuleFor(c => c.Name)
             .NotNull()
-            .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
             .MaximumLength(32)
             .WithMessage(ValidationMessages.StringMaxLength);
     }

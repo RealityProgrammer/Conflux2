@@ -1,4 +1,5 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
@@ -7,8 +8,10 @@ using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Facet;
 using Facet.Extensions;
+using Humanizer;
 using Markdig;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Conversation;
@@ -23,7 +26,9 @@ public sealed record EditMessageCommand(
 
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageCommand> {
-    public EditMessageCommandValidator() {
+    public EditMessageCommandValidator(IOptions<MediaOptions> mediaOptions) {
+        var options = mediaOptions.Value;
+        
         RuleFor(c => c.Body)
             .Must(b => !b.HasValue || b.Value is not { Length: > 4000 })
             .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 4000));
@@ -31,6 +36,10 @@ public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageC
         RuleFor(c => c.AddAttachments)
             .Must(files => files is not { Count: > 4 })
             .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, 4));
+        
+        RuleForEach(c => c.AddAttachments)
+            .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
+            .WithMessage($"Attachment {{CollectionIndex}} is larger than allowed size, maximum is {options.MaxMessageAttachmentSize.Bytes().Megabytes}MB ({options.MaxMessageAttachmentSize} bytes).");
     }
 }
 

@@ -25,8 +25,9 @@ public sealed class CreateServerCommandValidator : AbstractValidator<CreateServe
         
         RuleFor(c => c.Name)
             .NotNull()
-            .NotEmpty()
             .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
             .MaximumLength(48)
             .WithMessage(ValidationMessages.StringMaxLength);
 

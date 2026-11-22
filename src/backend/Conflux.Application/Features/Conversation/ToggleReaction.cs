@@ -20,7 +20,7 @@ public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleRea
 
         RuleFor(c => c.ReactionKey)
             .Must(k => k.StartsWith("unicode.") || k.StartsWith("emoji."))
-            .WithMessage("{PropertyName} must starts with \"unicode.\" or \"server.\" prefix.");
+            .WithMessage("{PropertyName} must starts with \"unicode.\" or \"emoji.\" prefix.");
 
         RuleFor(c => c.ReactionKey)
             .Must(k => Guid.TryParse(k.AsSpan("emoji.".Length), out _))
