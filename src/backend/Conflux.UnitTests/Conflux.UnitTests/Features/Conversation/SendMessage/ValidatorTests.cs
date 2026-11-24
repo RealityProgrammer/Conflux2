@@ -47,47 +47,29 @@ public sealed class ValidatorTests {
         }
     }
     
-    [Test]
-    public void Validate_AddAttachmentsContentSizeSmallerThanMaximum_Succeeds() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxMessageAttachmentSize - 1);
-        
-        var command = new SendMessageCommand(Guid.Empty, null, [
-            new("file", stream),
-        ], null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
+    public static IEnumerable<Func<(int Size, bool ExpectedValid)>> AttachmentsContentSizeValidateDataSource() {
+        yield return () => (MaxMessageAttachmentSize - 1, true);
+        yield return () => (MaxMessageAttachmentSize, true);
+        yield return () => (MaxMessageAttachmentSize + 1, false);
     }
     
     [Test]
-    public void Validate_AddAttachmentsContentSizeEqualToMaximum_Succeeds() {
+    [MethodDataSource(typeof(ValidatorTests), nameof(AttachmentsContentSizeValidateDataSource))]
+    public void Validate_AddAttachmentsContentSize_MatchesExpectedValidity(int length, bool expectedValid) {
         var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxMessageAttachmentSize);
+        stream.Length.Returns(length);
         
-        var command = new SendMessageCommand(Guid.Empty, null, [
+        var command = new SendMessageCommand(Guid.Empty, string.Empty, [
             new("file", stream),
         ], null);
         
         var result = _validator.Validate(command);
         
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_AddAttachmentsContentSizeLargerThanMaximum_Fails() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxMessageAttachmentSize + 1);
-        
-        var command = new SendMessageCommand(Guid.Empty, null, [
-            new("file", stream),
-        ], null);
-        
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == $"{nameof(command.Attachments)}[0]");
+        result.IsValid.Should().Be(expectedValid);
+
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == $"{nameof(command.Attachments)}[0]");
+        }
     }
 
     [Test]

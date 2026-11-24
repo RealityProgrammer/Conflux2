@@ -25,7 +25,6 @@ public sealed record EditMessageCommand(
     IReadOnlyCollection<UploadFile> AddAttachments
 ) : ICommand<Result<EditedMessageDto>>, IConversationCommand;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageCommand> {
     public EditMessageCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
@@ -40,7 +39,7 @@ public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageC
         
         RuleForEach(c => c.AddAttachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
-            .WithMessage($"Attachment {{CollectionIndex}} is larger than allowed size, maximum is {options.MaxMessageAttachmentSize.Bytes().Megabytes}MB ({options.MaxMessageAttachmentSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileIndexMaxLength_Format, options.MaxMessageAttachmentSize.Bytes().Humanize(), options.MaxMessageAttachmentSize));
     }
 }
 

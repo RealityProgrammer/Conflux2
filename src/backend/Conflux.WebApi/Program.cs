@@ -25,6 +25,7 @@ using Conflux.Infrastructure.Repositories;
 using Conflux.Infrastructure.Services;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Conflux.WebApi.Extensions;
 using Conflux.WebApi.Filters;
 using Conflux.WebApi.GraphQL;
 using Conflux.WebApi.Workers;
@@ -263,14 +264,19 @@ builder.Services.AddMediator(options => {
     ];
     options.PipelineBehaviors = [
         typeof(ValidationBehavior<,>),
+        
+        typeof(RequiresActiveAccountBehavior<,>),
         typeof(ServerAuthorizationBehaviour<,>),
         typeof(ServerMemberInteractAuthorizationBehaviour<,>),
+        
         typeof(EnsureConversationParticipantBehavior<,>),
-        typeof(RequiresActiveAccountBehavior<,>),
     ];
     options.ServiceLifetime = ServiceLifetime.Scoped;
 });
-builder.Services.AddValidatorsFromAssemblyContaining(typeof(KickServerMemberCommandValidator));
+
+builder.Services
+    .AddValidators();
+
 builder.Services
     .AddSingleton<JoinTracker>()
     .AddSingleton<IConnectionTracker, ConnectionTracker>()

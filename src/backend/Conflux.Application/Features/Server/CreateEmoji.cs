@@ -21,7 +21,6 @@ public sealed record CreateEmojiCommand(
     public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.ManageEmojis, ServerPermission.CreateEmoji];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed partial class CreateEmojiCommandValidator : AbstractValidator<CreateEmojiCommand> {
     public CreateEmojiCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
@@ -40,7 +39,7 @@ public sealed partial class CreateEmojiCommandValidator : AbstractValidator<Crea
             .NotNull()
             .WithMessage(ValidationMessages.PropertyRequired)
             .Must(stream => stream == null || stream.Length <= options.MaxEmojiSize)
-            .WithMessage($"{{PropertyName}} cannot exceed {options.MaxEmojiSize.Bytes().Kilobytes}KB.");
+            .WithMessage(string.Format(ValidationMessages.FileMaxLength_Format, options.MaxEmojiSize.Bytes().Humanize(), options.MaxEmojiSize));
     }
     
     [GeneratedRegex(@"^[\w\-]+$", RegexOptions.None | RegexOptions.ECMAScript, matchTimeoutMilliseconds: 1000)]

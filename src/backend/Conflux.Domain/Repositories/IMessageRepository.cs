@@ -33,4 +33,11 @@ public interface IMessageRepository : IRepository<Message> {
         int limit,
         CancellationToken cancellationToken = default
     );
+
+    Task<bool> UpdatePinTime(
+        Guid conversationId, 
+        Guid messageId, 
+        DateTimeOffset? time, 
+        CancellationToken cancellationToken = default
+    );
 }

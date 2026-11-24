@@ -19,7 +19,6 @@ public sealed record KickServerMemberCommand(
     ];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class KickServerMemberCommandValidator : AbstractValidator<KickServerMemberCommand> {
     public KickServerMemberCommandValidator() {
         RuleFor(c => c.Reason)

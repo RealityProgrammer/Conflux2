@@ -122,5 +122,17 @@ namespace Conflux.Application {
                 return ResourceManager.GetString("StringNotEmpty", resourceCulture);
             }
         }
+        
+        internal static string FileMaxLength_Format {
+            get {
+                return ResourceManager.GetString("FileMaxLength_Format", resourceCulture);
+            }
+        }
+        
+        internal static string FileIndexMaxLength_Format {
+            get {
+                return ResourceManager.GetString("FileIndexMaxLength_Format", resourceCulture);
+            }
+        }
     }
 }

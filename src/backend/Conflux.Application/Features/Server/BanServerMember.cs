@@ -20,7 +20,6 @@ public sealed record BanServerMemberCommand(
     ];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class BanServerMemberCommandValidator : AbstractValidator<BanServerMemberCommand> {
     public BanServerMemberCommandValidator() {
         RuleFor(c => c.Reason)

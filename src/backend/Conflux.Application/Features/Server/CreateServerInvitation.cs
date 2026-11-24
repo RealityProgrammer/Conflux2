@@ -17,7 +17,6 @@ public sealed record CreateServerInvitationCommand(
     public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.CreateInvitation];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class CreateServerInvitationCommandValidator : AbstractValidator<CreateServerInvitationCommand> {
     public CreateServerInvitationCommandValidator() {
         RuleFor(c => c.MaxUses)

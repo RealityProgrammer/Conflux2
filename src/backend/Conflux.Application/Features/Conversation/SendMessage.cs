@@ -11,11 +11,8 @@ using Facet.Extensions;
 using Humanizer;
 using Markdig;
 using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
 
 namespace Conflux.Application.Features.Conversation;
 
@@ -26,7 +23,6 @@ public sealed record SendMessageCommand(
     Guid? ReplyToId
 ) : ICommand<Result<TimelineMessageDto>>, IConversationCommand;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageCommand> {
     public SendMessageCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
@@ -41,7 +37,7 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
 
         RuleForEach(c => c.Attachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
-            .WithMessage($"Attachment {{CollectionIndex}} is larger than allowed size, maximum is {options.MaxMessageAttachmentSize.Bytes().Megabytes}MB ({options.MaxMessageAttachmentSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileIndexMaxLength_Format, options.MaxMessageAttachmentSize.Bytes().Humanize(), options.MaxMessageAttachmentSize));
         
         RuleFor(c => c)
             .Must(c => !string.IsNullOrWhiteSpace(c.Body) || c.Attachments is { Count: > 0 })
@@ -60,7 +56,7 @@ public sealed record MentioningNotification(
     IReadOnlySet<Guid> MentioningUserIds
 ) : INotification;
 
-public sealed partial class SendMessageHandler(
+public sealed class SendMessageHandler(
     ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IMessageRepository messageRepository,
@@ -81,12 +77,13 @@ public sealed partial class SendMessageHandler(
         
         Guid conversationId = command.ConversationId;
         
-        Domain.Entities.Conversation? conversation = await conversationRepository
+        var conversationInfo = await conversationRepository
             .AsQueryable()
             .Where(c => c.Id == conversationId)
+            .Select(c => new { c.Id, c.Type })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (conversation == null) {
+        if (conversationInfo == null) {
             return Errors.ResourceNotFound("Conversation", [new("Id", conversationId.ToString())]);
         }
 
@@ -111,52 +108,59 @@ public sealed partial class SendMessageHandler(
                 return Errors.Forbidden("The message contains one or more emoji that you are not allowed to use.");
             }
         }
-
+        
         var utcNow = timeProvider.GetUtcNow();
-
-        // create and update
-        Message message = new() {
-            Body = trimmedBody,
-            SenderUserId = userId,
-            Conversation = conversation,
-            ReplyToId = command.ReplyToId,
-        };
-        
-        messageRepository.Add(message);
-        conversation.LatestMessageAt = utcNow;
-        
-        // upload attachments
         var uploadResults = await messageMediaService.UploadAttachments(command.Attachments, cancellationToken);
 
         if (!uploadResults.IsSuccess) {
-            return uploadResults.Error;
-        }
-
-        AttachmentUploadResult[] attachmentUploadResults = uploadResults.Value!;
-
-        // add MediaItem objects
-        message.Attachments = attachmentUploadResults.Length == 0 ? Array.Empty<MediaItem>() : new List<MediaItem>();
-
-        for (int i = 0; i < attachmentUploadResults.Length; i++) {
-            message.Attachments.Add(new() {
-                Id = attachmentUploadResults[i].Id,
-                Type = MediaItemType.MessageAttachment,
-                FileName = attachmentUploadResults[i].FileName,
-                ContentType = attachmentUploadResults[i].Format.MediaType,
-                Version = 0,
-                Order = (short)i,
-            });
+            return Errors.OperationFailure("upload message attachments");
         }
         
+        AttachmentUploadResult[] attachmentUploadResults = uploadResults.Value!;
+        Message message;
+        
         try {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            // create and stitch media items together
+            message = new() {
+                Body = trimmedBody,
+                SenderUserId = userId,
+                ConversationId = conversationId,
+                ReplyToId = command.ReplyToId,
+                Attachments = attachmentUploadResults.Length == 0 ? Array.Empty<MediaItem>() : new List<MediaItem>(),
+            };
+
+            for (int i = 0; i < attachmentUploadResults.Length; i++) {
+                message.Attachments.Add(new() {
+                    Id = attachmentUploadResults[i].Id,
+                    Type = MediaItemType.MessageAttachment,
+                    FileName = attachmentUploadResults[i].FileName,
+                    ContentType = attachmentUploadResults[i].Format.MediaType,
+                    Version = 0,
+                    Order = (short)i,
+                });
+            }
+            
+            // start database transaction
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            try {
+                messageRepository.Add(message);
+                await conversationRepository.UpdateLatestMessageTime(conversationId, utcNow, cancellationToken);
+
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            } catch {
+                await unitOfWork.RollbackAsync(CancellationToken.None);
+                throw;
+            }
         } catch (OperationCanceledException) {
             await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], CancellationToken.None);
             throw;
         } catch (Exception e) {
-            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], cancellationToken);
+            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], CancellationToken.None);
             logger.LogError(e, "Exception thrown while saving message to database.");
-            return Errors.OperationFailure("send message.");
+
+            return Errors.UnexpectedError();
         }
 
         // publish message received notification
@@ -193,7 +197,7 @@ public sealed partial class SendMessageHandler(
         // check regex isMatch to quickly discard any message that doesn't have any mentioning token
         if (markdownDocument != null && MarkdownHelpers.MentionUserRegex.IsMatch(message.Body!)) {
             await PublishMentionNotification(
-                conversation.Type,
+                conversationInfo.Type,
                 conversationId, 
                 message.Id, 
                 markdownDocument,
@@ -202,7 +206,7 @@ public sealed partial class SendMessageHandler(
         }
         
         // update direct conversation
-        if (conversation.Type == ConversationType.Direct) {
+        if (conversationInfo.Type == ConversationType.Direct) {
             IReadOnlyCollection<Guid> directConversationParticipantIds = 
                 await conversationParticipantsProvider.GetDirectConversationParticipantIds(conversationId, CancellationToken.None);
             
@@ -211,7 +215,7 @@ public sealed partial class SendMessageHandler(
                 CancellationToken.None
             );
         }
-
+        
         return Result<TimelineMessageDto>.Success(messageDto);
     }
 

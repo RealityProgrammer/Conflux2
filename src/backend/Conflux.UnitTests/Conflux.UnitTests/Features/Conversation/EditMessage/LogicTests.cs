@@ -10,10 +10,10 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute.ExceptionExtensions;
-using ConfluxConversation = Conflux.Domain.Entities.Conversation;
 
 namespace Conflux.UnitTests.Features.Conversation.EditMessage;
 
+[Category(nameof(EditMessage)), CategoryPrefixDisplayName]
 public sealed class LogicTests {
     [Test]
     public async Task Logic_UnauthorizedConversationAccess_ReturnsExpectedResult() {

@@ -46,6 +46,7 @@ public sealed class LogicTests {
         
         result.IsSuccess.Should().BeFalse();
         result.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
+        result.Error.Message.Should().Contain("Conversation");
         await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
     

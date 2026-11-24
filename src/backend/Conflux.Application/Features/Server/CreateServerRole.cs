@@ -17,7 +17,6 @@ public sealed record CreateServerRoleCommand(
     public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.CreateRole];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class CreateServerRoleCommandValidator : AbstractValidator<CreateServerRoleCommand> {
     public CreateServerRoleCommandValidator() {
         RuleFor(c => c.Name)

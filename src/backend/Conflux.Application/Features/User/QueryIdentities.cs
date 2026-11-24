@@ -9,7 +9,6 @@ namespace Conflux.Application.Features.User;
 
 public sealed record QueryIdentities(List<Guid> Ids) : IQuery<Result<IReadOnlyList<UserIdentityProfileDto>>>;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class QueryIdentitiesValidator : AbstractValidator<QueryIdentities> {
     public QueryIdentitiesValidator() {
         RuleFor(q => q.Ids)

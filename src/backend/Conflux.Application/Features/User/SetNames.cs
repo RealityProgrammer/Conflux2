@@ -6,14 +6,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.User;
 
-public sealed record SetUserNamesCommand(
+public sealed record SetNamesCommand(
     string UserName,
     string DisplayName
 ) : ICommand<Result>;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
-public sealed class SetUserNamesCommandValidator : AbstractValidator<SetUserNamesCommand> {
-    public SetUserNamesCommandValidator() {
+public sealed class SetNamesCommandValidator : AbstractValidator<SetNamesCommand> {
+    public SetNamesCommandValidator() {
         RuleFor(x => x.UserName)
             .NotNull()
             .WithMessage(ValidationMessages.PropertyRequired)
@@ -32,12 +31,12 @@ public sealed class SetUserNamesCommandValidator : AbstractValidator<SetUserName
     }
 }
 
-public sealed class SetupUserProfileHandler(
+public sealed class SetNamesCommandHandler(
     ICurrentUserService currentUserService,
     UserManager<ApplicationUser> userManager,
     IUnitOfWork unitOfWork
-) : ICommandHandler<SetUserNamesCommand, Result> {
-    public async ValueTask<Result> Handle(SetUserNamesCommand request, CancellationToken cancellationToken) {
+) : ICommandHandler<SetNamesCommand, Result> {
+    public async ValueTask<Result> Handle(SetNamesCommand request, CancellationToken cancellationToken) {
         if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }
@@ -51,14 +50,14 @@ public sealed class SetupUserProfileHandler(
         await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try {
-            IdentityResult result = await userManager.SetUserNameAsync(user, request.UserName);
+            IdentityResult result = await userManager.SetUserNameAsync(user, request.UserName.Trim());
 
             if (!result.Succeeded) {
                 var firstError = result.Errors.First();
                 return Result.Failure(firstError.Code, firstError.Description);
             }
 
-            user.DisplayName = request.DisplayName;
+            user.DisplayName = request.DisplayName.Trim();
             
             await unitOfWork.SaveChangesAsync(cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);

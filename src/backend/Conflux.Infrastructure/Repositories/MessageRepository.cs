@@ -296,4 +296,17 @@ internal sealed class MessageRepository(
             messages
         );
     }
+
+    public async Task<bool> UpdatePinTime(
+        Guid conversationId, 
+        Guid messageId, 
+        DateTimeOffset? time, 
+        CancellationToken cancellationToken = default
+    ) {
+        return await dbContext.Messages
+            .Where(m => m.Type == MessageType.Message && m.Id == messageId && m.ConversationId == conversationId && m.PinnedAt == null)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(m => m.PinnedAt, time);
+            }, cancellationToken) > 0;
+    }
 }

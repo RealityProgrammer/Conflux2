@@ -42,7 +42,7 @@ public sealed class SessionUserController(
 
     [HttpPost("names")]
     public async Task<ActionResult<ApiResponse>> SetNames([FromBody] SetNamesRequest request) {
-        Result result = await sender.Send(new SetUserNamesCommand(
+        Result result = await sender.Send(new SetNamesCommand(
             request.UserName,
             request.DisplayName
         ));

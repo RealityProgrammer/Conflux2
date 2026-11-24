@@ -11,7 +11,6 @@ public sealed record ToggleReactionCommand(
     ReactionAction Action
 ) : ICommand<Result>;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleReactionCommand> {
     public ToggleReactionCommandValidator() {
         RuleFor(c => c.Action)

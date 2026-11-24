@@ -19,7 +19,6 @@ public sealed record WarnServerMemberCommand(
     ];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class WarnServerMemberCommandValidator : AbstractValidator<WarnServerMemberCommand> {
     public WarnServerMemberCommandValidator() {
         RuleFor(c => c.Reason)

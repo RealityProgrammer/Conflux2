@@ -20,7 +20,6 @@ public sealed record UpdateServerRoleCommand(
     public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.UpdateRole];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class UpdateServerRoleCommandValidator : AbstractValidator<UpdateServerRoleCommand> {
     public UpdateServerRoleCommandValidator() {
         RuleFor(c => c.Name)

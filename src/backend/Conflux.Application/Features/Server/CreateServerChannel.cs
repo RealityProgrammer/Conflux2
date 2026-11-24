@@ -19,7 +19,6 @@ public sealed record CreateServerChannelCommand(
     public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.CreateChannel];
 }
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class CreateServerChannelCommandValidator : AbstractValidator<CreateServerChannelCommand> {
     public CreateServerChannelCommandValidator() {
         RuleFor(c => c.Name)

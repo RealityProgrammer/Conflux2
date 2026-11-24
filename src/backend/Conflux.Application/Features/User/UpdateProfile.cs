@@ -12,8 +12,8 @@ namespace Conflux.Application.Features.User;
 
 public sealed record UpdateProfileCommand(
     Optional<string> DisplayName,
-    Optional<string> Pronouns,
-    Optional<string> Biography,
+    Optional<string?> Pronouns,
+    Optional<string?> Biography,
     Optional<PresenceStatus> ManualPresenceStatus,
     Optional<Stream?> Avatar,
     Optional<Stream?> Banner
@@ -28,20 +28,24 @@ public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProf
             .WithMessage(string.Format(ValidationMessages.StringLengthBetween_Format, 8, 48));
 
         RuleFor(c => c.Pronouns)
-            .Must(p => !p.HasValue || p.Value is { Length: <= 32 })
+            .Must(p => !p.HasValue || p.Value is not { Length: > 32 })
             .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 32));
         
         RuleFor(c => c.Biography)
-            .Must(p => !p.HasValue || p.Value is { Length: <= 255 })
+            .Must(p => !p.HasValue || p.Value is not { Length: > 255 })
             .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 255));
+
+        RuleFor(c => c.ManualPresenceStatus)
+            .Must(p => !p.HasValue || Enum.IsDefined(p.Value))
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
         
         RuleFor(c => c.Avatar)
             .Must(stream => !stream.HasValue || stream.Value == null || stream.Value.Length <= options.MaxAvatarSize)
-            .WithMessage($"{{PropertyName}} must be smaller or equals to {options.MaxAvatarSize.Bytes().Megabytes}MB ({options.MaxAvatarSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileMaxLength_Format, options.MaxAvatarSize.Bytes().Humanize(), options.MaxAvatarSize));
         
         RuleFor(c => c.Banner)
             .Must(stream => !stream.HasValue || stream.Value == null || stream.Value.Length <= options.MaxBannerSize)
-            .WithMessage($"{{PropertyName}} must be smaller or equals to {options.MaxBannerSize.Bytes().Megabytes}MB ({options.MaxBannerSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileMaxLength_Format, options.MaxBannerSize.Bytes().Humanize(), options.MaxBannerSize));
     }
 }
 
@@ -73,19 +77,23 @@ public sealed class UpdateProfileHandler(
                 .AsQueryable()
                 .Where(u => u.Id == userId)
                 .ExecuteUpdateAsync(builder => {
-                    if (command.DisplayName.HasValue) 
-                        builder.SetProperty(u => u.DisplayName, command.DisplayName.Value);
-                        
-                    if (command.Pronouns.HasValue) 
-                        builder.SetProperty(u => u.Pronouns, string.IsNullOrEmpty(command.Pronouns.Value) ? null : command.Pronouns.Value);
-                        
-                    if (command.Biography.HasValue) 
-                        builder.SetProperty(u => u.Biography, string.IsNullOrEmpty(command.Biography.Value) ? null : command.Biography.Value);
-                        
-                    if (command.ManualPresenceStatus.HasValue) 
-                        builder.SetProperty(u => u.ManualPresenceStatus, command.ManualPresenceStatus.Value);
-                }, cancellationToken) == 1;
+                    if (command.DisplayName.HasValue) {
+                        builder.SetProperty(u => u.DisplayName, command.DisplayName.Value.Trim());
+                    }
 
+                    if (command.Pronouns.HasValue) {
+                        builder.SetProperty(u => u.Pronouns, string.IsNullOrWhiteSpace(command.Pronouns.Value) ? null : command.Pronouns.Value.Trim());
+                    }
+
+                    if (command.Biography.HasValue) {
+                        builder.SetProperty(u => u.Biography, string.IsNullOrWhiteSpace(command.Biography.Value) ? null : command.Biography.Value.Trim());
+                    }
+
+                    if (command.ManualPresenceStatus.HasValue) {
+                        builder.SetProperty(u => u.ManualPresenceStatus, command.ManualPresenceStatus.Value);
+                    }
+                }, cancellationToken) == 1;
+            
             if (!success) {
                 return Errors.NoUserFoundFromId();
             }

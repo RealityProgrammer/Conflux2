@@ -67,41 +67,26 @@ public sealed class ValidatorTests {
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Image));
     }
-
-    [Test]
-    public void Validate_ImageContentSizeSmallerThanMaximum_Succeeds() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxEmojiSize - 1);
-        
-        var command = new CreateEmojiCommand(Guid.Empty, "test", stream);
-
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
-    }
     
-    [Test]
-    public void Validate_ImageContentSizeEqualsToMaximum_Succeeds() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxEmojiSize);
-        
-        var command = new CreateEmojiCommand(Guid.Empty, "test", stream);
-
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
+    public static IEnumerable<Func<(int Size, bool ExpectedValid)>> ImageContentSizeValidateDataSource() {
+        yield return () => (MaxEmojiSize - 1, true);
+        yield return () => (MaxEmojiSize, true);
+        yield return () => (MaxEmojiSize + 1, false);
     }
-    
+
     [Test]
-    public void Validate_ImageContentSizeLargerThanMaximum_Succeeds() {
+    [MethodDataSource(typeof(ValidatorTests), nameof(ImageContentSizeValidateDataSource))]
+    public void Validate_ImageContentSizeSmallerThanMaximum_Succeeds(int length, bool expectedValid) {
         var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxEmojiSize + 1);
+        stream.Length.Returns(length);
         
         var command = new CreateEmojiCommand(Guid.Empty, "test", stream);
 
         var result = _validator.Validate(command);
         
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Image));
+        result.IsValid.Should().Be(expectedValid);
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Image));
+        }
     }
 }

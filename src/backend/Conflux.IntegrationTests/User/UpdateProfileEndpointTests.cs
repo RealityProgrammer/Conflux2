@@ -40,8 +40,12 @@ public class UpdateProfileEndpointTests : IntegrationTestsBase {
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
 
-        var jsonElement =
-            apiResponse.Error.Details.Should().BeOfType<JsonElement>()
-                .Which.Deserialize<Dictionary<string, string[]>>().Should().ContainKey("displayName");
+        apiResponse.Error.Details.Should().BeOfType<JsonElement>()
+            .Which.Deserialize<Dictionary<string, string[]>>().Should().ContainKey("displayName");
+    }
+
+    [Test]
+    public async Task UpdateProfile_DisplayName() {
+        
     }
 }

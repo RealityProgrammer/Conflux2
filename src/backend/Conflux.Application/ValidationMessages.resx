@@ -40,7 +40,7 @@
         <value>A message can have at most {0} attachments.</value>
     </data>
     <data name="EnumUndefinedValue" xml:space="preserve">
-        <value>{PropertyName} has undefined value.</value>
+        <value>{PropertyName} has undefined enum value.</value>
     </data>
     <data name="NumericalValueBetweenExclusive" xml:space="preserve">
         <value>{PropertyName} must be between {From} and {To} (exclusive).</value>
@@ -56,5 +56,11 @@
     </data>
     <data name="StringNotEmpty" xml:space="preserve">
         <value>{PropertyName} cannot be empty string.</value>
+    </data>
+    <data name="FileMaxLength_Format" xml:space="preserve">
+        <value>{{PropertyName}} must be smaller or equals to {0} ({1} bytes).</value>
+    </data>
+    <data name="FileIndexMaxLength_Format" xml:space="preserve">
+        <value>{{PropertyName}} index {{CollectionIndex}} must be smaller or equals to {0} ({1} bytes).</value>
     </data>
 </root>

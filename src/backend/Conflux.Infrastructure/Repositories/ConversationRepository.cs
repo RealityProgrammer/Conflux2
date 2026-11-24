@@ -13,4 +13,16 @@ internal sealed class ConversationRepository(
     public IQueryable<Conversation> AsQueryable() {
         return dbContext.Conversations;
     }
+
+    public async Task<bool> UpdateLatestMessageTime(
+        Guid conversationId, 
+        DateTimeOffset? time,
+        CancellationToken cancellationToken = default
+    ) {
+        return await dbContext.Conversations
+            .Where(c => c.Id == conversationId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(c => c.LatestMessageAt, time);
+            }, cancellationToken) > 0;
+    }
 }

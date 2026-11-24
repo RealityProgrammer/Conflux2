@@ -46,41 +46,27 @@ public sealed class ValidatorTests {
         
         result.IsValid.Should().BeTrue();
     }
-    
-    [Test]
-    public void Validate_AvatarContentSizeSmallerThanMaximum_Succeeds() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxAvatarSize - 1);
-        
-        var command = new CreateServerCommand("test", stream);
 
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeTrue();
+    public static IEnumerable<Func<(int Size, bool ExpectedValid)>> AvatarContentSizeValidateDataSource() {
+        yield return () => (MaxAvatarSize - 1, true);
+        yield return () => (MaxAvatarSize, true);
+        yield return () => (MaxAvatarSize + 1, false);
     }
     
     [Test]
-    public void Validate_AvatarContentSizeEqualsToMaximum_Succeeds() {
+    [MethodDataSource(typeof(ValidatorTests), nameof(AvatarContentSizeValidateDataSource))]
+    public void Validate_AvatarStreamLength_MatchesExpectedValidity(int contentSize, bool expectedValid) {
         var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxAvatarSize);
+        stream.Length.Returns(contentSize);
         
         var command = new CreateServerCommand("test", stream);
 
         var result = _validator.Validate(command);
         
-        result.IsValid.Should().BeTrue();
-    }
-    
-    [Test]
-    public void Validate_AvatarContentSizeLargerThanMaximum_Succeeds() {
-        var stream = Substitute.For<Stream>();
-        stream.Length.Returns(MaxAvatarSize + 1);
-        
-        var command = new CreateServerCommand("test", stream);
+        result.IsValid.Should().Be(expectedValid);
 
-        var result = _validator.Validate(command);
-        
-        result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == nameof(command.AvatarStream));
+        if (!expectedValid) {
+            result.Errors.Should().Contain(e => e.PropertyName == nameof(command.Avatar));
+        }
     }
 }

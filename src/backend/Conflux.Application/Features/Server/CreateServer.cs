@@ -15,10 +15,9 @@ namespace Conflux.Application.Features.Server;
 
 public sealed record CreateServerCommand(
     string Name, 
-    Stream? AvatarStream
+    Stream? Avatar
 ) : ICommand<Result<ServerIdentityDto>>;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class CreateServerCommandValidator : AbstractValidator<CreateServerCommand> {
     public CreateServerCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
@@ -31,9 +30,9 @@ public sealed class CreateServerCommandValidator : AbstractValidator<CreateServe
             .MaximumLength(48)
             .WithMessage(ValidationMessages.StringMaxLength);
 
-        RuleFor(c => c.AvatarStream)
+        RuleFor(c => c.Avatar)
             .Must(stream => stream == null || stream.Length <= options.MaxAvatarSize)
-            .WithMessage($"Server avatar must be smaller or equals to {options.MaxAvatarSize.Bytes().Megabytes}MB ({options.MaxAvatarSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileMaxLength_Format, options.MaxAvatarSize.Bytes().Humanize(), options.MaxAvatarSize));
     }
 }
 
@@ -119,7 +118,7 @@ public sealed class CreateServerHandler(
         }
         
         // upload avatar
-        if (command.AvatarStream is { } avatarStream) {
+        if (command.Avatar is { } avatarStream) {
             Result<MediaUploadResult> avatarUploadResult = 
                 await serverMediaService.UploadAvatar(server.Id, avatarStream, CancellationToken.None);
 
