@@ -3,6 +3,7 @@ using Conflux.Application.Features.Conversation;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
+using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Conflux.TestCommon;
 using Mediator;
@@ -78,6 +79,73 @@ public sealed class LogicTests {
         result.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         result.Error.Message.Should().Contain("Message");
         await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+    
+    [Test]
+    public async Task Logic_Successful_PublishExpectedNotifications() {
+        var user = new ApplicationUser {
+            Id = Guid.NewGuid(),
+        };
+        
+        var currentUserService = Substitute.For<ICurrentUserService>();
+        currentUserService.UserId.Returns(user.Id);
+
+        var conversation = new ConfluxConversation {
+            Id = Guid.NewGuid(),
+        };
+        
+        var conversationRepository = Substitute.For<IConversationRepository>();
+        conversationRepository
+            .AsQueryable()
+            .Returns(new[] { conversation }.AsAsyncQueryable());
+
+        var message = new Message {
+            Id = Guid.NewGuid(),
+            Type = MessageType.Message,
+            SenderUserId = user.Id,
+            Sender = user,
+            Body = "message content",
+        };
+        
+        var messageRepository = Substitute.For<IMessageRepository>();
+        messageRepository
+            .UpdatePinTime(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        
+        var userRepository = Substitute.For<IUserRepository>();
+        userRepository
+            .AsQueryable()
+            .Returns(new[] { user }.AsAsyncQueryable());
+        
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(0);
+        
+        var publisher = Substitute.For<IPublisher>();
+
+        var handler = CreateHandler(
+            currentUserService: currentUserService,
+            conversationRepository: conversationRepository,
+            messageRepository: messageRepository,
+            userRepository: userRepository,
+            unitOfWork: unitOfWork,
+            publisher: publisher
+        );
+
+        var command = new PinMessageCommand(conversation.Id, message.Id, MessagePinAction.Pin);
+        
+        var result = await handler.Handle(command, CancellationToken.None);
+        
+        result.IsSuccess.Should().BeTrue();
+        await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await publisher.Received(1).Publish(Arg.Any<MessageReceivedNotification>(), Arg.Any<CancellationToken>());
+        await publisher.Received(1).Publish(Arg.Any<MessagePinnedNotification>(), Arg.Any<CancellationToken>());
+        
+        command = new(conversation.Id, Guid.Empty, MessagePinAction.Unpin);
+        
+        result = await handler.Handle(command, CancellationToken.None);
+        
+        result.IsSuccess.Should().BeTrue();
+        await publisher.Received(1).Publish(Arg.Any<MessageUnpinnedNotification>(), Arg.Any<CancellationToken>());
     }
 
     private static PinMessageHandler CreateHandler(

@@ -1,4 +1,5 @@
 using Conflux.Application.Features.Conversation;
+using Conflux.Application.Features.Notification;
 using Conflux.WebApi.SignalR;
 using Facet;
 using Mediator;

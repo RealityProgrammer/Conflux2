@@ -1,4 +1,4 @@
-namespace Conflux.Application.Features.Conversation;
+namespace Conflux.Application.Features.Notification;
 
 public sealed record DirectConversationUpdatedNotification(
     Guid ConversationId,

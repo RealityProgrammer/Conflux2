@@ -1,4 +1,5 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Features.Notification;
 using Conflux.Application.Helpers;
 using Conflux.Application.Options;
 using Conflux.Application.Services;

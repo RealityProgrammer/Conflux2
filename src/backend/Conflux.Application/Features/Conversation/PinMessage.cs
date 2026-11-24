@@ -1,4 +1,5 @@
 using Conflux.Application.Enums;
+using Conflux.Application.Features.Notification;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
@@ -48,7 +49,7 @@ internal sealed class PinMessageHandler(
         MessagePinAction action = command.Action;
         
         Message message;
-        
+
         var conversationInfo = await conversationRepository
             .AsQueryable()
             .Where(c => c.Id == conversationId)
