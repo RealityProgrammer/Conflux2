@@ -356,7 +356,7 @@ builder.Services.AddKeyedSingleton<IAmazonS3>("PreSignS3", (services, key) => {
 });
 
 builder.Services
-    .AddSingleton<IBlobStorage, StorageService>()
+    .AddSingleton<IBlobStorage, BlobStorage>()
     .AddScoped<IUserMediaService, UserMediaService>()
     .AddScoped<IServerMediaService, ServerMediaService>()
     .AddScoped<IMessageMediaService, MessageMediaService>()

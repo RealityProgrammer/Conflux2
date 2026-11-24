@@ -35,8 +35,8 @@ public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageC
             .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 4000));
         
         RuleFor(c => c.AddAttachments)
-            .Must(files => files is not { Count: > 4 })
-            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, 4));
+            .Must(files => files is not { Count: > Message.MaximumAttachmentsCount })
+            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, Message.MaximumAttachmentsCount));
         
         RuleForEach(c => c.AddAttachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
@@ -49,11 +49,11 @@ public sealed record MessageEditedNotification(Guid ConversationId, Guid Message
 public sealed class EditMessageHandler(
     ICurrentUserService currentUserService,
     IMessageRepository messageRepository,
-    TimeProvider timeProvider,
     IConversationAuthorizeService conversationAuthorizeService,
     IMessageMediaService messageMediaService,
     IEmojiRepository emojiRepository,
     IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
     IPublisher publisher,
     ILogger<EditMessageHandler> logger
 ) : ICommandHandler<EditMessageCommand, Result<EditedMessageDto>> {
@@ -101,14 +101,14 @@ public sealed class EditMessageHandler(
             });
         }
         
-        // ensure final attachments is less than or equal to maximum allowance (4).
+        // ensure final attachments is less than or equal to maximum allowance.
         var addAttachments = command.AddAttachments;
         
         int finalAttachmentsCount = message.Attachments.Count - removeAttachmentIds.Count + addAttachments.Count;
-        if (finalAttachmentsCount > 4) {
+        if (finalAttachmentsCount > Message.MaximumAttachmentsCount) {
             return Errors.ValidationErrorsOccurred(new() {
                 [nameof(EditMessageCommand.AddAttachments)] = [
-                    "A message cannot have more than 4 attachments in total.",
+                    $"A message cannot have more than {Message.MaximumAttachmentsCount} attachments in total.",
                 ],
             });
         }
@@ -159,7 +159,7 @@ public sealed class EditMessageHandler(
             
             message.UpdatedAt = timeProvider.GetUtcNow();
             
-            // remove attachments from database
+            // remove attachments
             if (removeAttachmentIds.Count > 0) {
                 foreach (var removeAttachmentId in removeAttachmentIds) {
                     for (int attachmentIndex = 0; attachmentIndex < message.Attachments.Count; attachmentIndex++) {
@@ -202,18 +202,13 @@ public sealed class EditMessageHandler(
             }
         } catch (OperationCanceledException) {
             // compensate by delete uploaded media file
-            if (newAttachmentsUploadResults.Length > 0) {
-                await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
-            }
-            
+            await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
             throw;
         } catch (Exception e) {
             logger.LogError(e, "Exception thrown while editing message {msgId}.", messageId);
             
             // compensate by delete uploaded media file
-            if (newAttachmentsUploadResults.Length > 0) {
-                await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
-            }
+            await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
             
             return Errors.UnexpectedError();
         }

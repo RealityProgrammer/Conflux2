@@ -16,8 +16,12 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     
     [ClassDataSource<ValkeyFixture>(Shared = SharedType.PerTestSession)]
     public ValkeyFixture Valkey { get; set; } = null!;
+
+    [ClassDataSource<GarageFixture>(Shared = SharedType.PerTestSession)]
+    public GarageFixture Garage { get; set; } = null!;
     
     public IEmailQueue EmailQueueMock { get; } = Substitute.For<IEmailQueue>();
+    
     
     protected override void ConfigureStartupConfiguration(IConfigurationBuilder builder) {
         // configure here
@@ -27,6 +31,12 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
             ["Jwt:Issuer"] = "Conflux Integration Tests",
             ["Jwt:Audience"] = "Conflux Integration Tests",
             ["Jwt:Secret"] = "INSERT_SOME_RANDOM_STRING_HERE_ONLY_USED_FOR_INTEGRATION_TESTS_AND_NOT_USED_BY_PRODUCTION",
+            ["S3:Endpoint"] = Garage.ServiceUrl,
+            ["S3:PreSignEndpoint"] = Garage.ServiceUrl,
+            ["S3:AccessKey"] = Garage.AccessKey,
+            ["S3:SecretKey"] = Garage.SecretKey,
+            ["S3:Region"] = Garage.Region,
+            ["S3:BucketName"] = Garage.BucketName,
         });
     }
 

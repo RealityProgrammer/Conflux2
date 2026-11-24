@@ -36,8 +36,8 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
             .WithMessage(ValidationMessages.StringMaxLength);
 
         RuleFor(c => c.Attachments)
-            .Must(attachments => attachments.Count <= 4)
-            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, 4));
+            .Must(attachments => attachments.Count <= Message.MaximumAttachmentsCount)
+            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, Message.MaximumAttachmentsCount));
 
         RuleForEach(c => c.Attachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)

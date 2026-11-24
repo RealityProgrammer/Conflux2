@@ -7,4 +7,5 @@ public class S3Options {
     public string SecretKey { get; set; } = "";
     public string Region { get; set; } = "";
     public string BucketName { get; set; } = "";
+    public string? KeyPrefix { get; init; }
 }

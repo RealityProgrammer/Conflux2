@@ -78,7 +78,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_AfterRegister_Return200() {
+    public async Task Login_Successfully_Return200() {
         var client = Factory.CreateClient();
 
         var email = $"{GetIsolatedName("user")}@example.com";

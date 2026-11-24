@@ -10,20 +10,21 @@ using System.Net;
 
 namespace Conflux.Infrastructure.Services;
 
-internal sealed class StorageService(
+internal sealed class BlobStorage(
     IAmazonS3 s3Client,
     [FromKeyedServices("PreSignS3")] IAmazonS3 preSignS3Client,
-    ILogger<StorageService> logger,
+    ILogger<BlobStorage> logger,
     IOptions<S3Options> options,
     TimeProvider timeProvider
 ) : IBlobStorage {
     private readonly S3Options _options = options.Value;
+    private readonly string _keyPrefix = NormalizePrefix(options.Value.KeyPrefix);
 
     public async Task<Result> Upload(string key, Stream stream, string contentType, CancellationToken cancellationToken = default) {
         var uploadRequest = new PutObjectRequest {
             InputStream = stream,
             BucketName = _options.BucketName,
-            Key = key,
+            Key = PrefixKey(key),
             ContentType = contentType,
             UseChunkEncoding = false,
         };
@@ -58,7 +59,7 @@ internal sealed class StorageService(
     
     public async Task<Result> Delete(string key, CancellationToken cancellationToken = default) {
         try {
-            await s3Client.DeleteObjectAsync(_options.BucketName, key, cancellationToken);
+            await s3Client.DeleteObjectAsync(_options.BucketName, PrefixKey(key), cancellationToken);
             return Result.Success();
         } catch (HttpRequestException e) when (e.HttpRequestError == HttpRequestError.ConnectionError) {
             return Errors.ConnectionFailure("S3");
@@ -72,7 +73,7 @@ internal sealed class StorageService(
         foreach (var batch in keys.Chunk(1000)) {
             var deleteRequest = new DeleteObjectsRequest {
                 BucketName = _options.BucketName,
-                Objects = [..batch.Select(k => new KeyVersion { Key = k })],
+                Objects = [..batch.Select(k => new KeyVersion { Key = PrefixKey(k) })],
             };
 
             try {
@@ -110,7 +111,14 @@ internal sealed class StorageService(
 
     public async Task<Result> Copy(string from, string to, CancellationToken cancellationToken = default) {
         try {
-            await s3Client.CopyObjectAsync(_options.BucketName, from, _options.BucketName, to, cancellationToken);
+            await s3Client.CopyObjectAsync(
+                _options.BucketName, 
+                PrefixKey(from), 
+                _options.BucketName, 
+                PrefixKey(to), 
+                cancellationToken
+            );
+            
             return Result.Success();
         } catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound || ex.ErrorCode == "NoSuchKey") {
             return Errors.FileNotExists(from);
@@ -122,7 +130,7 @@ internal sealed class StorageService(
 
     public async Task<Stream?> GetStream(string key, CancellationToken cancellationToken = default) {
         try {
-            return await s3Client.GetObjectStreamAsync(_options.BucketName, key, ReadOnlyDictionary<string, object>.Empty, cancellationToken);
+            return await s3Client.GetObjectStreamAsync(_options.BucketName, PrefixKey(key), ReadOnlyDictionary<string, object>.Empty, cancellationToken);
         } catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound) {
             return null;
         }
@@ -131,7 +139,7 @@ internal sealed class StorageService(
     public string GeneratePreSignedUrl(string key, TimeSpan expireIn) {
         var request = new GetPreSignedUrlRequest {
             BucketName = _options.BucketName,
-            Key = key,
+            Key = PrefixKey(key),
             Expires = timeProvider.GetUtcNow().Add(expireIn).UtcDateTime,
             Verb = HttpVerb.GET,
             Protocol = _options.PreSignEndpoint.StartsWith("https") ? Protocol.HTTPS : Protocol.HTTP,
@@ -143,7 +151,7 @@ internal sealed class StorageService(
     public string GenerateDownloadPreSignedUrl(string key, string? fileName, TimeSpan expireIn) {
         var request = new GetPreSignedUrlRequest {
             BucketName = _options.BucketName,
-            Key = key,
+            Key = PrefixKey(key),
             Expires = timeProvider.GetUtcNow().Add(expireIn).UtcDateTime,
             Verb = HttpVerb.GET,
             Protocol = _options.PreSignEndpoint.StartsWith("https") ? Protocol.HTTPS : Protocol.HTTP,
@@ -153,5 +161,21 @@ internal sealed class StorageService(
         };
 
         return preSignS3Client.GetPreSignedURL(request);
+    }
+    
+    private string PrefixKey(string key) {
+        if (string.IsNullOrEmpty(_keyPrefix)) {
+            return key;
+        }
+
+        var normalizedKey = key.TrimStart('/');
+        return normalizedKey.StartsWith(_keyPrefix, StringComparison.Ordinal)
+            ? normalizedKey
+            : $"{_keyPrefix}{normalizedKey}";
+    }
+    
+    private static string NormalizePrefix(string? prefix) {
+        var trimmed = prefix?.Trim('/') ?? string.Empty;
+        return string.IsNullOrEmpty(trimmed) ? string.Empty : $"{trimmed}/";
     }
 }

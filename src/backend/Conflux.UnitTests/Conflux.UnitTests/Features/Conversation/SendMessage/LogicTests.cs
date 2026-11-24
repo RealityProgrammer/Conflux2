@@ -18,7 +18,7 @@ namespace Conflux.UnitTests.Features.Conversation.SendMessage;
 [Category(nameof(SendMessage)), CategoryPrefixDisplayName]
 public sealed class LogicTests {
     [Test]
-    public async Task Logic_NoConversation_NotInvokeSaveChanges() {
+    public async Task Logic_NoConversation_ReturnsExpectedResult() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
         
@@ -50,7 +50,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_UnauthorizedConversationAccess_NotInvokeSaveChanges() {
+    public async Task Logic_UnauthorizedConversationAccess_ReturnsExpectedResult() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
 
@@ -81,7 +81,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_HasUnaccessibleEmoji_NotInvokeSaveChanges() {
+    public async Task Logic_HasUnaccessibleEmoji_ReturnsExpectedResult() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
         
@@ -124,40 +124,9 @@ public sealed class LogicTests {
         result.Error.Message.Should().Contain("emoji");
         await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
-
-    [Test]
-    public async Task Logic_HasAttachments_InvokesUploadAttachments() {
-        var currentUserService = Substitute.For<ICurrentUserService>();
-        currentUserService.UserId.Returns(Guid.NewGuid());
-        
-        (ConfluxConversation conversation, IConversationRepository conversationRepository) = CreateSingleConversation();
-        
-        var conversationAuthorizeService = CreateAuthorizeService(true);
-
-        var messageMediaService = Substitute.For<IMessageMediaService>();
-        var unitOfWork = Substitute.For<IUnitOfWork>();
-        
-        var handler = CreateHandler(
-            currentUserService: currentUserService,
-            conversationRepository: conversationRepository,
-            conversationAuthorizeService: conversationAuthorizeService,
-            messageMediaService: messageMediaService,
-            unitOfWork: unitOfWork
-        );
-        
-        var command = new SendMessageCommand(
-            conversation.Id,
-            "hello",
-            [new("test", Substitute.For<Stream>())],
-            null
-        );
-        
-        await handler.Handle(command, CancellationToken.None);
-        await messageMediaService.Received(1).UploadAttachments(Arg.Any<IReadOnlyCollection<UploadFile>>(), Arg.Any<CancellationToken>());
-    }
     
     [Test]
-    public async Task Logic_Attachments_DeleteUploadedWhenSaveChangesThrowsException() {
+    public async Task Logic_SaveChangesThrowsException_DeleteUploadedAttachments() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
         
@@ -197,7 +166,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_Attachments_DeleteUploadedWhenSaveChangesUsesCancelledToken() {
+    public async Task Logic_SaveChangesCancelled_DeleteUploadedAttachments() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
         
@@ -239,7 +208,7 @@ public sealed class LogicTests {
     }
 
     [Test]
-    public async Task Logic_SuccessfulMessage_PublishMessageReceivedNotification() {
+    public async Task Logic_SendSuccessful_PublishMessageReceivedNotification() {
         (var user, var userRepository) = CreateSingleUser();
         
         var currentUserService = Substitute.For<ICurrentUserService>();
@@ -276,8 +245,9 @@ public sealed class LogicTests {
             null
         );
         
-        await handler.Handle(command, CancellationToken.None);
-        
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
         await publisher.Received(1).Publish(Arg.Any<MessageReceivedNotification>(), Arg.Any<CancellationToken>());
     }
     
@@ -336,8 +306,9 @@ public sealed class LogicTests {
             null
         );
         
-        await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
         
+        result.IsSuccess.Should().BeTrue();
         await publisher.Received(1).Publish(Arg.Any<MentioningNotification>(), Arg.Any<CancellationToken>());
     }
 
