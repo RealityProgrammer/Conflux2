@@ -52,7 +52,7 @@ function IntroPanel({ setDisplayingPanel }: PanelProps) {
   );
 }
 
-interface AvatarPanelProps extends PanelProps {}
+interface AvatarPanelProps extends PanelProps { }
 
 const uploadAvatarSchema = z.object({
   file: z.file().nullable(),
@@ -185,8 +185,8 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
 const setNamesSchema = z.object({
   userName: z
     .string()
-    .min(8, { error: "User name must be between 8 and 32 characters." })
-    .max(32, { error: "User name must be between 8 and 32 characters." }),
+    .min(8, { error: "User name must be between 8 and 64 characters." })
+    .max(64, { error: "User name must be between 8 and 64 characters." }),
 
   displayName: z
     .string()
@@ -196,7 +196,7 @@ const setNamesSchema = z.object({
 
 type SetNamesFormValues = z.infer<typeof setNamesSchema>;
 
-interface NamesPanelProps extends PanelProps {}
+interface NamesPanelProps extends PanelProps { }
 
 function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
   const { userProfile, updateUserProfile } = useAuth();
@@ -326,7 +326,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
   );
 }
 
-interface CompletePanelProps extends PanelProps {}
+interface CompletePanelProps extends PanelProps { }
 
 function CompletePanel({ setDisplayingPanel }: CompletePanelProps) {
   const navigate = useNavigate();

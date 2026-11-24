@@ -2,6 +2,7 @@ using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.User;
 
@@ -9,6 +10,27 @@ public sealed record SetUserNamesCommand(
     string UserName,
     string DisplayName
 ) : ICommand<Result>;
+
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+public sealed class SetUserNamesCommandValidator : AbstractValidator<SetUserNamesCommand> {
+    public SetUserNamesCommandValidator() {
+        RuleFor(x => x.UserName)
+            .NotNull()
+            .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
+            .Length(8, 64)
+            .WithMessage(ValidationMessages.StringLengthBetween);
+        
+        RuleFor(x => x.DisplayName)
+            .NotNull()
+            .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEmpty()
+            .WithMessage(ValidationMessages.StringNotEmpty)
+            .Length(8, 48)
+            .WithMessage(ValidationMessages.StringLengthBetween);
+    }
+}
 
 public sealed class SetupUserProfileHandler(
     ICurrentUserService currentUserService,
