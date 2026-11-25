@@ -45,9 +45,15 @@ internal sealed class UserMediaService(
         var avatarKey = GetAvatarKey(userId);
         var backupKey = GetAvatarBackupKey(userId);
 
-        return await blobStorage.Copy(backupKey, avatarKey, cancellationToken);
-    }
+        var copyResult = await blobStorage.Copy(backupKey, avatarKey, cancellationToken);
 
+        if (!copyResult.IsSuccess) {
+            return copyResult;
+        }
+        
+        return await blobStorage.Delete(backupKey, cancellationToken);
+    }
+    
     public async Task<Result> DeleteAvatarBackup(Guid userId, CancellationToken cancellationToken = default) {
         return await blobStorage.Delete(GetAvatarBackupKey(userId), cancellationToken);
     }
@@ -94,7 +100,13 @@ internal sealed class UserMediaService(
         var bannerKey = GetBannerKey(userId);
         var backupKey = GetBannerBackupKey(userId);
 
-        return await blobStorage.Copy(backupKey, bannerKey, cancellationToken);
+        var copyResult = await blobStorage.Copy(backupKey, bannerKey, cancellationToken);
+
+        if (!copyResult.IsSuccess) {
+            return copyResult;
+        }
+        
+        return await blobStorage.Delete(backupKey, cancellationToken);
     }
 
     public async Task<Result> DeleteBannerBackup(Guid userId, CancellationToken cancellationToken = default) {
@@ -165,7 +177,7 @@ internal sealed class UserMediaService(
     }
     
     private static string GetAvatarBackupKey(Guid userId) {
-        return $"users/{userId}/avatar_backup";
+        return $"users/{userId}/avatar.bak";
     }
     
     private static string GetBannerKey(Guid userId) {
@@ -173,6 +185,6 @@ internal sealed class UserMediaService(
     }
     
     private static string GetBannerBackupKey(Guid userId) {
-        return $"users/{userId}/banner_backup";
+        return $"users/{userId}/banner.bak";
     }
 }

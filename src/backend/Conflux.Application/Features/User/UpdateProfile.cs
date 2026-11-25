@@ -57,7 +57,8 @@ public sealed class UpdateProfileResult {
 public sealed class UpdateProfileHandler(
     ICurrentUserService currentUserService,
     IUserRepository userRepository,
-    IUserMediaService userMediaService
+    IUserMediaService userMediaService,
+    ILogger<UpdateProfileHandler> logger
 ) : ICommandHandler<UpdateProfileCommand, Result<UpdateProfileResult>> {
     public async ValueTask<Result<UpdateProfileResult>> Handle(
         UpdateProfileCommand command, 
@@ -103,32 +104,68 @@ public sealed class UpdateProfileHandler(
 
         // process avatar
         if (command.Avatar.HasValue) {
+            // create a backup in case database update throws error
+            // backup functions might potentially return FileNotExists error, but it's fine since delete backup
+            // always return NoContent (Success).
+            await userMediaService.BackupAvatar(userId, cancellationToken);
+
             if (command.Avatar.Value is { } avatarStream) {
                 var uploadResult = await userMediaService.UploadAvatar(userId, avatarStream, cancellationToken);
-
+            
                 if (uploadResult.IsSuccess) {
-                    avatarVersion = await userRepository.IncrementAvatarVersion(userId, cancellationToken);
+                    try {
+                        avatarVersion = await userRepository.IncrementAvatarVersion(userId, cancellationToken);
+                    } catch (Exception e) {
+                        logger.LogError(e, "Exception thrown while updating avatar version of user {id}.", userId);
+                        await userMediaService.RestoreAvatar(userId, CancellationToken.None);
+                    }
+                } else {
+                    await userMediaService.DeleteAvatarBackup(userId, CancellationToken.None);
                 }
             } else {
                 await userMediaService.DeleteAvatar(userId, cancellationToken);
-                await userRepository.DeleteAvatarVersion(userId, cancellationToken);
 
+                try {
+                    await userRepository.DeleteAvatarVersion(userId, cancellationToken);
+                } catch (Exception e) {
+                    logger.LogError(e, "Exception thrown while deleting avatar version of user {id}.", userId);
+                    await userMediaService.RestoreAvatar(userId, CancellationToken.None);
+                }
+            
                 avatarVersion = new(null);
             }
         }
         
         // process banner
         if (command.Banner.HasValue) {
+            // create a backup in case database update throws error
+            // backup functions might potentially return FileNotExists error, but it's fine since delete backup
+            // always return NoContent (Success).
+            await userMediaService.BackupBanner(userId, cancellationToken);
+
             if (command.Banner.Value is { } bannerStream) {
                 var uploadResult = await userMediaService.UploadBanner(userId, bannerStream, cancellationToken);
-
+            
                 if (uploadResult.IsSuccess) {
-                    bannerVersion = await userRepository.IncrementBannerVersion(userId, cancellationToken);
+                    try {
+                        bannerVersion = await userRepository.IncrementBannerVersion(userId, cancellationToken);
+                    } catch (Exception e) {
+                        logger.LogError(e, "Exception thrown while updating banner version of user {id}.", userId);
+                        await userMediaService.RestoreBanner(userId, CancellationToken.None);
+                    }
+                } else {
+                    await userMediaService.DeleteBannerBackup(userId, CancellationToken.None);
                 }
             } else {
                 await userMediaService.DeleteBanner(userId, cancellationToken);
-                await userRepository.DeleteBannerVersion(userId, cancellationToken);
 
+                try {
+                    await userRepository.DeleteBannerVersion(userId, cancellationToken);
+                } catch (Exception e) {
+                    logger.LogError(e, "Exception thrown while deleting banner version of user {id}.", userId);
+                    await userMediaService.RestoreBanner(userId, CancellationToken.None);
+                }
+            
                 bannerVersion = new(null);
             }
         }

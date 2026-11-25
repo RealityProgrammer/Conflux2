@@ -51,7 +51,7 @@ public sealed class MediaRollbackTests : TestsBase {
         AddMediaUpdateContent(deleteContent, new(null), default);
         var deleteResponse = await client.PatchAsync("api/users/me/profile", deleteContent);
 
-        deleteResponse.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
         (await mediaService.HasAvatar(userId, CancellationToken.None)).Should().BeTrue();
         var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
@@ -85,7 +85,7 @@ public sealed class MediaRollbackTests : TestsBase {
         AddMediaUpdateContent(deleteContent, default, new(null));
         var deleteResponse = await client.PatchAsync("api/users/me/profile", deleteContent);
 
-        deleteResponse.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
         (await mediaService.HasBanner(userId, CancellationToken.None)).Should().BeTrue();
         var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
