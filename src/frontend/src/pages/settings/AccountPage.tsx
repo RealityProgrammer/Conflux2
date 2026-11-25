@@ -12,7 +12,7 @@ import type {
   ServiceResponse,
   SessionDetails,
   SessionDevice,
-  SessionsQueryResult,
+  QuerySessionsResult,
 } from "../../api/types.ts";
 import { FaDesktop, FaPhone, FaTablet } from "react-icons/fa6";
 import { type ReactNode, useState } from "react";
@@ -371,7 +371,7 @@ function AccountSessions() {
       if (data.success) {
         toast.success("Session deleted successfully.");
 
-        queryClient.setQueryData<SessionsQueryResult>(useQuerySessions.queryKey, (oldData) => {
+        queryClient.setQueryData<QuerySessionsResult>(useQuerySessions.queryKey, (oldData) => {
           if (!oldData) return oldData;
 
           return {
@@ -392,8 +392,8 @@ function AccountSessions() {
   });
 
   const deleteOtherSessionsMutation = useMutation({
-    mutationFn: async () => {
-      return await authService.deleteOtherSessions();
+    mutationFn: async (): Promise<void> => {
+      await authService.deleteOtherSessions();
     },
     onMutate: async () => {
       if (!data) return;
@@ -404,28 +404,24 @@ function AccountSessions() {
           .map((s) => s.sessionId),
       );
     },
-    onSuccess: (data: ServiceResponse) => {
-      if (data.success) {
-        toast.success("Sessions deleted successfully.");
+    onSuccess: () => {
+      toast.success("Sessions deleted successfully.");
 
-        queryClient.setQueryData<SessionsQueryResult>(useQuerySessions.queryKey, (oldData) => {
-          if (!oldData) return oldData;
+      queryClient.setQueryData<QuerySessionsResult>(useQuerySessions.queryKey, (oldData) => {
+        if (!oldData) return oldData;
 
-          return {
-            ...oldData,
-            allSessions: oldData.allSessions.filter(
-              (s) => s.sessionId === oldData.currentSession.sessionId,
-            ),
-          };
-        });
-      } else {
-        toast.error("Failed to delete sessions.");
-      }
+        return {
+          ...oldData,
+          allSessions: oldData.allSessions.filter(
+            (s) => s.sessionId === oldData.currentSession.sessionId,
+          ),
+        };
+      });
     },
-    onError: (_error: Error) => {
+    onError: () => {
       toast.error("Failed to delete sessions.");
     },
-    onSettled: async (_data: ServiceResponse | undefined, _error: Error | null) => {
+    onSettled: () => {
       setDeletingSessions([]);
     },
   });

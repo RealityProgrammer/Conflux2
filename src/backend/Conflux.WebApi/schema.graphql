@@ -267,9 +267,7 @@ type Query
     @cost(weight: "10")
 }
 
-type Mutation @authorize @authorize {
-  updateManualPresenceStatus(input: UpdateManualPresenceStatusInput!): UpdateManualPresenceStatusPayload!
-    @cost(weight: "10")
+type Mutation @authorize {
   kickCommunityServerMember(input: KickCommunityServerMemberInput!): KickCommunityServerMemberPayload!
     @cost(weight: "10")
   banCommunityServerMember(input: BanCommunityServerMemberInput!): BanCommunityServerMemberPayload!
@@ -667,10 +665,6 @@ type ServerModerationLogEdge {
 
 type UnbanCommunityServerMemberPayload {
   memberId: UUID!
-}
-
-type UpdateManualPresenceStatusPayload {
-  userId: UUID!
 }
 
 type WarnCommunityServerMemberPayload {
@@ -1428,10 +1422,6 @@ input UnsignedIntOperationFilterInput {
   nlt: UnsignedInt @cost(weight: "10")
   lte: UnsignedInt @cost(weight: "10")
   nlte: UnsignedInt @cost(weight: "10")
-}
-
-input UpdateManualPresenceStatusInput {
-  status: PresenceStatus!
 }
 
 input UserAccountDeleteReasonOperationFilterInput {

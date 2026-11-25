@@ -25,6 +25,8 @@ public sealed class MediaRollbackTests : TestsBase {
         services.AddScoped<IUserRepository>(sp => new FaultyUserRepository(sp.GetRequiredService<UserRepository>()));
     }
     
+    // TODO: Figure out how to make FaultyUserRepository throws exception after uploading to test overwriting.
+    
     [Test]
     public async Task DeleteAvatar_WhenRepositoryThrows_RetainFileAndDatabaseValue() {
         var client = Factory.CreateClient();

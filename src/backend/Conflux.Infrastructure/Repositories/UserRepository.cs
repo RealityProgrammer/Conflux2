@@ -37,12 +37,10 @@ internal sealed class UserRepository(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default
     ) {
-        List<UserIdentityProfileDto> results = await dbContext.Users
+        return await dbContext.Users
             .Where(u => userIds.Contains(u.Id))
             .SelectFacet<UserIdentityProfileDto>()
             .ToListAsync(cancellationToken);
-
-        return results;
     }
 
     public async Task<Result<PresenceStatus>> GetManualPresenceStatus(Guid userId, CancellationToken cancellationToken = default) {

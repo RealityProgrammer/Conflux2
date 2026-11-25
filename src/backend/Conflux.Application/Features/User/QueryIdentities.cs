@@ -24,12 +24,8 @@ public sealed class QueryIdentitiesHandler(
         QueryIdentities query, 
         CancellationToken cancellationToken
     ) {
-        var list = await userRepository
-            .AsQueryable()
-            .Where(u => query.Ids.Contains(u.Id))
-            .SelectFacet<UserIdentityProfileDto>()
-            .ToListAsync(cancellationToken);
-
-        return Result<IReadOnlyList<UserIdentityProfileDto>>.Success(list);
+        return Result<IReadOnlyList<UserIdentityProfileDto>>.Success(
+            await userRepository.GetIdentityProfiles(query.Ids, cancellationToken)
+        );
     }
 }

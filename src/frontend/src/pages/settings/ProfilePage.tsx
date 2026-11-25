@@ -137,11 +137,12 @@ function ProfileForm() {
       auth.updateUserProfile({
         displayName: data.displayName,
         avatarVersion: response.data?.avatarVersion,
+
         // bannerVersion: response.data?.bannerVersion,
       });
 
       if (dirtyFields.presence) {
-        presence.updateManualStatus(data.presence, "client");
+        presence.updateManualStatus(data.presence);
       }
 
       await queryClient.invalidateQueries({

@@ -3,7 +3,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   RestoreAccountResponse,
-  SessionsQueryResult,
+  QuerySessionsResult,
 } from "./types.ts";
 import type {
   BackendResponse,
@@ -371,20 +371,11 @@ export const authService = {
     }
   },
 
-  getSessions: async (): Promise<ServiceResponse<SessionsQueryResult>> => {
-    try {
-      const response: AxiosResponse<BackendResponse<SessionsQueryResult>> =
-        await apiClient.get<BackendResponse>("/auth/sessions");
+  getSessions: async (): Promise<QuerySessionsResult> => {
+    const response: AxiosResponse<BackendResponse<QuerySessionsResult>> =
+      await apiClient.get<BackendResponse>("/auth/sessions");
 
-      return {
-        success: true,
-        statusCode: response.status,
-        data: response.data.data,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse<SessionsQueryResult>>;
-      return handleAxiosError(axiosError);
-    }
+    return response.data.data!;
   },
 
   deleteSession: async (sessionId: string): Promise<ServiceResponse> => {
@@ -403,18 +394,7 @@ export const authService = {
     }
   },
 
-  deleteOtherSessions: async (): Promise<ServiceResponse> => {
-    try {
-      const response: AxiosResponse<BackendResponse> =
-        await apiClient.delete<BackendResponse>(`/auth/sessions/others`);
-
-      return {
-        success: true,
-        statusCode: response.status,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse>;
-      return handleAxiosError(axiosError);
-    }
-  },
+  deleteOtherSessions: async () => {
+    await apiClient.delete<BackendResponse>(`/auth/sessions/others`);
+  }
 };
