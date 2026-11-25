@@ -11,7 +11,7 @@ namespace Conflux.IntegrationTests.Identity;
 
 public class RegisterEndpointTests : IntegrationTestsBase {
     [Test]
-    public async Task Register_WithMissingEmail_Return400() {
+    public async Task Register_WithMissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -35,7 +35,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_WithMissingPassword_Return400() {
+    public async Task Register_WithMissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -59,7 +59,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_PasswordInsufficientLength_Return400() {
+    public async Task Register_PasswordInsufficientLength_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -84,7 +84,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_PasswordMissingNumerical_Return400() {
+    public async Task Register_PasswordMissingNumerical_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -109,7 +109,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_PasswordMissingSpecialCharacter_Return400() {
+    public async Task Register_PasswordMissingSpecialCharacter_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -134,7 +134,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_PasswordMissingUppercase_Return400() {
+    public async Task Register_PasswordMissingUppercase_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -159,7 +159,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_Successful_Return201() {
+    public async Task Register_Successful_Returns201() {
         var client = Factory.CreateClient();
 
         string email = $"{GetIsolatedName("user")}@example.com";
@@ -182,7 +182,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_DuplicateEmail_Return400() {
+    public async Task Register_DuplicateEmail_Returns400() {
         var client = Factory.CreateClient();
 
         var email = $"{GetIsolatedName("user")}@example.com";

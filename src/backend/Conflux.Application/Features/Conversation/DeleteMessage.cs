@@ -26,8 +26,13 @@ public sealed class DeleteMessageHandler(
             return Errors.InvalidIdentifier();
         }
 
-        Guid messageId = command.MessageId;
         Guid conversationId = command.ConversationId;
+        
+        if (!await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken)) {
+            return Errors.Forbidden("User is not allowed to delete message in this conversation.");
+        }
+        
+        Guid messageId = command.MessageId;
         
         var messageInfo = await messageRepository
             .AsQueryable()
@@ -40,10 +45,6 @@ public sealed class DeleteMessageHandler(
             return Errors.ResourceNotFound("Message");
         }
         
-        if (!await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to delete message in this conversation.");
-        }
-        
         if (messageInfo.SenderUserId != userId) {
             return Errors.Forbidden("User is not allowed to delete other user message.");
         }
@@ -53,14 +54,9 @@ public sealed class DeleteMessageHandler(
         }
 
         try {
-            int changed = await messageRepository
-                .AsQueryable()
-                .Where(m => m.Id == messageId)
-                .ExecuteUpdateAsync(builder => {
-                    builder.SetProperty(m => m.DeletedAt, timeProvider.GetUtcNow());
-                }, cancellationToken);
-
-            if (changed == 0) {
+            bool deleted = await messageRepository.UpdateDeletedAt(messageId, timeProvider.GetUtcNow(), cancellationToken);
+            
+            if (!deleted) {
                 return Errors.OperationFailure("delete message.");
             }
         } catch (OperationCanceledException) {

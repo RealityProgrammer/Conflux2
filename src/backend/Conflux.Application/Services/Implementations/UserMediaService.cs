@@ -52,6 +52,14 @@ internal sealed class UserMediaService(
         return await blobStorage.Delete(GetAvatarBackupKey(userId), cancellationToken);
     }
 
+    public async Task<Stream?> GetAvatarFileStream(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.GetStream(GetAvatarKey(userId), cancellationToken);
+    }
+
+    public async Task<bool> HasAvatar(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.Exists(GetAvatarKey(userId), cancellationToken);
+    }
+
     public async Task<Result<MediaUploadResult>> UploadBanner(
         Guid userId, 
         Stream stream, 
@@ -91,6 +99,14 @@ internal sealed class UserMediaService(
 
     public async Task<Result> DeleteBannerBackup(Guid userId, CancellationToken cancellationToken = default) {
         return await blobStorage.Delete(GetBannerBackupKey(userId), cancellationToken);
+    }
+    
+    public async Task<Stream?> GetBannerFileStream(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.GetStream(GetBannerKey(userId), cancellationToken);
+    }
+    
+    public async Task<bool> HasBanner(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.Exists(GetBannerKey(userId), cancellationToken);
     }
 
     public string GetAvatarPreSignedUrl(Guid userId, TimeSpan expireIn) {

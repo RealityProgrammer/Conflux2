@@ -107,28 +107,11 @@ public sealed class UpdateProfileHandler(
                 var uploadResult = await userMediaService.UploadAvatar(userId, avatarStream, cancellationToken);
 
                 if (uploadResult.IsSuccess) {
-                    await userRepository
-                        .AsQueryable()
-                        .Where(u => u.Id == userId)
-                        .ExecuteUpdateAsync(builder => {
-                            builder.SetProperty(u => u.AvatarVersion, u => u.AvatarVersion == null ? 1 : u.AvatarVersion + 1);
-                        }, cancellationToken);
-
-                    avatarVersion = await userRepository
-                        .AsQueryable()
-                        .Where(u => u.Id == userId)
-                        .Select(u => u.AvatarVersion)
-                        .FirstOrDefaultAsync(cancellationToken);
+                    avatarVersion = await userRepository.IncrementAvatarVersion(userId, cancellationToken);
                 }
             } else {
                 await userMediaService.DeleteAvatar(userId, cancellationToken);
-                
-                await userRepository
-                    .AsQueryable()
-                    .Where(u => u.Id == userId)
-                    .ExecuteUpdateAsync(builder => {
-                        builder.SetProperty(u => u.AvatarVersion, (int?)null);
-                    }, cancellationToken);
+                await userRepository.DeleteAvatarVersion(userId, cancellationToken);
 
                 avatarVersion = new(null);
             }
@@ -140,28 +123,11 @@ public sealed class UpdateProfileHandler(
                 var uploadResult = await userMediaService.UploadBanner(userId, bannerStream, cancellationToken);
 
                 if (uploadResult.IsSuccess) {
-                    await userRepository
-                        .AsQueryable()
-                        .Where(u => u.Id == userId)
-                        .ExecuteUpdateAsync(builder => {
-                            builder.SetProperty(u => u.BannerVersion, u => u.BannerVersion == null ? 1 : u.BannerVersion + 1);
-                        }, cancellationToken);
-                    
-                    bannerVersion = await userRepository
-                        .AsQueryable()
-                        .Where(u => u.Id == userId)
-                        .Select(u => u.AvatarVersion)
-                        .FirstOrDefaultAsync(cancellationToken);
+                    bannerVersion = await userRepository.IncrementBannerVersion(userId, cancellationToken);
                 }
             } else {
                 await userMediaService.DeleteBanner(userId, cancellationToken);
-                
-                await userRepository
-                    .AsQueryable()
-                    .Where(u => u.Id == userId)
-                    .ExecuteUpdateAsync(builder => {
-                        builder.SetProperty(u => u.BannerVersion, (int?)null);
-                    }, cancellationToken);
+                await userRepository.DeleteBannerVersion(userId, cancellationToken);
 
                 bannerVersion = new(null);
             }

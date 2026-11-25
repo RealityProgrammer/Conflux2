@@ -5,7 +5,7 @@ namespace Conflux.IntegrationTests.Identity;
 
 public class LogoutEndpointTests : IntegrationTestsBase {
     [Test]
-    public async Task Logout_Unauthorized_Return401() {
+    public async Task Logout_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsync("api/auth/logout", null);

@@ -97,4 +97,48 @@ internal sealed class UserRepository(
 
         return await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<int?> IncrementAvatarVersion(Guid userId, CancellationToken cancellationToken = default) {
+        var list = await dbContext.Database.SqlQuery<int>(
+            $"""
+            UPDATE "AspNetUsers"
+            SET 
+                "AvatarVersion" = coalesce("AvatarVersion", 0) + 1
+            WHERE "Id" = {userId}
+            RETURNING "AvatarVersion"
+            """
+        ).ToListAsync(cancellationToken);
+
+        return list.FirstOrDefault();
+    }
+
+    public async Task<bool> DeleteAvatarVersion(Guid userId, CancellationToken cancellationToken = default) {
+        return await dbContext.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(u => u.AvatarVersion, (int?)null);
+            }, cancellationToken) > 0;
+    }
+    
+    public async Task<int?> IncrementBannerVersion(Guid userId, CancellationToken cancellationToken = default) {
+        var list = await dbContext.Database.SqlQuery<int>(
+            $"""
+             UPDATE "AspNetUsers"
+             SET 
+                 "BannerVersion" = coalesce("BannerVersion", 0) + 1
+             WHERE "Id" = {userId}
+             RETURNING "BannerVersion"
+             """
+        ).ToListAsync(cancellationToken);
+        
+        return list.FirstOrDefault();
+    }
+
+    public async Task<bool> DeleteBannerVersion(Guid userId, CancellationToken cancellationToken = default) {
+        return await dbContext.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(u => u.BannerVersion, (int?)null);
+            }, cancellationToken) > 0;
+    }
 }

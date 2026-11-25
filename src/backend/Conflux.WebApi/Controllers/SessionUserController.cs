@@ -153,8 +153,8 @@ public sealed class SessionUserController(
 
     public sealed record UpdateProfileRequest(
         Facet.Optional<string> DisplayName,
-        Facet.Optional<string> Pronouns,
-        Facet.Optional<string> Biography,
+        Facet.Optional<string?> Pronouns,
+        Facet.Optional<string?> Biography,
         Facet.Optional<PresenceStatus> ManualPresenceStatus,
         AvatarOperationInput Avatar,
         AvatarOperationInput Banner

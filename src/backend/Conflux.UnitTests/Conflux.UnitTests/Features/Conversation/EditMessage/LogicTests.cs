@@ -90,7 +90,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_MismatchSenderIdWithCurrentUser_ReturnsExpectedResult() {
+    public async Task Logic_MismatchSenderId_ReturnsExpectedResult() {
         var userId = Guid.NewGuid();
         
         var currentUserService = Substitute.For<ICurrentUserService>();

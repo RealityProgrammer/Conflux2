@@ -78,6 +78,10 @@ public sealed class SendMessageHandler(
         
         Guid conversationId = command.ConversationId;
         
+        if (!await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken)) {
+            return Errors.Forbidden("You are not allowed to send message in this conversation.");
+        }
+        
         var conversationInfo = await conversationRepository
             .AsQueryable()
             .Where(c => c.Id == conversationId)
@@ -86,10 +90,6 @@ public sealed class SendMessageHandler(
 
         if (conversationInfo == null) {
             return Errors.ResourceNotFound("Conversation", [new("Id", conversationId.ToString())]);
-        }
-
-        if (!await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("You are not allowed to send message in this conversation.");
         }
 
         string? trimmedBody = command.Body?.Trim();

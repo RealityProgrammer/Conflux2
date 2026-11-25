@@ -31,7 +31,7 @@ public sealed class QueryTimelineMessagesValidator : AbstractValidator<QueryTime
     }
 }
 
-public sealed class ReadTimelineMessagesHandler(
+public sealed class QueryTimelineMessagesHandler(
     ICurrentUserService currentUserService,
     IMessageRepository messageRepository,
     IConversationAuthorizeService conversationAuthorizeService

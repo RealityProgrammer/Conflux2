@@ -22,6 +22,14 @@ internal sealed class MessageRepository(
         dbContext.Messages.Add(message);
     }
 
+    public async Task<bool> UpdateDeletedAt(Guid id, DateTimeOffset? value, CancellationToken cancellationToken = default) {
+        return await dbContext.Messages
+            .Where(m => m.Id == id)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(m => m.DeletedAt, value);
+            }, cancellationToken) > 0;
+    }
+
     public async Task<Result<TimelineMessagePage>> GetTimelineMessages(
         Guid userId,
         Guid conversationId,

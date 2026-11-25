@@ -136,6 +136,15 @@ internal sealed class BlobStorage(
         }
     }
 
+    public async Task<bool> Exists(string key, CancellationToken cancellationToken = default) {
+        try {
+            await s3Client.GetObjectMetadataAsync(_options.BucketName, PrefixKey(key), cancellationToken);
+            return true;
+        } catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound) {
+            return false;
+        }
+    }
+
     public string GeneratePreSignedUrl(string key, TimeSpan expireIn) {
         var request = new GetPreSignedUrlRequest {
             BucketName = _options.BucketName,

@@ -9,7 +9,7 @@ namespace Conflux.IntegrationTests.Identity;
 
 public class ChangePasswordEndpointTests : IntegrationTestsBase {
     [Test]
-    public async Task ChangePassword_Unauthorized_Return401() {
+    public async Task ChangePassword_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
 
         await CreateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -23,7 +23,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_MissingOldPassword_Return400() {
+    public async Task ChangePassword_MissingOldPassword_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -49,7 +49,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_MissingNewPassword_Return400() {
+    public async Task ChangePassword_MissingNewPassword_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -75,7 +75,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_IncorrectOldPassword_Return400() {
+    public async Task ChangePassword_IncorrectOldPassword_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -102,7 +102,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_PasswordInsufficientLength_Return400() {
+    public async Task ChangePassword_PasswordInsufficientLength_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -129,7 +129,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_PasswordMissingNumerical_Return400() {
+    public async Task ChangePassword_PasswordMissingNumerical_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -156,7 +156,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_PasswordMissingSpecialCharacter_Return400() {
+    public async Task ChangePassword_PasswordMissingSpecialCharacter_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
@@ -183,7 +183,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task ChangePassword_PasswordMissingUppercase_Return400() {
+    public async Task ChangePassword_PasswordMissingUppercase_Returns400() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");

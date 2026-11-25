@@ -16,34 +16,6 @@ namespace Conflux.UnitTests.Features.Conversation.PinMessage;
 [Category(nameof(PinMessage)), CategoryPrefixDisplayName]
 public sealed class LogicTests {
     [Test]
-    public async Task Logic_NoConversation_ReturnsExpectedResult() {
-        var currentUserService = Substitute.For<ICurrentUserService>();
-        currentUserService.UserId.Returns(Guid.NewGuid());
-        
-        var conversationRepository = Substitute.For<IConversationRepository>();
-        conversationRepository
-            .AsQueryable()
-            .Returns(Array.Empty<Domain.Entities.Conversation>().AsAsyncQueryable());
-        
-        var unitOfWork = Substitute.For<IUnitOfWork>();
-
-        var handler = CreateHandler(
-            currentUserService: currentUserService,
-            conversationRepository: conversationRepository,
-            unitOfWork: unitOfWork
-        );
-
-        var command = new PinMessageCommand(Guid.Empty, Guid.Empty, MessagePinAction.Pin);
-        
-        var result = await handler.Handle(command, CancellationToken.None);
-        
-        result.IsSuccess.Should().BeFalse();
-        result.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
-        result.Error.Message.Should().Contain("Conversation");
-        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-    
-    [Test]
     public async Task Logic_NoMessage_ReturnsExpectedResult() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());

@@ -9,7 +9,7 @@ namespace Conflux.IntegrationTests.Identity;
 
 public class LoginEndpointTests : IntegrationTestsBase {
     [Test]
-    public async Task Login_RequireAuthenticateEndpoint_Return401() {
+    public async Task Login_RequireAuthenticateEndpoint_Returns401() {
         var client = Factory.CreateClient();
 
         var response = await client.GetAsync("api/auth-healthcheck");
@@ -18,7 +18,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_WithMissingEmail_Return400() {
+    public async Task Login_WithMissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/login", new {
@@ -42,7 +42,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_WithMissingPassword_Return400() {
+    public async Task Login_WithMissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/login", new {
@@ -66,7 +66,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_InvalidCredentials_Return400() {
+    public async Task Login_InvalidCredentials_Returns400() {
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("api/auth/login", new {
@@ -78,7 +78,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_Successfully_Return200() {
+    public async Task Login_Successfully_Returns200() {
         var client = Factory.CreateClient();
 
         var email = $"{GetIsolatedName("user")}@example.com";
