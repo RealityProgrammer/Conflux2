@@ -11,6 +11,6 @@ namespace Conflux.Domain.Dto;
 ], PreserveRequiredProperties = false)]
 public sealed partial record MessageAttachmentDto {
     [Required] public Guid Id { get; set; } = Id;
-    [Required] public string FileName { get; set; } = FileName;
+    [Required] public string FileName { get; set; } = FileName!;
     [Required] public string ContentType { get; set; } = ContentType;
 }
