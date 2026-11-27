@@ -1,3 +1,4 @@
+using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,5 @@ internal sealed class DirectConversationAuthorizeStrategy(
         return await conversationParticipantRepository
             .AsQueryable()
             .AnyAsync(c => c.ConversationId == conversationId && c.UserId == userId, cancellationToken);
-
     }
 }

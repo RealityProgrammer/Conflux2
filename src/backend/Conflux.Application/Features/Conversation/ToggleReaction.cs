@@ -5,6 +5,7 @@ using Conflux.Domain;
 namespace Conflux.Application.Features.Conversation;
 
 public sealed record ToggleReactionCommand(
+    Guid ConversationId,
     Guid MessageId,
     string ReactionKey,
     ReactionAction Action
@@ -39,7 +40,7 @@ public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleRea
     }
 }
 
-public sealed partial class ToggleReactionHandler(
+public sealed class ToggleReactionHandler(
     ICurrentUserService currentUserService,
     IMessageReactionBatcher reactionBatcher
 ) : ICommandHandler<ToggleReactionCommand, Result> {
@@ -50,6 +51,6 @@ public sealed partial class ToggleReactionHandler(
 
         string reactionKey = command.ReactionKey;
 
-        return await reactionBatcher.RecordDelta(userId, command.MessageId, reactionKey, command.Action, cancellationToken);
+        return await reactionBatcher.RecordDelta(userId, command.ConversationId, command.MessageId, reactionKey, command.Action, cancellationToken);
     }
 }

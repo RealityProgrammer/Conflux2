@@ -18,6 +18,7 @@ public enum ServerPermission {
     ReadModerationLogs,
     CreateInvitation,
     
+    ReadMessage,
     SendMessage,
     EditMessages,
     DeleteMessages,

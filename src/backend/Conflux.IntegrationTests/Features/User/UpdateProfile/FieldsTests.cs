@@ -1,9 +1,8 @@
 using Conflux.Domain.Enums;
 using Conflux.TestCommon.Attributes;
 using Microsoft.EntityFrameworkCore;
-using System.Net;
 
-namespace Conflux.IntegrationTests.User.UpdateProfile;
+namespace Conflux.IntegrationTests.Features.User.UpdateProfile;
 
 [Category(nameof(UpdateProfile)), CategoryPrefixDisplayName]
 public sealed class FieldsTests : TestsBase {
@@ -21,7 +20,7 @@ public sealed class FieldsTests : TestsBase {
         formContent.Add(new StringContent(nameof(PresenceStatus.Offline)), "manualPresenceStatus");
         AddMediaUpdateContent(formContent, default, default);
         
-        var response = await client.PatchAsync("api/users/me/profile", formContent);
+        using var response = await client.PatchAsync("api/users/me/profile", formContent);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

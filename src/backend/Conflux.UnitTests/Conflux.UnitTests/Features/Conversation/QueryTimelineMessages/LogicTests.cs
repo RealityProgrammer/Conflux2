@@ -16,7 +16,7 @@ public sealed class LogicTests {
         var conversationAuthorizeService = Substitute.For<IConversationAuthorizeService>();
         conversationAuthorizeService
             .CanReadMessage(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(false);
+            .Returns(Errors.Forbidden("Forbidden for testing purpose."));
 
         var handler = CreateHandler(
             currentUserService: currentUserService,

@@ -41,7 +41,7 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
             .WithMessage(string.Format(ValidationMessages.FileIndexMaxLength_Format, options.MaxMessageAttachmentSize.Bytes().Humanize(), options.MaxMessageAttachmentSize));
         
         RuleFor(c => c)
-            .Must(c => !string.IsNullOrWhiteSpace(c.Body) || c.Attachments is { Count: > 0 })
+            .Must(c => !(string.IsNullOrWhiteSpace(c.Body) && c.Attachments is { Count: 0 }))
             .WithName(nameof(SendMessageCommand.Body))
             .WithMessage("Message must contain text or at least one attachment.");
     }
@@ -77,8 +77,9 @@ public sealed class SendMessageHandler(
         
         Guid conversationId = command.ConversationId;
         
-        if (!await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("You are not allowed to send message in this conversation.");
+        Result authorizeResult = await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
         }
         
         var conversationInfo = await conversationRepository

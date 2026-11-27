@@ -9,10 +9,9 @@ using Conflux.TestCommon.Attributes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Net;
 using System.Reflection;
 
-namespace Conflux.IntegrationTests.User.UpdateProfile;
+namespace Conflux.IntegrationTests.Features.User.UpdateProfile;
 
 [Category(nameof(UpdateProfile)), CategoryPrefixDisplayName]
 public sealed class MediaRollbackTests : TestsBase {
@@ -43,7 +42,7 @@ public sealed class MediaRollbackTests : TestsBase {
 
         using MultipartFormDataContent uploadContent = new();
         AddMediaUpdateContent(uploadContent, stream, default);
-        var response = await client.PatchAsync("api/users/me/profile", uploadContent);
+        using var response = await client.PatchAsync("api/users/me/profile", uploadContent);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
@@ -77,7 +76,7 @@ public sealed class MediaRollbackTests : TestsBase {
 
         using MultipartFormDataContent uploadContent = new();
         AddMediaUpdateContent(uploadContent, default, stream);
-        var response = await client.PatchAsync("api/users/me/profile", uploadContent);
+        using var response = await client.PatchAsync("api/users/me/profile", uploadContent);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         

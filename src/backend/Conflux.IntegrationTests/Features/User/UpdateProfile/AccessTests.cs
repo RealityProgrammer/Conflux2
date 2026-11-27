@@ -1,7 +1,6 @@
 using Conflux.TestCommon.Attributes;
-using System.Net;
 
-namespace Conflux.IntegrationTests.User.UpdateProfile;
+namespace Conflux.IntegrationTests.Features.User.UpdateProfile;
 
 [Category(nameof(UpdateProfile)), CategoryPrefixDisplayName]
 public sealed class AccessTests : TestsBase {
@@ -11,7 +10,7 @@ public sealed class AccessTests : TestsBase {
 
         using MultipartFormDataContent formContent = new MultipartFormDataContent();
 
-        var response = await client.PatchAsync("api/users/me/profile", formContent);
+        using var response = await client.PatchAsync("api/users/me/profile", formContent);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }

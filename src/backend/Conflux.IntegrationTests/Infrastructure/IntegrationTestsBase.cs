@@ -1,11 +1,12 @@
 using Conflux.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using TUnit.AspNetCore;
 
 namespace Conflux.IntegrationTests.Infrastructure;
@@ -24,16 +25,16 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
     }
     
     protected static async Task CreateUser(HttpClient client, string email, string password) {
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password,
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
     }
-
+    
     protected static async Task<Guid> LoginUser(HttpClient client, string email, string password) {
-        var response = await client.PostAsJsonAsync("api/auth/login", new {
+        using var response = await client.PostAsJsonAsync("api/auth/login", new {
             email,
             password,
         });
@@ -50,6 +51,36 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
     protected static async Task<Guid> CreateAndAuthenticateUser(HttpClient client, string email, string password) {
         await CreateUser(client, email, password);
         return await LoginUser(client, email, password);
+    }
+
+    protected static async Task<HttpResponseMessage> RequestAntiforgeryToken(HttpClient client) {
+        return await client.GetAsync("api/csrf/token");
+    }
+
+    protected CookieContainer GetCookieContainer(HttpClient client) {
+        var handlerField = 
+            typeof(HttpMessageInvoker).GetField("_handler", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new InvalidOperationException("Could not locate HttpMessageInvoker._handler via reflection (Unsupported System.Net.Http version?).");
+
+        var handler = (HttpMessageHandler?)handlerField.GetValue(client)
+                      ?? throw new InvalidOperationException("Handler of provided HttpClient is null.");
+
+        var chain = new List<string>();
+
+        while (handler is not null) {
+            chain.Add(handler.GetType().FullName ?? handler.GetType().Name);
+
+            if (handler is CookieContainerHandler cookieContainerHandler) {
+                return cookieContainerHandler.Container;
+            }
+
+            handler = (handler as DelegatingHandler)?.InnerHandler;
+        }
+
+        throw new InvalidOperationException(
+            $"No {nameof(CookieContainerHandler)} was found in the HttpClient handler pipeline. " +
+            $"Ensure the client is created with Factory.CreateClient() and WebApplicationFactoryClientOptions.HandleCookies = true" +
+            $"({string.Join(" -> ", chain)}).");
     }
 
     protected async Task<ApplicationDbContext> CreateVerificationDbContext() {

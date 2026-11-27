@@ -9,7 +9,7 @@ public sealed class ValidatorTests {
 
     [Test]
     public void Validate_UndefinedAction_Fails() {
-        var command = new ToggleReactionCommand(Guid.Empty, string.Empty, (ReactionAction)int.MaxValue);
+        var command = new ToggleReactionCommand(Guid.Empty, Guid.Empty, string.Empty, (ReactionAction)int.MaxValue);
         
         var result = _validator.Validate(command);
         
@@ -20,7 +20,7 @@ public sealed class ValidatorTests {
     [Test]
     [Arguments("emoji.b1ab53cb-5441-4595-9a47-cb4722a5e87f", true), Arguments("unicode.\u1F44D", true), Arguments("random.aeiou", false)]
     public void Validate_ReactionKeysPrefix_MatchesExpectedValidity(string key, bool expectedValid) {
-        var command = new ToggleReactionCommand(Guid.Empty, $"{key}", ReactionAction.Add);
+        var command = new ToggleReactionCommand(Guid.Empty, Guid.Empty, $"{key}", ReactionAction.Add);
         
         var result = _validator.Validate(command);
         
@@ -34,7 +34,7 @@ public sealed class ValidatorTests {
     [Test]
     [Arguments("random_string", false), Arguments("b1ab53cb-5441-4595-9a47-cb4722a5e87f", true)]
     public void Validate_ReactionKeysEmojiGuid_MatchesExpectedValidity(string value, bool expectedValid) {
-        var command = new ToggleReactionCommand(Guid.Empty, $"emoji.{value}", ReactionAction.Add);
+        var command = new ToggleReactionCommand(Guid.Empty, Guid.Empty, $"emoji.{value}", ReactionAction.Add);
         
         var result = _validator.Validate(command);
         

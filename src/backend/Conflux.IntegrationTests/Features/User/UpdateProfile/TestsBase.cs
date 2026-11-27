@@ -2,7 +2,7 @@ using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi.Dto;
 
-namespace Conflux.IntegrationTests.User.UpdateProfile;
+namespace Conflux.IntegrationTests.Features.User.UpdateProfile;
 
 public abstract class TestsBase : IntegrationTestsBase {
     protected static void AddMediaUpdateContent(

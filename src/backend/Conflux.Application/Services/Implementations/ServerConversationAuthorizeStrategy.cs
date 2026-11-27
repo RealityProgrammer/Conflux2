@@ -1,3 +1,4 @@
+using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -15,9 +16,11 @@ public class ServerConversationAuthorizeStrategy(
         if (await GetServerId(userId, conversationId, cancellationToken) is not { } serverId) {
             return false;
         }
-        
-        // TODO: per-channel access control.
-        return true;
+
+        var permissions = 
+            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.ReadMessage);
     }
 
     public async Task<bool> CanSendMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {

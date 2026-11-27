@@ -144,7 +144,7 @@ public sealed class LogicTests {
         
         conversationAuthorizeService
             .CanDeleteMessage(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(passthrough);
+            .Returns(passthrough ? Result.Success() : Errors.Forbidden("Forbidden for testing purpose."));
 
         return conversationAuthorizeService;
     }

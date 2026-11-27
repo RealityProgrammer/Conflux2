@@ -1,11 +1,9 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
+using System.Text.Json;
 
-namespace Conflux.IntegrationTests.Identity;
+namespace Conflux.IntegrationTests.Features.Identity;
 
 public class ChangePasswordEndpointTests : IntegrationTestsBase {
     [Test]
@@ -14,7 +12,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Password2!",
         });
@@ -28,7 +26,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             newPassword = "Password2!",
         });
 
@@ -54,7 +52,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
         });
 
@@ -80,7 +78,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "abcdef123456",
             newPassword = "Password2!",
         });
@@ -107,7 +105,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Abc123!",    // 7 characters
         });
@@ -134,7 +132,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Abcdefgh!",
         });
@@ -161,7 +159,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Abcd1234",
         });
@@ -188,7 +186,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "abcd1234!",
         });
@@ -216,7 +214,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, email, "Password1!");
 
-        var response = await client.PostAsJsonAsync("api/auth/change-password", new {
+        using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Password2!",
         });

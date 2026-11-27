@@ -1,18 +1,16 @@
 using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace Conflux.IntegrationTests.Identity;
+namespace Conflux.IntegrationTests.Features.Identity;
 
 public class LoginEndpointTests : IntegrationTestsBase {
     [Test]
     public async Task Login_RequireAuthenticateEndpoint_Returns401() {
         var client = Factory.CreateClient();
 
-        var response = await client.GetAsync("api/auth-healthcheck");
+        using var response = await client.GetAsync("api/auth-healthcheck");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -21,7 +19,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     public async Task Login_WithMissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/login", new {
+        using var response = await client.PostAsJsonAsync("api/auth/login", new {
             password = "Password1!",
         });
 
@@ -45,7 +43,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     public async Task Login_WithMissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/login", new {
+        using var response = await client.PostAsJsonAsync("api/auth/login", new {
             email = $"{GetIsolatedName("user")}@example.com",
         });
 
@@ -69,7 +67,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     public async Task Login_InvalidCredentials_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/login", new {
+        using var response = await client.PostAsJsonAsync("api/auth/login", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Password1!",
         });
@@ -84,7 +82,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
         var email = $"{GetIsolatedName("user")}@example.com";
         var password = "Password123!";
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password,
         });
@@ -93,8 +91,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
 
         await LoginUser(client, email, password);
 
-        response = await client.GetAsync("api/auth-healthcheck");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var healthcheck = await client.GetAsync("api/auth-healthcheck");
+        healthcheck.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

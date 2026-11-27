@@ -25,8 +25,9 @@ public sealed class QueryPinnedMessagesHandler(
             return Errors.InvalidIdentifier();
         }
         
-        if (!await conversationAuthorizeService.CanReadMessage(userId, query.ConversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to read message in this conversation.");
+        Result authorizeResult = await conversationAuthorizeService.CanReadMessage(userId, query.ConversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
         }
 
         var page = await messageRepository

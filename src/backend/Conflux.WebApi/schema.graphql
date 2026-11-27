@@ -1572,6 +1572,7 @@ enum ServerPermission {
   UnbanMembers
   ReadModerationLogs
   CreateInvitation
+  ReadMessage
   SendMessage
   EditMessages
   DeleteMessages

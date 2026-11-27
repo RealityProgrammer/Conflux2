@@ -61,9 +61,9 @@ public sealed class EditMessageHandler(
         
         Guid conversationId = command.ConversationId;
         
-        // validate conversation authorization.
-        if (!await conversationAuthorizeService.CanEditMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to edit message in this conversation.");
+        Result authorizeResult = await conversationAuthorizeService.CanEditMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
         }
 
         Guid messageId = command.MessageId;

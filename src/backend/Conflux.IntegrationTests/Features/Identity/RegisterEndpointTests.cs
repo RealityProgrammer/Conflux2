@@ -3,18 +3,16 @@ using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using NSubstitute;
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace Conflux.IntegrationTests.Identity;
+namespace Conflux.IntegrationTests.Features.Identity;
 
 public class RegisterEndpointTests : IntegrationTestsBase {
     [Test]
     public async Task Register_WithMissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             password = "Password1!",
         });
 
@@ -38,7 +36,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     public async Task Register_WithMissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
         });
 
@@ -62,7 +60,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     public async Task Register_PasswordInsufficientLength_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Abc123!",   // 7 characters
         });
@@ -87,7 +85,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     public async Task Register_PasswordMissingNumerical_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Abcdefgh!",
         });
@@ -112,7 +110,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     public async Task Register_PasswordMissingSpecialCharacter_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Abcdefgh123",
         });
@@ -137,7 +135,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
     public async Task Register_PasswordMissingUppercase_Returns400() {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "abcdefgh123!",
         });
@@ -164,7 +162,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
 
         string email = $"{GetIsolatedName("user")}@example.com";
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password = "Password1!",
         });
@@ -187,19 +185,19 @@ public class RegisterEndpointTests : IntegrationTestsBase {
 
         var email = $"{GetIsolatedName("user")}@example.com";
 
-        var response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response1 = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password = "Password1!",
         });
 
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response1.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        response = await client.PostAsJsonAsync("api/auth/register", new {
+        using var response2 = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password = "Password1!",
         });
 
         // general BadRequest instead of Conflicted
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response2.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

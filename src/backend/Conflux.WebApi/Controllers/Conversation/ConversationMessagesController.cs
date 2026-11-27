@@ -22,7 +22,7 @@ public sealed class ConversationMessagesController(
         [FromForm] SendMessageRequest request,
         CancellationToken cancellationToken
     ) {
-        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is not { Length: > 0 }) {
+        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is { Length: 0 }) {
             return BadRequest(new ApiResponse(Errors.EmptyMessageContent()));
         }
 
@@ -45,8 +45,7 @@ public sealed class ConversationMessagesController(
                     return StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.OperationFailure("open attachment stream")));
                 }
             }
-        }
-        else {
+        } else {
             attachments = [];
         }
 
@@ -67,10 +66,10 @@ public sealed class ConversationMessagesController(
                 nameof(Errors.RequireActiveAccount) or nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
                 nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
                 nameof(Errors.AttachmentUploadFailure) => StatusCode(StatusCodes.Status502BadGateway, new ApiResponse(result.Error)),
+                nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
                 _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.UnexpectedError())),
             };
-        }
-        finally {
+        } finally {
             foreach (var stream in attachments) {
                 await stream.Stream.DisposeAsync();
             }
@@ -234,10 +233,11 @@ public sealed class ConversationMessagesController(
 
     [HttpPost("{messageId:guid}/reactions")]
     public async Task<ActionResult<ApiResponse>> SetReaction(
+        Guid conversationId,
         Guid messageId,
         [FromBody] ReactionRequest request
     ) {
-        var result = await sender.Send(new ToggleReactionCommand(messageId, request.ReactionKey, request.Action));
+        var result = await sender.Send(new ToggleReactionCommand(conversationId, messageId, request.ReactionKey, request.Action));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));

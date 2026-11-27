@@ -25,6 +25,7 @@
     <ItemGroup>
         <Using Include="AwesomeAssertions"/>
         <Using Include="TUnit.Core"/>
+        <Using Include="System.Net"/>
     </ItemGroup>
 
     <ItemGroup>

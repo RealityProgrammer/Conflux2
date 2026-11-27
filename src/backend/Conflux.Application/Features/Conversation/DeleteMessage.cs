@@ -27,9 +27,10 @@ public sealed class DeleteMessageHandler(
         }
 
         Guid conversationId = command.ConversationId;
-        
-        if (!await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to delete message in this conversation.");
+
+        Result authorizeResult = await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult;
         }
         
         Guid messageId = command.MessageId;
