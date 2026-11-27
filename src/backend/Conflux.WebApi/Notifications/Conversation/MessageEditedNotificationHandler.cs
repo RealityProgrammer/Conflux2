@@ -1,16 +1,13 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Features.Conversation;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-[Facet(typeof(MessageEditedNotification), Include = [
-    nameof(MessageEditedNotification.Message),
-    nameof(MessageEditedNotification.MessageId),
-])]
-public sealed partial record MessageEditedEvent;
+public sealed record MessageEditedEvent(Guid ConversationId, Guid MessageId, EditedMessageDto Message);
 
 internal sealed class EditedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,6 +23,6 @@ internal sealed class EditedNotificationHandler(
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
         
-        await target.MessageEdited(new(notification), cancellationToken);
+        await target.MessageEdited(notification.Adapt<MessageEditedEvent>(), cancellationToken);
     }
 }

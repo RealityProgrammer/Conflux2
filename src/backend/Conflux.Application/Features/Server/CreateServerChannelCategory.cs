@@ -4,9 +4,9 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Server;
 
@@ -60,8 +60,8 @@ public sealed class CreateServerChannelCategoryHandler(
         } catch {
             return Errors.UnexpectedError();
         }
-        
-        ChannelCategoryIdentityDto dto = new(category);
+
+        ChannelCategoryIdentityDto dto = category.Adapt<ChannelCategoryIdentityDto>();
 
         await mediator.Publish(new ServerChannelCategoryCreatedNotification(category.CommunityServerId, dto), CancellationToken.None);
         return Result<ChannelCategoryIdentityDto>.Success(dto);

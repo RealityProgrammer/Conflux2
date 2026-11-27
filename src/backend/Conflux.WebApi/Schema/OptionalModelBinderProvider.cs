@@ -6,7 +6,7 @@ internal sealed class OptionalModelBinderProvider : IModelBinderProvider {
     public IModelBinder? GetBinder(ModelBinderProviderContext context) {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.Metadata.ModelType.IsGenericType && context.Metadata.ModelType.GetGenericTypeDefinition() == typeof(Facet.Optional<>)) {
+        if (context.Metadata.ModelType.IsGenericType && context.Metadata.ModelType.GetGenericTypeDefinition() == typeof(Domain.Optional<>)) {
             var elementType = context.Metadata.ModelType.GetGenericArguments()[0];
 
             var elementMetadata = context.MetadataProvider.GetMetadataForType(elementType);

@@ -9,7 +9,7 @@ public sealed class OptionalSchemaFilter : ISchemaFilter {
             return;
         }
 
-        if (context.Type.IsGenericType && context.Type.GetGenericTypeDefinition() == typeof(Facet.Optional<>)) {
+        if (context.Type.IsGenericType && context.Type.GetGenericTypeDefinition() == typeof(Domain.Optional<>)) {
             var innerType = context.Type.GetGenericArguments()[0];
 
             var innerSchema = context.SchemaGenerator.GenerateSchema(innerType, context.SchemaRepository);

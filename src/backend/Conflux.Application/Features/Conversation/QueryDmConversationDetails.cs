@@ -4,7 +4,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using DmConversationDetails = Conflux.Application.Dto.DmConversationDetails;
 
@@ -35,7 +35,7 @@ public sealed class QueryDmConversationDetailsHandler(
         var peerProfile = await userRepository
             .AsQueryable()
             .Where(u => u.Id == peerId)
-            .SelectFacet<UserIdentityProfileDto>()
+            .ProjectToType<UserIdentityProfileDto>()
             .FirstOrDefaultAsync(cancellationToken);
 
         if (peerProfile is null) {

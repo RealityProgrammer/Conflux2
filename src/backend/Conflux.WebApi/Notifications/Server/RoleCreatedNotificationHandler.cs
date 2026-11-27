@@ -1,16 +1,13 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerRoleCreatedNotification), Include = [
-    nameof(ServerRoleCreatedNotification.ServerId),
-    nameof(ServerRoleCreatedNotification.Role),
-])]
-public sealed partial record ServerRoleCreatedEvent;
+public sealed record ServerRoleCreatedEvent(Guid ServerId, ServerRoleDto Role);
 
 internal sealed class RoleCreatedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,6 +23,6 @@ internal sealed class RoleCreatedNotificationHandler(
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.ServerRoleCreated(new(notification), cancellationToken);
+        await target.ServerRoleCreated(notification.Adapt<ServerRoleCreatedEvent>(), cancellationToken);
     }
 }

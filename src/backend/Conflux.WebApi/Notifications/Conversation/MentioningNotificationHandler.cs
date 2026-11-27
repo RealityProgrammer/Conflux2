@@ -1,15 +1,13 @@
 using Conflux.Application.Features.Conversation;
+using Conflux.Domain.Dto;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-[Facet(typeof(MentioningNotification), Include = [
-    nameof(MentioningNotification.Source),
-])]
-public sealed partial class MessageMentionReceivedData;
+public sealed class MessageMentionReceivedData(MentionMessageSource Source);
 
 public sealed class MentioningNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -17,6 +15,6 @@ public sealed class MentioningNotificationHandler(
     public async ValueTask Handle(MentioningNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .Users(notification.MentioningUserIds.Select(uid => uid.ToString()))
-            .MessageMentionReceived(new(notification), cancellationToken);
+            .MessageMentionReceived(notification.Adapt<MessageMentionReceivedData>(), cancellationToken);
     }
 }

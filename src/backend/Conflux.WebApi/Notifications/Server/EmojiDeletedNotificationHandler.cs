@@ -1,16 +1,12 @@
 using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(EmojiDeletedNotification), Include = [
-    nameof(EmojiDeletedNotification.ServerId),
-    nameof(EmojiDeletedNotification.EmojiIds),
-])]
-public sealed partial record EmojiDeletedEvent;
+public sealed record EmojiDeletedEvent(Guid ServerId, IReadOnlyList<Guid> EmojiIds);
 
 internal sealed class EmojiDeletedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,6 +22,6 @@ internal sealed class EmojiDeletedNotificationHandler(
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.EmojiDeleted(new(notification), cancellationToken);
+        await target.EmojiDeleted(notification.Adapt<EmojiDeletedEvent>(), cancellationToken);
     }
 }

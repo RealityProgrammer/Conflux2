@@ -3,7 +3,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
 
@@ -25,7 +25,7 @@ internal sealed class UserRepository(
     public async Task<Result<UserIdentityProfileDto>> GetIdentityProfile(Guid userId, CancellationToken cancellationToken = default) {
         UserIdentityProfileDto? result = await dbContext.Users
             .Where(u => u.Id == userId)
-            .SelectFacet<UserIdentityProfileDto>()
+            .ProjectToType<UserIdentityProfileDto>()
             .FirstOrDefaultAsync(cancellationToken);
 
         return result == null ? 
@@ -39,7 +39,7 @@ internal sealed class UserRepository(
     ) {
         return await dbContext.Users
             .Where(u => userIds.Contains(u.Id))
-            .SelectFacet<UserIdentityProfileDto>()
+            .ProjectToType<UserIdentityProfileDto>()
             .ToListAsync(cancellationToken);
     }
 

@@ -1,21 +1,14 @@
 using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerRoleUpdatedNotification), Include = [
-    nameof(ServerRoleUpdatedNotification.ServerId),
-    nameof(ServerRoleUpdatedNotification.RoleId),
-])]
-public sealed partial record ServerRoleUpdatedEvent;
+public sealed record ServerRoleUpdatedEvent(Guid ServerId, Guid RoleId);
 
-[Facet(typeof(ServerDefaultRoleUpdatedNotification), Include = [
-    nameof(ServerDefaultRoleUpdatedNotification.ServerId),
-])]
-public sealed partial record ServerDefaultRoleUpdatedEvent;
+public sealed record ServerDefaultRoleUpdatedEvent(Guid ServerId);
 
 internal sealed class RoleUpdatedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -24,12 +17,12 @@ internal sealed class RoleUpdatedNotificationHandler(
         // not filter connection id just in case some server-side computed field pop up.
         await hubContext.Clients
             .Group(SignalRGroupNameProvider.GetServerGroupName(notification.ServerId))
-            .ServerRoleUpdated(new(notification), cancellationToken);
+            .ServerRoleUpdated(notification.Adapt<ServerRoleUpdatedEvent>(), cancellationToken);
     }
 
     public async ValueTask Handle(ServerDefaultRoleUpdatedNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .Group(SignalRGroupNameProvider.GetServerGroupName(notification.ServerId))
-            .ServerDefaultRoleUpdated(new(notification), cancellationToken);
+            .ServerDefaultRoleUpdated(notification.Adapt<ServerDefaultRoleUpdatedEvent>(), cancellationToken);
     }
 }

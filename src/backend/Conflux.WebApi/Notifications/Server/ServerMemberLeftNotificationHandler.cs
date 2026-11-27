@@ -1,19 +1,15 @@
 using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(UserLeftServerNotification), exclude: [])]
-public sealed partial record UserLeftServerEvent;
+public sealed record UserLeftServerEvent(Guid ServerId, Guid MemberUserId, Guid MemberId);
 
-[Facet(typeof(UserLeftServerNotification), Include = [
-    nameof(UserLeftServerNotification.ServerId),
-])]
-public sealed partial record LeftServerEvent;
+public sealed record LeftServerEvent(Guid ServerId);
 
 internal sealed class UserLeftServerNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -29,7 +25,9 @@ internal sealed class UserLeftServerNotificationHandler(
                 userConnections.Remove(connectionId);
             }
 
-            await hubContext.Clients.Clients(userConnections).LeftServer(new(notification.ServerId), cancellationToken);
+            await hubContext.Clients
+                .Clients(userConnections)
+                .LeftServer(notification.Adapt<LeftServerEvent>(), cancellationToken);
         }
 
         if (connectionId != null) {
@@ -46,6 +44,6 @@ internal sealed class UserLeftServerNotificationHandler(
             hubContext.Clients.Group(groupName) :
             hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.UserLeftServer(new(notification), cancellationToken);
+        await target.UserLeftServer(notification.Adapt<UserLeftServerEvent>(), cancellationToken);
     }
 }

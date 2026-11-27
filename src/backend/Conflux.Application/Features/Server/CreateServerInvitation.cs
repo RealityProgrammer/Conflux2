@@ -5,7 +5,6 @@ using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Server;
 

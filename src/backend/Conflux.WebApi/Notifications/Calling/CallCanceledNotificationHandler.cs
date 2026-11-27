@@ -1,16 +1,12 @@
 using Conflux.Application.Features.Conversation;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Calling;
 
-[Facet(typeof(DirectCallCanceledNotification), Include = [
-    nameof(DirectCallCanceledNotification.CallId),
-    nameof(DirectCallCanceledNotification.CallerId),
-])]
-public sealed partial record DirectCallCanceledEvent;
+public sealed record DirectCallCanceledEvent(Guid CallId, Guid CallerId);
 
 internal sealed class CallCanceledNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -18,6 +14,6 @@ internal sealed class CallCanceledNotificationHandler(
     public async ValueTask Handle(DirectCallCanceledNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .User(notification.CalleeId.ToString())
-            .DirectCallCanceled(new(notification), cancellationToken);
+            .DirectCallCanceled(notification.Adapt<DirectCallCanceledEvent>(), cancellationToken);
     }
 }

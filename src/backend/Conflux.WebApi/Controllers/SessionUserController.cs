@@ -80,13 +80,13 @@ public sealed class SessionUserController(
         await using var avatarStream = request.Avatar is { Type: FileOperationType.Set, File: { } avatarFile } ? avatarFile.OpenReadStream() : Stream.Null;
         await using var bannerStream = request.Banner is { Type: FileOperationType.Set, File: { } bannerFile } ? bannerFile.OpenReadStream() : Stream.Null;
         
-        Facet.Optional<Stream?> avatarField = request.Avatar.Type switch {
+        Domain.Optional<Stream?> avatarField = request.Avatar.Type switch {
             FileOperationType.Delete => new(null),
             FileOperationType.Set => ReferenceEquals(avatarStream, Stream.Null) ? default : new(avatarStream),
             _ => default,
         };
 
-        Facet.Optional<Stream?> bannerField = request.Banner.Type switch {
+        Domain.Optional<Stream?> bannerField = request.Banner.Type switch {
             FileOperationType.Delete => new(null),
             FileOperationType.Set => ReferenceEquals(bannerStream, Stream.Null) ? default : new(bannerStream),
             _ => default,
@@ -152,10 +152,10 @@ public sealed class SessionUserController(
     public sealed record UploadAvatarRequest(IFormFile File);
 
     public sealed record UpdateProfileRequest(
-        Facet.Optional<string> DisplayName,
-        Facet.Optional<string?> Pronouns,
-        Facet.Optional<string?> Biography,
-        Facet.Optional<PresenceStatus> ManualPresenceStatus,
+        Domain.Optional<string> DisplayName,
+        Domain.Optional<string?> Pronouns,
+        Domain.Optional<string?> Biography,
+        Domain.Optional<PresenceStatus> ManualPresenceStatus,
         AvatarOperationInput Avatar,
         AvatarOperationInput Banner
     );

@@ -2,7 +2,6 @@ using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.User;
 

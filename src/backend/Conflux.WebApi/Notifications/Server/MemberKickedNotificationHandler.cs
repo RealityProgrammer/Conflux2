@@ -2,18 +2,17 @@ using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerMemberKickedNotification), Include = [
-    nameof(ServerMemberKickedNotification.ServerId),
-    nameof(ServerMemberKickedNotification.KickedMemberUserId),
-    nameof(ServerMemberKickedNotification.KickedMemberId),
-])]
-public sealed partial record ServerMemberKickedEvent;
+public sealed record ServerMemberKickedEvent(
+    Guid ServerId,
+    Guid KickedMemberUserId,
+    Guid KickedMemberId
+);
 
 internal sealed class MemberKickedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -49,7 +48,7 @@ internal sealed class MemberKickedNotificationHandler(
             hubContext.Clients.Group(groupName) :
             hubContext.Clients.GroupExcept(groupName, connectionId);
         
-        await target.ServerMemberKicked(new(notification), cancellationToken);
+        await target.ServerMemberKicked(notification.Adapt<ServerMemberKickedEvent>(), cancellationToken);
 
         // broadcast the notification to update moderation log
         groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);

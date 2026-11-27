@@ -3,7 +3,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -190,7 +190,11 @@ internal sealed class MessageRepository(
                 message.Type,
                 message.Sender == null ? null : new TimelineMessageSenderDto(message.Sender.Id, message.Sender.DisplayName, message.Sender.AvatarVersion),
                 message.Body,
-                message.Attachments.Select(a => new MessageAttachmentDto(a.Id, a.ContentType, a.FileName)).ToList(),
+                message.Attachments.Select(a => new MessageAttachmentDto {
+                    Id = a.Id,
+                    FileName = a.FileName!,
+                    ContentType = a.ContentType,
+                }).ToList(),
                 message.ReplyTo == null ? null : new TimelineMessageReplyDto(message.ReplyTo.Id, new(message.ReplyTo.Sender!.Id, message.ReplyTo.Sender!.DisplayName, message.ReplyTo.Sender!.AvatarVersion), message.ReplyTo.Body, message.Attachments.Count),
                 message.Properties,
                 message.CreatedAt,
@@ -242,7 +246,7 @@ internal sealed class MessageRepository(
 
         var page = await query
             .OrderByDescending(m => m.CreatedAt)
-            .SelectFacet<MessageSearchDto>()
+            .ProjectToType<MessageSearchDto>()
             .Take(limit)
             .ToListAsync(cancellationToken);
 
@@ -269,7 +273,7 @@ internal sealed class MessageRepository(
 
         var messages = await query.OrderByDescending(m => m.PinnedAt)
             .Take(limit + 1)    // + 1 to trim away
-            .SelectFacet<PinnedMessageDto>()
+            .ProjectToType<PinnedMessageDto>()
             .ToListAsync(cancellationToken);
 
         if (messages.Count == 0) {

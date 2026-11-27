@@ -1,9 +1,7 @@
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Microsoft.EntityFrameworkCore;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.User;
 

@@ -1,23 +1,15 @@
 using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(UserJoinedServerNotification), Include = [
-    nameof(UserJoinedServerNotification.ServerId),
-])]
-public sealed partial record JoinedServerEvent;
+public sealed record JoinedServerEvent(Guid UserId);
 
-[Facet(typeof(UserJoinedServerNotification), Include = [
-    nameof(UserJoinedServerNotification.ServerId),
-    nameof(UserJoinedServerNotification.MemberUserId),
-    nameof(UserJoinedServerNotification.MemberId),
-])]
-public sealed partial record UserJoinedServerEvent;
+public sealed record UserJoinedServerEvent(Guid ServerId, Guid MemberUserId, Guid MemberId);
 
 internal sealed class UserJoinedServerNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,13 +18,13 @@ internal sealed class UserJoinedServerNotificationHandler(
     public async ValueTask Handle(UserJoinedServerNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .User(notification.MemberUserId.ToString())
-            .JoinedServer(new(notification), cancellationToken);
+            .JoinedServer(notification.Adapt<JoinedServerEvent>(), cancellationToken);
         
         var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
 
         await hubContext.Clients
             .Group(serverGroupName)
-            .UserJoinedServer(new(notification), cancellationToken);
+            .UserJoinedServer(notification.Adapt<UserJoinedServerEvent>(), cancellationToken);
 
         // register all connections of this user to join the server group
         foreach (var connectionId in await connectionTracker.GetConnections(notification.MemberUserId)) {

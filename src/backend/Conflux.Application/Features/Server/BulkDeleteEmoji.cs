@@ -16,7 +16,7 @@ public sealed record BulkDeleteEmojiCommand(
     ];
 }
 
-public sealed record EmojiDeletedNotification(Guid ServerId, List<Guid> EmojiIds) : INotification;
+public sealed record EmojiDeletedNotification(Guid ServerId, IReadOnlyList<Guid> EmojiIds) : INotification;
 
 public sealed class BulkDeleteEmojiHandler(
     IEmojiRepository emojiRepository,

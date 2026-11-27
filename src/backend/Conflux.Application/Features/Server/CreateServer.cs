@@ -6,10 +6,10 @@ using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Humanizer;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Server;
 
@@ -138,6 +138,6 @@ public sealed class CreateServerHandler(
         }
 
         await publisher.Publish(new ServerCreatedNotification(userId, server.Id), CancellationToken.None);
-        return Result<ServerIdentityDto>.Success(new(server));
+        return Result<ServerIdentityDto>.Success(server.Adapt<ServerIdentityDto>());
     }
 }

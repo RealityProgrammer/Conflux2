@@ -4,9 +4,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Frozen;
 
 namespace Conflux.Application.Services.Implementations;
 

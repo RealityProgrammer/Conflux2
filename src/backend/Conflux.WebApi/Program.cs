@@ -10,13 +10,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Amazon.S3;
-using Conflux.Application.Converters;
 using Conflux.Application.Features.Server;
 using Conflux.Application.FileFormats;
 using Conflux.Application.Options;
 using Conflux.Application.Pipelines;
 using Conflux.Application.Services;
 using Conflux.Application.Services.Implementations;
+using Conflux.Domain.Converters;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
@@ -389,7 +389,7 @@ builder.Services.AddControllersWithViews(options => {
 
         foreach (var prop in typeInfo.Properties) {
             if (prop.PropertyType.IsGenericType && 
-                prop.PropertyType.GetGenericTypeDefinition() == typeof(Optional<>)) {
+                prop.PropertyType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
                     
                 prop.ShouldSerialize = static (obj, value) => value is IOptional { HasValue: true };
             }
@@ -475,7 +475,7 @@ builder.Services.AddOpenApi(options => {
                 return Task.CompletedTask;
             }
             
-            if (typeDef == typeof(Facet.Optional<>)) {
+            if (typeDef == typeof(Conflux.Domain.Optional<>)) {
                 var elementType = targetType.GetGenericArguments()[0];
                 
                 schema.Properties?.Clear();

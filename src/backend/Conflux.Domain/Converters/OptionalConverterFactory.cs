@@ -1,10 +1,9 @@
-using Facet;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Conflux.Application.Converters;
+namespace Conflux.Domain.Converters;
 
-internal sealed class OptionalConverterFactory : JsonConverterFactory {
+public sealed class OptionalConverterFactory : JsonConverterFactory {
     public override bool CanConvert(Type typeToConvert) =>
         typeToConvert.IsGenericType && typeToConvert.GetGenericTypeDefinition() == typeof(Optional<>);
 

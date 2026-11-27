@@ -1,16 +1,12 @@
 using Conflux.Application.Features.Friend;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Friend;
 
-[Facet(typeof(FriendRequestCanceledNotification), Include = [
-    nameof(FriendRequestCanceledNotification.RequestId),
-    nameof(FriendRequestCanceledNotification.SenderUserId),
-])]
-public sealed partial record FriendRequestCanceledEvent;
+public sealed record FriendRequestCanceledEvent(Guid RequestId, Guid SenderUserId);
 
 internal sealed class RequestCanceledNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -18,6 +14,6 @@ internal sealed class RequestCanceledNotificationHandler(
     public async ValueTask Handle(FriendRequestCanceledNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .User(notification.ReceiverUserId.ToString())
-            .FriendRequestCanceled(new(notification), cancellationToken);
+            .FriendRequestCanceled(notification.Adapt<FriendRequestCanceledEvent>(), cancellationToken);
     }
 }

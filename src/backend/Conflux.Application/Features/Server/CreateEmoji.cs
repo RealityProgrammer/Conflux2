@@ -6,9 +6,9 @@ using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Humanizer;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace Conflux.Application.Features.Server;
@@ -120,7 +120,7 @@ public sealed partial class CreateEmojiHandler(
         
         await cacheService.Remove(serverId);
 
-        EmojiDto dto = new(emoji);
+        EmojiDto dto = emoji.Adapt<EmojiDto>();
         await publisher.Publish(new EmojiCreatedNotification(serverId, dto), CancellationToken.None);
         
         return Result<EmojiDto>.Success(dto);

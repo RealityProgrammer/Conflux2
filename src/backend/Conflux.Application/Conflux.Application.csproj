@@ -28,6 +28,7 @@
         <Using Include="Mediator"/>
         <Using Include="FluentValidation"/>
         <Using Include="FluentValidation.Results"/>
+        <Using Include="System.Diagnostics.CodeAnalysis"/>
     </ItemGroup>
     
     <ItemGroup>

@@ -27,14 +27,24 @@ public sealed class DiscoverFriendHandler(
                 .Where(u => u.Id == searchUserId)
                 .Select(u => new {
                     u.Id,
-                    Profile = new UserIdentityProfileDto(u.AvatarVersion, u.DisplayName, u.Id, u.UserName)
+                    Profile = new UserIdentityProfileDto {
+                        Id = u.Id,
+                        DisplayName = u.DisplayName,
+                        UserName = u.UserName,
+                        AvatarVersion = u.AvatarVersion,
+                    },
                 })
                 .FirstOrDefaultAsync(cancellationToken)
             : userRepository.AsQueryable()
                 .Where(u => u.UserName == searchTerm)
                 .Select(u => new {
                     u.Id,
-                    Profile = new UserIdentityProfileDto(u.AvatarVersion, u.DisplayName, u.Id, u.UserName)
+                    Profile = new UserIdentityProfileDto {
+                        Id = u.Id,
+                        DisplayName = u.DisplayName,
+                        UserName = u.UserName,
+                        AvatarVersion = u.AvatarVersion,
+                    },
                 })
                 .FirstOrDefaultAsync(cancellationToken));
 

@@ -75,8 +75,8 @@ public sealed class RoleController(
     public sealed record CreateRoleRequest(string Name);
 
     public sealed record PatchRoleRequest(
-        Facet.Optional<string> Name,
-        Facet.Optional<int> AuthorizeLevel,
+        Domain.Optional<string> Name,
+        Domain.Optional<int> AuthorizeLevel,
         IReadOnlyDictionary<ServerPermission, PermissionState> PermissionStates
     );
 }

@@ -6,7 +6,6 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Conversation;
@@ -90,7 +89,7 @@ internal sealed class CancelDirectCallHandler(
             );
             
             await publisher.Publish(
-                new MessageReceivedNotification(conversation.Id, messageDto), 
+                new MessageReceivedNotification(messageDto), 
                 CancellationToken.None
             );
             

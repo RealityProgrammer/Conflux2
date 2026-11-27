@@ -260,7 +260,7 @@ public sealed class ConversationMessagesController(
     );
 
     public sealed record EditMessageRequest(
-        Facet.Optional<string?> Body,
+        Domain.Optional<string?> Body,
         List<Guid>? RemoveAttachmentIds,
         IFormFileCollection? AddAttachments
     );

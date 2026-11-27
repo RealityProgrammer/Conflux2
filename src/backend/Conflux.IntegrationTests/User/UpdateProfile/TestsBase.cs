@@ -1,6 +1,6 @@
+using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi.Dto;
-using Facet;
 
 namespace Conflux.IntegrationTests.User.UpdateProfile;
 

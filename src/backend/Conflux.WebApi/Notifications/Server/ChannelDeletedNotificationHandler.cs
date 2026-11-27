@@ -1,16 +1,12 @@
 using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerChannelDeletedNotification), Include = [
-    nameof(ServerChannelDeletedNotification.ServerId),
-    nameof(ServerChannelDeletedNotification.ChannelId),
-])]
-public sealed partial record ServerChannelDeletedEvent;
+public sealed record ServerChannelDeletedEvent(Guid ServerId, Guid ChannelId);
 
 internal sealed class ChannelDeletedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -24,6 +20,6 @@ internal sealed class ChannelDeletedNotificationHandler(
         await hubContext
             .Clients
             .Group(groupName)
-            .ServerChannelDeleted(new(notification), cancellationToken);
+            .ServerChannelDeleted(notification.Adapt<ServerChannelDeletedEvent>(), cancellationToken);
     }
 }

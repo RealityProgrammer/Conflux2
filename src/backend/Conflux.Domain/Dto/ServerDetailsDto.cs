@@ -1,6 +1,6 @@
 namespace Conflux.Domain.Dto;
 
-public sealed partial record ServerDetailsDto(
+public sealed record ServerDetailsDto(
     Guid Id,
     string Name,
     int? AvatarVersion,

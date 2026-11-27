@@ -2,7 +2,7 @@ using Conflux.Application.Services;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 
 namespace Conflux.Infrastructure.Repositories;
 
@@ -35,7 +35,7 @@ internal sealed class CommunityServerRepository(
         var channels = await dbContext.Channels
             .AsNoTracking()
             .Where(c => c.CommunityServerId == serverId)
-            .SelectFacet<ServerChannelIdentityDto>()
+            .ProjectToType<ServerChannelIdentityDto>()
             .ToListAsync(cancellationToken);
 
         var channelsByCategoryId = channels.ToLookup(c => c.CategoryId);

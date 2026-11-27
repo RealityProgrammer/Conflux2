@@ -22,7 +22,7 @@ internal sealed class AcceptDirectCallHandler(
         }
         
         Result<AcceptCallResult> result = await callingService.AcceptDirectCall(command.CallId, calleeId, command.CalleeConnectionId);
-
+        
         if (!result.IsSuccess) {
             return result;
         }

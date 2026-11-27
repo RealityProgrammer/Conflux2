@@ -6,7 +6,6 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Conversation;
@@ -25,7 +24,7 @@ public sealed class PinMessageCommandValidator : AbstractValidator<PinMessageCom
     }
 }
 
-public sealed record MessagePinnedNotification(Guid ConversationId) : INotification;
+public sealed record MessagePinnedNotification(Guid ConversationId, Guid MessageId) : INotification;
 public sealed record MessageUnpinnedNotification(Guid ConversationId, Guid MessageId) : INotification;
 
 internal sealed class PinMessageHandler(
@@ -123,10 +122,10 @@ internal sealed class PinMessageHandler(
             null
         );
 
-        await publisher.Publish(new MessageReceivedNotification(conversationId, messageDto), CancellationToken.None);
+        await publisher.Publish(new MessageReceivedNotification(messageDto), CancellationToken.None);
 
         if (action == MessagePinAction.Pin) {
-            await publisher.Publish(new MessagePinnedNotification(conversationId), CancellationToken.None);
+            await publisher.Publish(new MessagePinnedNotification(conversationId, messageId), CancellationToken.None);
         } else {
             await publisher.Publish(new MessageUnpinnedNotification(conversationId, messageId), CancellationToken.None);
         }

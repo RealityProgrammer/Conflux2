@@ -8,8 +8,8 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Humanizer;
+using Mapster;
 using Markdig;
 using Markdig.Syntax;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +48,6 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
 }
 
 public sealed record MessageReceivedNotification(
-    Guid ConversationId, 
     TimelineMessageDto Message
 ) : INotification;
 
@@ -174,7 +173,7 @@ public sealed class SendMessageHandler(
                 .Select(u => new TimelineMessageSenderDto(u.Id, u.DisplayName, u.AvatarVersion))
                 .FirstOrDefaultAsync(CancellationToken.None),
             message.Body,
-            [..message.Attachments.SelectFacets<MediaItem, MessageAttachmentDto>()],
+            [..message.Attachments.Adapt<List<MessageAttachmentDto>>()],
             message.ReplyToId == null ? null : await messageRepository
                 .AsQueryable()
                 .Where(m => m.Id == message.ReplyToId)
@@ -190,7 +189,7 @@ public sealed class SendMessageHandler(
         );
             
         await publisher.Publish(
-            new MessageReceivedNotification(conversationId, messageDto), 
+            new MessageReceivedNotification(messageDto), 
             CancellationToken.None
         );
         

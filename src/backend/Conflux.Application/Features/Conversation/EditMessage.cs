@@ -7,13 +7,11 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet;
-using Facet.Extensions;
 using Humanizer;
+using Mapster;
 using Markdig;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Conversation;
 
@@ -213,7 +211,7 @@ public sealed class EditMessageHandler(
         }
 
         EditedMessageDto dto = 
-            new(message.Body, [.. message.Attachments.SelectFacets<MediaItem, MessageAttachmentDto>()]);
+            new(message.Body, [..message.Attachments.Adapt<List<MessageAttachmentDto>>()]);
 
         await publisher.Publish(
             new MessageEditedNotification(conversationId, message.Id, dto), 

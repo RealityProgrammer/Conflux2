@@ -2,18 +2,17 @@ using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerMemberUnbannedNotification), Include = [
-    nameof(ServerMemberUnbannedNotification.ServerId),
-    nameof(ServerMemberUnbannedNotification.UnbannedMemberUserId),
-    nameof(ServerMemberUnbannedNotification.UnbannedMemberId),
-])]
-public sealed partial record ServerMemberUnbannedEvent;
+public sealed record ServerMemberUnbannedEvent(
+    Guid ServerId,
+    Guid UnbannedMemberUserId,
+    Guid UnbannedMemberId
+);
 
 internal sealed class MemberUnbannedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -47,7 +46,7 @@ internal sealed class MemberUnbannedNotificationHandler(
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
         
-        await target.ServerMemberUnbanned(new(notification), cancellationToken);
+        await target.ServerMemberUnbanned(notification.Adapt<ServerMemberUnbannedEvent>(), cancellationToken);
         
         // broadcast the notification to update moderation log
         groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);

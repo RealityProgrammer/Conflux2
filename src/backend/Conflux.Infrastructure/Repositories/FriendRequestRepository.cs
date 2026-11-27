@@ -1,9 +1,8 @@
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
-using Conflux.Domain.Extensions;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 
 namespace Conflux.Infrastructure.Repositories;
 
@@ -20,7 +19,7 @@ internal sealed class FriendRequestRepository(
                 r.SenderUserId == user1 && r.ReceiverUserId == user2 ||
                 r.SenderUserId == user2 && r.ReceiverUserId == user1
             )
-            .SelectFacet<FriendRequestSummary>()
+            .ProjectToType<FriendRequestSummary>()
             .FirstOrDefaultAsync();
     }
 

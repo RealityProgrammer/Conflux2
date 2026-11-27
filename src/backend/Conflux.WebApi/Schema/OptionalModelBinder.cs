@@ -19,7 +19,7 @@ internal sealed class OptionalModelBinder<T>(IModelBinder innerBinder) : IModelB
         }
 
         if (!isSet) {
-            bindingContext.Result = ModelBindingResult.Success(default(Facet.Optional<T>));
+            bindingContext.Result = ModelBindingResult.Success(default(Domain.Optional<T>));
             return;
         }
 
@@ -35,7 +35,7 @@ internal sealed class OptionalModelBinder<T>(IModelBinder innerBinder) : IModelB
         }
 
         bindingContext.Result = ModelBindingResult.Success(innerResult.IsModelSet ? 
-            new Facet.Optional<T>((T)innerResult.Model!) : 
-            new Facet.Optional<T>(default!));
+            new Domain.Optional<T>((T)innerResult.Model!) : 
+            new Domain.Optional<T>(default!));
     }
 }
