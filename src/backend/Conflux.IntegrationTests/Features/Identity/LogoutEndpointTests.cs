@@ -16,7 +16,7 @@ public class LogoutEndpointTests : IntegrationTestsBase {
     public async Task Logout_Authorized_Succeeds() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
 
         using var healthcheckResponse1 = await client.GetAsync("api/auth-healthcheck");
         healthcheckResponse1.StatusCode.Should().Be(HttpStatusCode.OK);

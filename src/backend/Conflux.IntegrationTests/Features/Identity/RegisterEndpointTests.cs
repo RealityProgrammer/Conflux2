@@ -155,30 +155,7 @@ public class RegisterEndpointTests : IntegrationTestsBase {
             .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
             .Which.Key.Should().Be("password");
     }
-
-    [Test]
-    public async Task Register_Successful_Returns201() {
-        var client = Factory.CreateClient();
-
-        string email = $"{GetIsolatedName("user")}@example.com";
-
-        using var response = await client.PostAsJsonAsync("api/auth/register", new {
-            email,
-            password = "Password1!",
-        });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var queuedEmails = GlobalFactory.EmailQueueMock
-            .ReceivedCalls()
-            .Where(call => call.GetMethodInfo().Name == nameof(IEmailQueue.QueueEmail))
-            .Select(call => call.GetArguments()[0])
-            .OfType<EmailMessage>()
-            .ToList();
-
-        queuedEmails.Should().Contain(m => m.ToEmail == email);
-    }
-
+    
     [Test]
     public async Task Register_DuplicateEmail_Returns400() {
         var client = Factory.CreateClient();
@@ -199,5 +176,21 @@ public class RegisterEndpointTests : IntegrationTestsBase {
 
         // general BadRequest instead of Conflicted
         response2.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task Register_Successful_Returns201() {
+        var client = Factory.CreateClient();
+
+        var user = await CreateUser(client, 1);
+
+        var queuedEmails = GlobalFactory.EmailQueueMock
+            .ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IEmailQueue.QueueEmail))
+            .Select(call => call.GetArguments()[0])
+            .OfType<EmailMessage>()
+            .ToList();
+
+        queuedEmails.Should().Contain(m => m.ToEmail == user.Email);
     }
 }

@@ -79,17 +79,7 @@ public class LoginEndpointTests : IntegrationTestsBase {
     public async Task Login_Successfully_Returns200() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        var password = "Password123!";
-
-        using var response = await client.PostAsJsonAsync("api/auth/register", new {
-            email,
-            password,
-        });
-
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        await LoginUser(client, email, password);
+        await CreateAndAuthenticateUser(client, 1);
 
         using var healthcheck = await client.GetAsync("api/auth-healthcheck");
         healthcheck.StatusCode.Should().Be(HttpStatusCode.OK);

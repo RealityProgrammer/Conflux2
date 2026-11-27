@@ -10,8 +10,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_AddAvatarSuccessful_UploadFileAndUpdateAvatarVersion() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -25,7 +24,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.AvatarVersion.Should().Be(1);
     }
@@ -34,8 +33,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_OverwriteAvatarSuccessful_UploadFileAndIncrementAvatarVersion() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -57,7 +55,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.AvatarVersion.Should().Be(2);
     }
@@ -66,8 +64,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_DeleteAvatarSuccessful_DeleteFileAndSetAvatarVersionToNull() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -86,7 +83,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.AvatarVersion.Should().Be(null);
     }
@@ -95,8 +92,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_AddBannerSuccessful_UploadFileAndUpdateBannerVersion() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png");
         stream.Should().NotBeNull();
@@ -110,7 +106,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.BannerVersion.Should().Be(1);
     }
@@ -119,8 +115,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_OverwriteBannerSuccessful_UploadFileAndIncrementBannerVersion() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -142,7 +137,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.BannerVersion.Should().Be(2);
     }
@@ -151,8 +146,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_DeleteBannerSuccessful_DeleteFileAndSetBannerVersionToNull() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -171,7 +165,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.BannerVersion.Should().Be(null);
     }

@@ -10,7 +10,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
@@ -24,7 +24,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_MissingOldPassword_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             newPassword = "Password2!",
@@ -50,7 +50,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_MissingNewPassword_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
@@ -76,7 +76,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_IncorrectOldPassword_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "abcdef123456",
@@ -103,10 +103,10 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_PasswordInsufficientLength_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        var user = await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
-            oldPassword = "Password1!",
+            oldPassword = user.Password,
             newPassword = "Abc123!",    // 7 characters
         });
 
@@ -130,10 +130,10 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_PasswordMissingNumerical_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        var user = await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
-            oldPassword = "Password1!",
+            oldPassword = user.Password,
             newPassword = "Abcdefgh!",
         });
 
@@ -148,8 +148,7 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
 
         jsonElement.ValueKind.Should().Be(JsonValueKind.Object);
 
-        jsonElement
-            .Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
+        jsonElement.Deserialize<Dictionary<string, string[]>>().Should().ContainSingle()
             .Which.Key.Should().Be("newPassword");
     }
 
@@ -157,10 +156,10 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_PasswordMissingSpecialCharacter_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        var user = await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
-            oldPassword = "Password1!",
+            oldPassword = user.Password,
             newPassword = "Abcd1234",
         });
 
@@ -184,10 +183,10 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     public async Task ChangePassword_PasswordMissingUppercase_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        var user = await CreateAndAuthenticateUser(client, 1);
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
-            oldPassword = "Password1!",
+            oldPassword = user.Password,
             newPassword = "abcd1234!",
         });
 
@@ -210,17 +209,19 @@ public class ChangePasswordEndpointTests : IntegrationTestsBase {
     [Test]
     public async Task ChangePassword_AndLoginWithNewPassword_Succeeds() {
         var client = Factory.CreateClient();
-        var email = $"{GetIsolatedName("user")}@example.com";
-
-        await CreateAndAuthenticateUser(client, email, "Password1!");
-
+    
+        var testUser = await CreateAndAuthenticateUser(client, 1);
+    
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
-            oldPassword = "Password1!",
+            oldPassword = testUser.Password,
             newPassword = "Password2!",
         });
-
+    
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        await LoginUser(client, email, "Password2!");
+    
+        UpdateUserPassword(1, "Password2!");
+        
+        using var loginResponse = await TryLoginUser(client, 1, "Password2!");
+        loginResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

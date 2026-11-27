@@ -12,7 +12,8 @@ using TUnit.AspNetCore;
 namespace Conflux.IntegrationTests.Infrastructure;
 
 public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFactory, Program> {
-    protected string BlobKeyPrefix { get; private set; } = string.Empty;
+    private string BlobKeyPrefix { get; set; } = string.Empty;
+    private readonly Dictionary<int, TestUser> _users = new();
 
     protected override void ConfigureTestConfiguration(IConfigurationBuilder config) {
         base.ConfigureTestConfiguration(config);
@@ -24,35 +25,79 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         });
     }
     
-    protected static async Task CreateUser(HttpClient client, string email, string password) {
+    protected static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
+    
+    protected string GetUserEmail(int index) => $"{GetIsolatedName($"user{index}")}@example.com";
+    
+    protected TestUser GetUser(int index) {
+        return !_users.TryGetValue(index, out var user) ? 
+            throw new InvalidOperationException($"User index {index} has not been created yet. Call CreateUser(client, {index}) first.") : 
+            user;
+    }
+    
+    protected Guid GetUserId(int index) {
+        var user = GetUser(index);
+
+        return user.Id ?? throw new InvalidOperationException($"User index {index} has no id yet. Call LoginUser(client, {index}) first.");
+    }
+    
+    protected async Task<TestUser> CreateUser(HttpClient client, int index) {
+        if (_users.ContainsKey(index)) {
+            throw new InvalidOperationException($"User index {index} has already been created in this test.");
+        }
+
+        var email = GetUserEmail(index);
+        var password = GeneratePassword();
+
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password,
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        return _users[index] = new(email, password);
     }
     
-    protected static async Task<Guid> LoginUser(HttpClient client, string email, string password) {
+    protected async Task<TestUser> LoginUser(HttpClient client, int index) {
+        var user = GetUser(index);
+
         using var response = await client.PostAsJsonAsync("api/auth/login", new {
-            email,
-            password,
+            email = user.Email,
+            password = user.Password,
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        
-        var deserializedResponse = await response.Content.ReadFromJsonAsync<ApiResponse<AuthenticateController.LoginResponse>>();
+
+        var deserializedResponse = await response.Content
+            .ReadFromJsonAsync<ApiResponse<AuthenticateController.LoginResponse>>();
+
         deserializedResponse.Should().NotBeNull();
         deserializedResponse.Data.Should().NotBeNull();
+
+        var id = deserializedResponse.Data.Authorization.Id;
+        return _users[index] = user with { Id = id };
+    }
+    
+    protected async Task<TestUser> CreateAndAuthenticateUser(HttpClient client, int index) {
+        await CreateUser(client, index);
+        return await LoginUser(client, index);
+    }
+    
+    protected void UpdateUserPassword(int index, string newPassword) {
+        var user = GetUser(index);
+        _users[index] = user with { Password = newPassword };
+    }
+    
+    protected async Task<HttpResponseMessage> TryLoginUser(HttpClient client, int index, string? password = null) {
+        var user = GetUser(index);
         
-        return deserializedResponse.Data.Authorization.Id;
+        return await client.PostAsJsonAsync("api/auth/login", new {
+            email = user.Email,
+            password = password ?? user.Password,
+        });
     }
-
-    protected static async Task<Guid> CreateAndAuthenticateUser(HttpClient client, string email, string password) {
-        await CreateUser(client, email, password);
-        return await LoginUser(client, email, password);
-    }
-
+    
     protected static async Task<HttpResponseMessage> RequestAntiforgeryToken(HttpClient client) {
         return await client.GetAsync("api/csrf/token");
     }
@@ -94,4 +139,6 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
             await GlobalFactory.Garage.DeleteByPrefixAsync(BlobKeyPrefix);
         }
     }
+    
+    protected sealed record TestUser(string Email, string Password, Guid? Id = null);
 }

@@ -10,8 +10,7 @@ public sealed class FieldsTests : TestsBase {
     public async Task UpdateProfile_UpdateBasicFieldsSuccessfully_UpdateDatabaseValues() {
         var client = Factory.CreateClient();
 
-        var email = $"{GetIsolatedName("user")}@example.com";
-        await CreateAndAuthenticateUser(client, email, "Password1!");
+        var testUser = await CreateAndAuthenticateUser(client, 1);
         
         using MultipartFormDataContent formContent = new MultipartFormDataContent();
         formContent.Add(new StringContent("TestUser"), "displayName");
@@ -26,7 +25,7 @@ public sealed class FieldsTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Email == email).FirstOrDefaultAsync();
+        var user = await dbContext.Users.Where(u => u.Id == testUser.Id).FirstOrDefaultAsync();
         user.Should().NotBeNull();
         user.DisplayName.Should().Be("TestUser");
         user.Pronouns.Should().Be("Test-Pronouns");

@@ -23,7 +23,7 @@ public sealed class SendMessageEndpointTests : IntegrationTestsBase {
             AllowAutoRedirect = true,
         });
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
         
@@ -46,7 +46,7 @@ public sealed class SendMessageEndpointTests : IntegrationTestsBase {
     public async Task SendMessage_NoIdempotencyKey_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
         using var csrfResponse = await RequestAntiforgeryToken(client);
         
         var container = GetCookieContainer(client);
@@ -77,7 +77,7 @@ public sealed class SendMessageEndpointTests : IntegrationTestsBase {
             AllowAutoRedirect = true,
         });
 
-        await CreateAndAuthenticateUser(client, $"{GetIsolatedName("user")}@example.com", "Password1!");
+        await CreateAndAuthenticateUser(client, 1);
         using var csrfResponse = await RequestAntiforgeryToken(client);
         
         var container = GetCookieContainer(client);

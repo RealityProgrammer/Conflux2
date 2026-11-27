@@ -35,7 +35,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var dbContext = await CreateVerificationDbContext();
         
         var email = $"{GetIsolatedName("user")}@example.com";
-        Guid userId = await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png")!;
@@ -68,8 +68,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateVerificationDbContext();
         
-        var email = $"{GetIsolatedName("user")}@example.com";
-        Guid userId = await CreateAndAuthenticateUser(client, email, "Password1!");
+        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png")!;
