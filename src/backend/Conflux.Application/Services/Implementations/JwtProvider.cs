@@ -29,18 +29,12 @@ internal sealed class JwtProvider(
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email!),
             new(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
+            new(JwtRegisteredClaimNames.EmailVerified, user.EmailConfirmed.ToString()),
+            new("ProfileSetup", user.IsUserNameLocked.ToString()),
         };
         
-        if (user.EmailConfirmed) {
-            claims.Add(new(JwtRegisteredClaimNames.EmailVerified, "true"));
-        }
-        
-        if (user.IsUserNameLocked) {
-            claims.Add(new("ProfileSetupComplete", "true"));
-        }
-        
         foreach (var role in roles) {
-            claims.Add(new("role", role));
+            claims.Add(new("Role", role));
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.Secret));

@@ -6,7 +6,7 @@ using Conflux.WebApi.Controllers.Conversation;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class SendMessageEndpointTests : IntegrationTestsBase {
+public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
@@ -18,10 +18,7 @@ public sealed class SendMessageEndpointTests : IntegrationTestsBase {
     
     [Test]
     public async Task SendMessage_NoAntiforgeryToken_Returns400() {
-        var client = Factory.CreateClient(new() {
-            HandleCookies = true,
-            AllowAutoRedirect = true,
-        });
+        var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, 1);
         
@@ -72,10 +69,7 @@ public sealed class SendMessageEndpointTests : IntegrationTestsBase {
 
     [Test]
     public async Task SendMessage_NoConversation_Returns404() {
-        var client = Factory.CreateClient(new() {
-            HandleCookies = true,
-            AllowAutoRedirect = true,
-        });
+        var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, 1);
         using var csrfResponse = await RequestAntiforgeryToken(client);

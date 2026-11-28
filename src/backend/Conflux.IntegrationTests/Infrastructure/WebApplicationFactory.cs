@@ -22,7 +22,6 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     
     public IEmailQueue EmailQueueMock { get; } = Substitute.For<IEmailQueue>();
     
-    
     protected override void ConfigureStartupConfiguration(IConfigurationBuilder builder) {
         // configure here
         builder.AddInMemoryCollection(new Dictionary<string, string?> {

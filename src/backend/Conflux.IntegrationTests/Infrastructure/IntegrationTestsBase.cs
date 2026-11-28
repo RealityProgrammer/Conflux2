@@ -1,11 +1,12 @@
+using Conflux.Domain.Entities;
 using Conflux.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Net.Http.Json;
 using System.Reflection;
 using TUnit.AspNetCore;
 
@@ -25,9 +26,9 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         });
     }
     
-    protected static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
+    private static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
     
-    protected string GetUserEmail(int index) => $"{GetIsolatedName($"user{index}")}@example.com";
+    private string GetUserEmail(int index) => $"{GetIsolatedName($"user{index}")}@example.com";
     
     protected TestUser GetUser(int index) {
         return !_users.TryGetValue(index, out var user) ? 
@@ -97,12 +98,12 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
             password = password ?? user.Password,
         });
     }
-    
+
     protected static async Task<HttpResponseMessage> RequestAntiforgeryToken(HttpClient client) {
         return await client.GetAsync("api/csrf/token");
     }
 
-    protected CookieContainer GetCookieContainer(HttpClient client) {
+    protected static CookieContainer GetCookieContainer(HttpClient client) {
         var handlerField = 
             typeof(HttpMessageInvoker).GetField("_handler", BindingFlags.NonPublic | BindingFlags.Instance)
             ?? throw new InvalidOperationException("Could not locate HttpMessageInvoker._handler via reflection (Unsupported System.Net.Http version?).");

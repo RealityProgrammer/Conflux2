@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.User;
 
-public sealed record LockNameCommand : ICommand<Result>;
+public sealed record LockInitialProfileCommand : ICommand<Result>;
 
-public sealed class LockNameHandler(
+public sealed class LockInitialProfileHandler(
     ICurrentUserService currentUserService,
     IUserRepository userRepository
-) : ICommandHandler<LockNameCommand, Result> {
-    public async ValueTask<Result> Handle(LockNameCommand command, CancellationToken cancellationToken) {
+) : ICommandHandler<LockInitialProfileCommand, Result> {
+    public async ValueTask<Result> Handle(LockInitialProfileCommand command, CancellationToken cancellationToken) {
         if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }

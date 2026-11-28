@@ -12,7 +12,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Conversation;
 
-[ApiController, Route("api/conversations/{conversationId:guid}/messages"), Authorize]
+[ApiController, Route("api/conversations/{conversationId:guid}/messages")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ConversationMessagesController(
     ISender sender
 ) : ControllerBase {

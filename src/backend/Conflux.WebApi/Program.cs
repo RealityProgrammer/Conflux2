@@ -162,6 +162,16 @@ builder.Services.AddCors(options => {
     });
 });
 
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(PolicyNames.EmailVerified, policy => {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim(JwtRegisteredClaimNames.EmailVerified, bool.TrueString);
+    })
+    .AddPolicy(PolicyNames.UserProfileSetup, policy => {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("ProfileSetup", bool.TrueString);
+    });
+
 builder.Services.AddRateLimiter(options => {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 

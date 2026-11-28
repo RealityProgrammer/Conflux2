@@ -15,21 +15,21 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/auth"), Authorize]
+[ApiController, Route("api/auth")]
 public sealed class AuthenticateController(
     ISender sender,
     IUserAgentParser userAgentParser,
     ILogger<AuthenticateController> logger
 ) : ControllerBase {
-    [AllowAnonymous, HttpPost("login", Name = "Login"), IgnoreAntiforgeryToken]
+    [HttpPost("login", Name = "Login"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Login([FromBody] LoginRequest request) {
         var clientInfo = userAgentParser.ClientInfo;
 
-        string deviceFamily, osName, browserName;
+        string osName, browserName;
         SessionDevice deviceType = SessionDevice.Other;
 
         if (clientInfo != null) {
-            deviceFamily = clientInfo.Device.Family;
+            var deviceFamily = clientInfo.Device.Family;
             osName = clientInfo.OS.Family;
             browserName = clientInfo.Browser.ToString();
 
@@ -54,7 +54,7 @@ public sealed class AuthenticateController(
                 deviceType = SessionDevice.Desktop;
             }
         } else {
-            deviceFamily = osName = browserName = "Unknown";
+            osName = browserName = "Unknown";
         }
 
         var loginResult = await sender.Send(new LoginCommand(request.Email, request.Password, osName, browserName, deviceType));
@@ -102,7 +102,7 @@ public sealed class AuthenticateController(
         Response.Cookies.Append("X-Refresh-Token", payload, cookieOptions);
     }
 
-    [AllowAnonymous, HttpPost("register", Name = "Register"), IgnoreAntiforgeryToken]
+    [HttpPost("register", Name = "Register"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> Register([FromBody] RegisterRequest request) {
         var response = await sender.Send(new RegisterCommand(request.Email, request.Password));
 
@@ -113,7 +113,7 @@ public sealed class AuthenticateController(
         return BadRequest(new ApiResponse(response.Error));
     }
 
-    [AllowAnonymous, HttpPost("refresh"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("refresh"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh() {
         if (!TryExtractRefreshToken(out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
@@ -137,7 +137,7 @@ public sealed class AuthenticateController(
         ));
     }
 
-    [HttpPost("logout"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("logout"), IgnoreAntiforgeryToken]
     public async Task<ActionResult> Logout() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId) && Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sid), out Guid sessionId)) {
             await sender.Send(new LogoutCommand(userId, sessionId));
@@ -158,7 +158,7 @@ public sealed class AuthenticateController(
         return Ok();
     }
 
-    [HttpPost("logout-all"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("logout-all"), IgnoreAntiforgeryToken]
     public async Task<ActionResult> LogoutAll() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId)) {
             await sender.Send(new LogoutAllCommand(userId));
@@ -180,6 +180,7 @@ public sealed class AuthenticateController(
     }
 
     [HttpPost("delete-account"), Idempotent(60)]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse>> DeleteAccount(
         [FromBody] DeleteAccountRequest request
     ) {
@@ -213,6 +214,7 @@ public sealed class AuthenticateController(
     }
 
     [HttpPost("restore-account")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<RestoreAccountResponse>>> RestoreAccount(
         [FromBody] RestoreAccountRequest request
     ) {
@@ -251,7 +253,7 @@ public sealed class AuthenticateController(
         ));
     }
 
-    [HttpGet("authorization-info")]
+    [HttpGet("authorization-info"), Authorize]
     public async Task<ActionResult<ApiResponse<UserAuthorizationInfo>>> GetAuthorizationInfo() {
         var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
@@ -268,7 +270,7 @@ public sealed class AuthenticateController(
         return Ok(new ApiResponse<UserAuthorizationInfo>(info.Value, Error.None));
     }
 
-    [HttpPost("resend-confirm-email")]
+    [HttpPost("resend-confirm-email"), Authorize]
     public async Task<ActionResult<ApiResponse>> SendVerifyEmail() {
         if (!Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId)) {
             return Unauthorized(new ApiResponse(Errors.InvalidCredentials()));
@@ -293,7 +295,7 @@ public sealed class AuthenticateController(
         }
     }
 
-    [HttpPost("confirm-email"), AllowAnonymous]
+    [HttpPost("confirm-email")]
     public async Task<ActionResult<ApiResponse>> ConfirmEmail([FromBody] ConfirmEmailRequest request) {
         var result = await sender.Send(new ConfirmEmailCommand(request.Email, request.ConfirmationCode));
 
@@ -308,13 +310,13 @@ public sealed class AuthenticateController(
         };
     }
 
-    [HttpPost("forgot-password"), AllowAnonymous]
+    [HttpPost("forgot-password")]
     public async Task<ActionResult<ApiResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request) {
         await sender.Send(new SendPasswordResetMailCommand(request.Email));
         return Ok(new ApiResponse(Error.None));
     }
 
-    [HttpPost("reset-password"), AllowAnonymous]
+    [HttpPost("reset-password")]
     public async Task<ActionResult<ApiResponse>> ResetPassword([FromBody] ResetPasswordRequest request) {
         var result = await sender.Send(new ResetPasswordCommand(request.Email, request.Token, request.Password));
 
@@ -330,7 +332,7 @@ public sealed class AuthenticateController(
         };
     }
 
-    [HttpPost("change-password")]
+    [HttpPost("change-password"), Authorize]
     public async Task<ActionResult<ApiResponse>> ChangePassword([FromBody] ChangePasswordRequest request) {
         var result = await sender.Send(new ChangePasswordCommand(request.OldPassword, request.NewPassword));
 
@@ -345,6 +347,7 @@ public sealed class AuthenticateController(
     }
 
     [HttpGet("sessions")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<QuerySessionsResult>>> GetAllSessions() {
         var result = await sender.Send(new QuerySessions());
 
@@ -359,6 +362,7 @@ public sealed class AuthenticateController(
     }
 
     [HttpDelete("sessions/{sessionId:guid}")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse>> DeleteSession(Guid sessionId) {
         var result = await sender.Send(new DeleteSessionCommand(sessionId));
 
@@ -374,6 +378,7 @@ public sealed class AuthenticateController(
     }
 
     [HttpDelete("sessions/others")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse>> DeleteOtherSessions() {
         var result = await sender.Send(new DeleteOtherSessionsCommand());
 

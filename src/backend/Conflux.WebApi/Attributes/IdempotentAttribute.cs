@@ -79,7 +79,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
             int statusCode = objectResult.StatusCode ?? StatusCodes.Status200OK;
             string jsonBody = JsonSerializer.Serialize(objectResult.Value, objectResult.Value.GetType(), serializerOptions);
             
-            var idempotentResponse = new IdempotentResponse(jsonBody, statusCode);
+            var idempotentResponse = new Dto.IdempotentResponse(jsonBody, statusCode);
             byte[] serializedResponse = MemoryPackSerializer.Serialize(idempotentResponse);
 
             await cache.SetAsync(
@@ -91,7 +91,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
     }
 
     private static void ReturnCachedResult(ActionExecutingContext context, byte[] serialized) {
-        var response = MemoryPackSerializer.Deserialize<IdempotentResponse>(serialized)!;
+        var response = MemoryPackSerializer.Deserialize<Dto.IdempotentResponse>(serialized)!;
     
         context.Result = new ContentResult {
             Content = response.JsonBody,
@@ -117,7 +117,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
                     .Value
                     .JsonSerializerOptions;
                 
-                var response = JsonSerializer.Deserialize<IdempotentResponse>(cached, serializerOptions)!;
+                var response = JsonSerializer.Deserialize<Dto.IdempotentResponse>(cached, serializerOptions)!;
                 
                 return new ContentResult {
                     Content = response.JsonBody,

@@ -10,7 +10,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/calls"), Authorize]
+[ApiController, Route("api/calls")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class CallController(
     ISender sender
 ) : ControllerBase {

@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Features.Identity;
 
-public class LoginEndpointTests : IntegrationTestsBase {
+public class LoginTests : IntegrationTestsBase {
     [Test]
     public async Task Login_RequireAuthenticateEndpoint_Returns401() {
         var client = Factory.CreateClient();

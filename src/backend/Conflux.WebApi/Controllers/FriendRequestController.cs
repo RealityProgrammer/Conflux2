@@ -8,7 +8,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/friend-requests"), Authorize]
+[ApiController, Route("api/friend-requests")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class FriendRequestController(
     ISender sender
 ) : ControllerBase {

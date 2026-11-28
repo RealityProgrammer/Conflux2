@@ -9,7 +9,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("/api/invite"), Authorize]
+[ApiController, Route("/api/invite")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class InvitationController(
     IMediator mediator
 ) : ControllerBase {

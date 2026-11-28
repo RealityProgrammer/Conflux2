@@ -12,11 +12,12 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/users/me"), Authorize]
+[ApiController, Route("api/users/me")]
 public sealed class SessionUserController(
     ISender sender
 ) : ControllerBase {
     [HttpPost("avatar")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<int>>> UploadAvatar([FromForm] UploadAvatarRequest request) {
         await using var avatarStream = request.File.OpenReadStream();
 
@@ -41,6 +42,7 @@ public sealed class SessionUserController(
     }
 
     [HttpPost("names")]
+    [Authorize(Policy = PolicyNames.EmailVerified)]
     public async Task<ActionResult<ApiResponse>> SetNames([FromBody] SetNamesRequest request) {
         Result result = await sender.Send(new SetNamesCommand(
             request.UserName,
@@ -59,8 +61,9 @@ public sealed class SessionUserController(
     }
 
     [HttpPost("lock-name")]
-    public async Task<ActionResult<ApiResponse>> LockName() {
-        Result result = await sender.Send(new LockNameCommand());
+    [Authorize(Policy = PolicyNames.EmailVerified)]
+    public async Task<ActionResult<ApiResponse>> LockInitialProfile() {
+        Result result = await sender.Send(new LockInitialProfileCommand());
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
@@ -74,6 +77,7 @@ public sealed class SessionUserController(
     }
 
     [HttpPatch("profile")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<UpdateProfileResult>>> UpdateProfile(
         [FromForm] UpdateProfileRequest request
     ) {
@@ -113,6 +117,7 @@ public sealed class SessionUserController(
     }
 
     [HttpGet("deletion")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<AccountDeletionStatusDto>>> GetAccountDeletionStatus() {
         var result = await sender.Send(new QueryAccountDeletionStatus());
 
@@ -128,6 +133,7 @@ public sealed class SessionUserController(
     }
 
     [HttpGet("emojis/entries")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<ServerEmojiGroupDto>>>> GetEmojiEntryGroups() {
         var result = await sender.Send(new QueryEmojiEntries());
 

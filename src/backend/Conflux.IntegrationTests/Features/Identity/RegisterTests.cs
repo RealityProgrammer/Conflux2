@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Features.Identity;
 
-public class RegisterEndpointTests : IntegrationTestsBase {
+public class RegisterTests : IntegrationTestsBase {
     [Test]
     public async Task Register_WithMissingEmail_Returns400() {
         var client = Factory.CreateClient();

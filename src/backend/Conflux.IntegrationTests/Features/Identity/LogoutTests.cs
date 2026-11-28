@@ -2,7 +2,7 @@ using Conflux.IntegrationTests.Infrastructure;
 
 namespace Conflux.IntegrationTests.Features.Identity;
 
-public class LogoutEndpointTests : IntegrationTestsBase {
+public class LogoutTests : IntegrationTestsBase {
     [Test]
     public async Task Logout_Unauthorized_Returns401() {
         var client = Factory.CreateClient();

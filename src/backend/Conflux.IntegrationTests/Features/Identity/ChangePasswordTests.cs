@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Features.Identity;
 
-public class ChangePasswordEndpointTests : IntegrationTestsBase {
+public class ChangePasswordTests : IntegrationTestsBase {
     [Test]
     public async Task ChangePassword_Unauthorized_Returns401() {
         var client = Factory.CreateClient();

@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/friends"), Authorize]
+[ApiController, Route("api/friends")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class FriendController(
     IMediator mediator
 ) : ControllerBase {
