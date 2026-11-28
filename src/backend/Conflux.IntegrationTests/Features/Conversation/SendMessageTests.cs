@@ -17,10 +17,36 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     }
     
     [Test]
+    public async Task SendMessage_UnverifiedAccount_Returns403() {
+        var client = Factory.CreateClient();
+        
+        await CreateAndAuthenticateUser(client, 1);
+
+        using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+    
+    [Test]
+    public async Task SendMessage_NoInitialProfileAccount_Returns403() {
+        var client = Factory.CreateClient();
+        
+        await CreateAndAuthenticateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+
+        using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+    
+    [Test]
     public async Task SendMessage_NoAntiforgeryToken_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, 1);
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
         
@@ -43,7 +69,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoIdempotencyKey_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, 1);
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
+        
         using var csrfResponse = await RequestAntiforgeryToken(client);
         
         var container = GetCookieContainer(client);
@@ -71,7 +101,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
 
-        await CreateAndAuthenticateUser(client, 1);
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
+        
         using var csrfResponse = await RequestAntiforgeryToken(client);
         
         var container = GetCookieContainer(client);

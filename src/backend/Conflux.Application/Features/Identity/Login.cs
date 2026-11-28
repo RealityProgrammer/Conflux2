@@ -15,7 +15,7 @@ public sealed record LoginCommand(
     string OperatingSystemInfo,
     string BrowserInfo,
     SessionDevice Device
-) : ICommand<Result<LoginResult>>, IAllowNonActiveAccount;
+) : ICommand<Result<LoginResult>>, IAllowDeletingAccount;
 
 public sealed class LoginHandler(
     IJwtStorage jwtStorage,

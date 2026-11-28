@@ -1,4 +1,5 @@
 using Conflux.Application.Services;
+using Conflux.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,14 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     
     public IEmailQueue EmailQueueMock { get; } = Substitute.For<IEmailQueue>();
     
+    public IAuthMailService AuthMailServiceMock { get; }
+
+    public WebApplicationFactory() {
+        AuthMailServiceMock = Substitute.For<IAuthMailService>();
+        AuthMailServiceMock.SendConfirmationEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
+        AuthMailServiceMock.SendPasswordResetEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
+    }
+    
     protected override void ConfigureStartupConfiguration(IConfigurationBuilder builder) {
         // configure here
         builder.AddInMemoryCollection(new Dictionary<string, string?> {
@@ -43,6 +52,7 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
         builder.ConfigureTestServices(services => {
             services.RemoveAll<IHostedService>();   // remove all background workers
             services.RemoveAll<IEmailQueue>().AddSingleton(EmailQueueMock); // mock the email queue.
+            services.RemoveAll<IAuthMailService>().AddSingleton(AuthMailServiceMock); // mock the auth mail service.
         });
     }
 }

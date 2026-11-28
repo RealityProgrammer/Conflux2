@@ -10,7 +10,10 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_AddAvatarSuccessful_UploadFileAndUpdateAvatarVersion() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -24,16 +27,19 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.AvatarVersion.Should().Be(1);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.AvatarVersion.Should().Be(1);
     }
     
     [Test]
     public async Task UpdateProfile_OverwriteAvatarSuccessful_UploadFileAndIncrementAvatarVersion() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -55,16 +61,19 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.AvatarVersion.Should().Be(2);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.AvatarVersion.Should().Be(2);
     }
     
     [Test]
     public async Task UpdateProfile_DeleteAvatarSuccessful_DeleteFileAndSetAvatarVersionToNull() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -83,16 +92,19 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.AvatarVersion.Should().Be(null);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.AvatarVersion.Should().Be(null);
     }
     
     [Test]
     public async Task UpdateProfile_AddBannerSuccessful_UploadFileAndUpdateBannerVersion() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png");
         stream.Should().NotBeNull();
@@ -106,16 +118,19 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.BannerVersion.Should().Be(1);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.BannerVersion.Should().Be(1);
     }
     
     [Test]
     public async Task UpdateProfile_OverwriteBannerSuccessful_UploadFileAndIncrementBannerVersion() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -137,16 +152,19 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.BannerVersion.Should().Be(2);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.BannerVersion.Should().Be(2);
     }
     
     [Test]
     public async Task UpdateProfile_DeleteBannerSuccessful_DeleteFileAndSetBannerVersionToNull() {
         var client = Factory.CreateClient();
 
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -165,8 +183,8 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.BannerVersion.Should().Be(null);
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.BannerVersion.Should().Be(null);
     }
 }

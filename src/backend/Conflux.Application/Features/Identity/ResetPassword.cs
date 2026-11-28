@@ -5,7 +5,11 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record ResetPasswordCommand(string Email, string Token, string Password) : ICommand<Result>, IAllowNonActiveAccount;
+public sealed record ResetPasswordCommand(
+    string Email, 
+    string Token, 
+    string Password
+) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ResetPasswordHandler(
     UserManager<ApplicationUser> userManager

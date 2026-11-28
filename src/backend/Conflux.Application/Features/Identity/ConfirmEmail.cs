@@ -6,13 +6,15 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record ConfirmEmailCommand(string Email, string ConfirmationCode) : ICommand<Result>;
+public sealed record ConfirmEmailCommand(string Email, string ConfirmationCode) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ConfirmEmailHandler(
-    UserManager<ApplicationUser> userManager
+    UserManager<ApplicationUser> userManager,
+    ILogger<ConfirmEmailHandler> logger
 ) : ICommandHandler<ConfirmEmailCommand, Result> {
     public async ValueTask<Result> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken) {
-        var user = await userManager.FindByEmailAsync(request.Email);
+        var email = request.Email;
+        var user = await userManager.FindByEmailAsync(email);
 
         if (user == null) {
             return Errors.NoUserFoundFromEmail();
@@ -30,7 +32,11 @@ public sealed class ConfirmEmailHandler(
             return Result.Success();
         }
 
-        var firstError = result.Errors.First();
-        return Result.Failure(firstError.Code, firstError.Description);
+        if (result.Errors.Any(c => c.Code == nameof(IdentityErrorDescriber.InvalidToken))) {
+            return Errors.InvalidConfirmationCode();
+        }
+
+        logger.LogWarning("Unexpected identity error(s) while confirming email '{email}' (Errors: [{errs}]).", email, string.Join(", ", result.Errors.Select(e => e.Code)));
+        return Errors.UnexpectedError();
     }
 }

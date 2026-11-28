@@ -7,14 +7,19 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Conflux.Application.Features.User;
 
-public sealed record GetUserAuthorizationInfoQuery(string UserId) : IQuery<Result<UserAuthorizationInfo>>, IAllowNonActiveAccount;
+public sealed record GetUserAuthorizationInfoQuery() : IQuery<Result<UserAuthorizationInfo>>, IAllowDeletingAccount;
 
 public sealed class GetUserAuthorizationInfoHandler(
+    ICurrentUserService currentUserService,
     UserManager<ApplicationUser> userManager,
     IAccountDeleteCacheService accountDeleteCacheService
 ) : IQueryHandler<GetUserAuthorizationInfoQuery, Result<UserAuthorizationInfo>> {
     public async ValueTask<Result<UserAuthorizationInfo>> Handle(GetUserAuthorizationInfoQuery query, CancellationToken cancellationToken) {
-        var user = await userManager.FindByIdAsync(query.UserId);
+        if (currentUserService.UserId is not { } userId) {
+            return Errors.InvalidIdentifier();
+        }
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
 
         if (user == null) {
             return Result<UserAuthorizationInfo>.Failure(Errors.NoUserFoundFromId());

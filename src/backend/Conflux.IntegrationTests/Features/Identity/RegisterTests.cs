@@ -9,7 +9,7 @@ namespace Conflux.IntegrationTests.Features.Identity;
 
 public class RegisterTests : IntegrationTestsBase {
     [Test]
-    public async Task Register_WithMissingEmail_Returns400() {
+    public async Task Register_MissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -33,7 +33,7 @@ public class RegisterTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Register_WithMissingPassword_Returns400() {
+    public async Task Register_MissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
@@ -184,13 +184,12 @@ public class RegisterTests : IntegrationTestsBase {
 
         var user = await CreateUser(client, 1);
 
-        var queuedEmails = GlobalFactory.EmailQueueMock
+        var sendConfirmationEmailCalls = GlobalFactory.AuthMailServiceMock
             .ReceivedCalls()
-            .Where(call => call.GetMethodInfo().Name == nameof(IEmailQueue.QueueEmail))
-            .Select(call => call.GetArguments()[0])
-            .OfType<EmailMessage>()
-            .ToList();
-
-        queuedEmails.Should().Contain(m => m.ToEmail == user.Email);
+            .Where(call => call.GetMethodInfo().Name == nameof(IAuthMailService.SendConfirmationEmail));
+            
+        sendConfirmationEmailCalls
+            .Should()
+            .Contain(c => c.GetArguments()[0] as string == user.Email);
     }
 }

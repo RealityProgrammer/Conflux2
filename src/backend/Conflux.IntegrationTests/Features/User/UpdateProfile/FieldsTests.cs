@@ -10,7 +10,10 @@ public sealed class FieldsTests : TestsBase {
     public async Task UpdateProfile_UpdateBasicFieldsSuccessfully_UpdateDatabaseValues() {
         var client = Factory.CreateClient();
 
-        var testUser = await CreateAndAuthenticateUser(client, 1);
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
         
         using MultipartFormDataContent formContent = new MultipartFormDataContent();
         formContent.Add(new StringContent("TestUser"), "displayName");
@@ -25,13 +28,13 @@ public sealed class FieldsTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var user = await dbContext.Users.Where(u => u.Id == testUser.Id).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.DisplayName.Should().Be("TestUser");
-        user.Pronouns.Should().Be("Test-Pronouns");
-        user.Biography.Should().Be("Test-Biography");
-        user.ManualPresenceStatus.Should().Be(PresenceStatus.Offline);
-        user.AvatarVersion.Should().BeNull();
-        user.BannerVersion.Should().BeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.DisplayName.Should().Be("TestUser");
+        userEntity.Pronouns.Should().Be("Test-Pronouns");
+        userEntity.Biography.Should().Be("Test-Biography");
+        userEntity.ManualPresenceStatus.Should().Be(PresenceStatus.Offline);
+        userEntity.AvatarVersion.Should().BeNull();
+        userEntity.BannerVersion.Should().BeNull();
     }
 }

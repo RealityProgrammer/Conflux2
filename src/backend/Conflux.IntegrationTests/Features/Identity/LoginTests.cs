@@ -7,16 +7,7 @@ namespace Conflux.IntegrationTests.Features.Identity;
 
 public class LoginTests : IntegrationTestsBase {
     [Test]
-    public async Task Login_RequireAuthenticateEndpoint_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.GetAsync("api/auth-healthcheck");
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
-    public async Task Login_WithMissingEmail_Returns400() {
+    public async Task Login_MissingEmail_Returns400() {
         var client = Factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync("api/auth/login", new {
@@ -40,7 +31,7 @@ public class LoginTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task Login_WithMissingPassword_Returns400() {
+    public async Task Login_MissingPassword_Returns400() {
         var client = Factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync("api/auth/login", new {

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record RestoreAccountCommand(string Password) : ICommand<Result>, IAllowNonActiveAccount;
+public sealed record RestoreAccountCommand(string Password) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class RestoreAccountHandler(
     ICurrentUserService currentUserService,

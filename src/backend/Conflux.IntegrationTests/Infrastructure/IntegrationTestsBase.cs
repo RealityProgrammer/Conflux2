@@ -1,3 +1,4 @@
+using Conflux.Application.Services;
 using Conflux.Domain.Entities;
 using Conflux.Infrastructure;
 using Conflux.WebApi;
@@ -7,6 +8,8 @@ using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using NSubstitute;
 using System.Reflection;
 using TUnit.AspNetCore;
 
@@ -103,6 +106,35 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         return await client.GetAsync("api/csrf/token");
     }
 
+    protected async Task ConfirmUserEmail(HttpClient client, int index) {
+        var user = GetUser(index);
+
+        var token = GlobalFactory.AuthMailServiceMock
+            .ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(IAuthMailService.SendConfirmationEmail))
+            .Where(c => c.GetArguments()[0] as string == user.Email)
+            .Select(c => (string)c.GetArguments()[1]!)
+            .Single();
+        
+        using var response = await client.PostAsJsonAsync("api/auth/confirm-email", new AuthenticateController.ConfirmEmailRequest(
+            user.Email,
+            Base64UrlEncoder.Encode(token)
+        ));
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
+        using var setNamesResponse = await client.PostAsJsonAsync("api/users/me/names", new {
+            userName = $"{GetIsolatedName("user")}_{userName}",
+            displayName = displayName ?? userName,
+        });
+        setNamesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        using var lockResponse = await client.PostAsync("api/users/me/lock-name", null);
+        lockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     protected static CookieContainer GetCookieContainer(HttpClient client) {
         var handlerField = 
             typeof(HttpMessageInvoker).GetField("_handler", BindingFlags.NonPublic | BindingFlags.Instance)
@@ -141,5 +173,5 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         }
     }
     
-    protected sealed record TestUser(string Email, string Password, Guid? Id = null);
+    protected sealed record TestUser(string Email, string Password, string? UserName = null, Guid? Id = null);
 }

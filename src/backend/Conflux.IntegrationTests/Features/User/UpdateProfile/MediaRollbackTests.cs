@@ -34,9 +34,11 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateVerificationDbContext();
         
-        var email = $"{GetIsolatedName("user")}@example.com";
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
-
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
+        
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png")!;
 
@@ -46,7 +48,7 @@ public sealed class MediaRollbackTests : TestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        (await mediaService.HasAvatar(userId, CancellationToken.None)).Should().BeTrue();
+        (await mediaService.HasAvatar(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
         
         using MultipartFormDataContent deleteContent = new();
         AddMediaUpdateContent(deleteContent, new(null), default);
@@ -54,10 +56,10 @@ public sealed class MediaRollbackTests : TestsBase {
 
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        (await mediaService.HasAvatar(userId, CancellationToken.None)).Should().BeTrue();
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.AvatarVersion.Should().Be(1);
+        (await mediaService.HasAvatar(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.AvatarVersion.Should().Be(1);
     }
     
     [Test]
@@ -68,7 +70,10 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateVerificationDbContext();
         
-        Guid userId = (await CreateAndAuthenticateUser(client, 1)).Id!.Value;
+        await CreateUser(client, 1);
+        await ConfirmUserEmail(client, 1);
+        var user = await LoginUser(client, 1);
+        await SetUserInitialProfile(client, "TestUser");
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png")!;
@@ -79,7 +84,7 @@ public sealed class MediaRollbackTests : TestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        (await mediaService.HasBanner(userId, CancellationToken.None)).Should().BeTrue();
+        (await mediaService.HasBanner(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
         
         using MultipartFormDataContent deleteContent = new();
         AddMediaUpdateContent(deleteContent, default, new(null));
@@ -87,10 +92,10 @@ public sealed class MediaRollbackTests : TestsBase {
 
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        (await mediaService.HasBanner(userId, CancellationToken.None)).Should().BeTrue();
-        var user = await dbContext.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        user.Should().NotBeNull();
-        user.BannerVersion.Should().Be(1);
+        (await mediaService.HasBanner(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
+        userEntity.Should().NotBeNull();
+        userEntity.BannerVersion.Should().Be(1);
     }
 }
 

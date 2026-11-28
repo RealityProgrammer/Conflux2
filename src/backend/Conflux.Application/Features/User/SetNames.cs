@@ -46,6 +46,10 @@ public sealed class SetNamesCommandHandler(
             return Errors.NoUserFoundFromId();
         }
 
+        if (user.IsUserNameLocked) {
+            return Errors.Forbidden("Names are already set and locked.");
+        }
+
         await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try {

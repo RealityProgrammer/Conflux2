@@ -5,6 +5,7 @@ using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.Dto;
+using Conflux.WebApi.Helpers;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,17 +64,33 @@ public sealed class SessionUserController(
     [HttpPost("lock-name")]
     [Authorize(Policy = PolicyNames.EmailVerified)]
     public async Task<ActionResult<ApiResponse>> LockInitialProfile() {
+        if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
+            return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
+        }
+        
         Result result = await sender.Send(new LockInitialProfileCommand());
 
-        if (result.IsSuccess) {
-            return Ok(new ApiResponse(Error.None));
+        if (!result.IsSuccess) {
+            return result.Error.Code switch {
+                nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
+                nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
+                _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
+            };
         }
 
-        return result.Error.Code switch {
-            nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
-            nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
-            _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
-        };
+        var refreshResult = await sender.Send(new RefreshCommand(refreshToken));
+
+        if (!refreshResult.IsSuccess) {
+            // we could return BadRequest user is not found, but it could be abused as a user query mechanism.
+            return Unauthorized(new ApiResponse(Errors.InvalidCredentials()));
+        }
+
+        RefreshResult refreshValue = refreshResult.Value!;
+
+        SetAccessTokenCookie(refreshValue.AccessToken, refreshValue.AccessTokenExpireAt);
+        SetRefreshTokenCookie(userId, sessionId, refreshValue.RefreshToken, refreshValue.RefreshTokenExpireAt);
+
+        return Ok(new ApiResponse(Error.None));
     }
 
     [HttpPatch("profile")]
@@ -146,12 +163,33 @@ public sealed class SessionUserController(
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
+    
+    private void SetAccessTokenCookie(string accessToken, DateTimeOffset expireAt) {
+        var cookieOptions = new CookieOptions {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Expires = expireAt,
+        };
+
+        Response.Cookies.Append("X-Access-Token", accessToken, cookieOptions);
+    }
+
+    private void SetRefreshTokenCookie(Guid userId, Guid sessionId, string refreshToken, DateTimeOffset expireAt) {
+        var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{userId}:{sessionId}:{refreshToken}"));
+
+        var cookieOptions = new CookieOptions {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Expires = expireAt,
+        };
+
+        Response.Cookies.Append("X-Refresh-Token", payload, cookieOptions);
+    }
 
     public sealed record SetNamesRequest(
-        [Required(ErrorMessage = "Username is required."), StringLength(32, MinimumLength = 8, ErrorMessage = "Username must be between 8 and 32 characters.")]
         string UserName,
-
-        [Required(ErrorMessage = "Display name is required."), StringLength(48, MinimumLength = 8, ErrorMessage = "Display name must be between 8 and 48 characters.")]
         string DisplayName
     );
 

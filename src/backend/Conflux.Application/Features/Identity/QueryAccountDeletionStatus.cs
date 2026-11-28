@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record QueryAccountDeletionStatus : IQuery<Result<AccountDeletionStatusDto>>, IAllowNonActiveAccount;
+public sealed record QueryAccountDeletionStatus : IQuery<Result<AccountDeletionStatusDto>>, IAllowDeletingAccount;
 
 public sealed class QueryAccountDeletionStatusHandler(
     ICurrentUserService currentUserService,

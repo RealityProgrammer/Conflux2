@@ -47,7 +47,7 @@ public sealed class DeleteAccountHandler(
             return Errors.InvalidIdentifier();
         }
         
-        // no need to check if account already have a request here, RequiresActiveAccountBehavior already done it
+        // no need to check if account already have a request here, RequiresNonDeletingAccountBehavior already done it
         
         // if user is already having a pending request, return success
         bool hasPendingRequest = await userAccountDeletionRepository

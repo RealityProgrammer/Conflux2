@@ -9,12 +9,11 @@ using Microsoft.AspNetCore.Identity;
 namespace Conflux.Application.Features.Identity;
 
 public sealed record RefreshCommand(
-    Guid UserId,
-    Guid SessionId, 
     string RefreshToken
-) : ICommand<Result<RefreshResult>>, IAllowNonActiveAccount;
+) : ICommand<Result<RefreshResult>>, IAllowDeletingAccount;
 
 public sealed class RefreshHandler(
+    ICurrentUserService currentUserService,
     UserManager<ApplicationUser> userManager,
     IJwtStorage jwtStorage,
     IJwtProvider jwtProvider,
@@ -22,7 +21,15 @@ public sealed class RefreshHandler(
     IAccountDeleteCacheService accountDeleteCacheService
 ) : ICommandHandler<RefreshCommand, Result<RefreshResult>> {
     public async ValueTask<Result<RefreshResult>> Handle(RefreshCommand command, CancellationToken cancellationToken) {
-        var user = await userManager.FindByIdAsync(command.UserId.ToString());
+        if (currentUserService.UserId is not { } userId) {
+            return Errors.InvalidIdentifier();
+        }
+
+        if (currentUserService.SessionId is not { } sessionId) {
+            return Errors.InvalidSession();
+        }
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
         
         if (user == null) {
             return Errors.InvalidCredentials();
@@ -35,7 +42,6 @@ public sealed class RefreshHandler(
         }
 
         // check and rotate the refresh token
-        Guid sessionId = command.SessionId;
         Result<RefreshTokenRotationResult> result = await jwtStorage.RotateRefreshToken(
             user, 
             sessionId, 

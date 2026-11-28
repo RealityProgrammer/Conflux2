@@ -8,7 +8,7 @@ namespace Conflux.Application.Features.Identity;
 public sealed record ChangePasswordCommand(
     string OldPassword,
     string NewPassword
-) : ICommand<Result>;
+) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ChangePasswordHandler(
     ICurrentUserService currentUserService,

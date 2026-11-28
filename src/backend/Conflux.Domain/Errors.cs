@@ -166,8 +166,8 @@ public static class Errors {
     public static Error NoPendingAccountDeletion() =>
         new(nameof(NoPendingAccountDeletion), "No pending account deletion.");
 
-    public static Error RequireActiveAccount() =>
-        new(nameof(RequireActiveAccount), "An active account is required.");
+    public static Error RequireNonDeletingAccount() =>
+        new(nameof(RequireNonDeletingAccount), "Account must not be deleting.");
     
     public static Error StorageError(string message, string? details = null) =>
         new(nameof(StorageError), message, details);

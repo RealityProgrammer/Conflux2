@@ -275,7 +275,7 @@ builder.Services.AddMediator(options => {
     options.PipelineBehaviors = [
         typeof(ValidationBehavior<,>),
         
-        typeof(RequiresActiveAccountBehavior<,>),
+        typeof(RequiresNonDeletingAccountBehavior<,>),
         typeof(ServerAuthorizationBehaviour<,>),
         typeof(ServerMemberInteractAuthorizationBehaviour<,>),
         

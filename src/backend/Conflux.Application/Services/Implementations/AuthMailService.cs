@@ -18,12 +18,11 @@ public sealed class AuthMailService(
 ) : IAuthMailService {
     private readonly FrontendOptions _frontendOptions = frontendOptions.Value;
     
-    public async Task<Result> SendConfirmationEmail(ApplicationUser user, CancellationToken cancellationToken = default) {
-        string confirmCode = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        string encodedCode = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(confirmCode));
+    public async Task<Result> SendConfirmationEmail(string userEmail, string token) {
+        string encodedCode = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(token));
 
         NameValueCollection queryArguments = HttpUtility.ParseQueryString(string.Empty);
-        queryArguments.Add("email", user.Email);
+        queryArguments.Add("email", userEmail);
         queryArguments.Add("code", encodedCode);
 
         UriBuilder builder = new UriBuilder(_frontendOptions.Origin) {
@@ -64,16 +63,15 @@ public sealed class AuthMailService(
              </div>
              """;
 
-        await emailQueue.QueueEmail(new(user.Email!, "Account Confirmation code for Conflux", body));
+        await emailQueue.QueueEmail(new(userEmail, "Account Confirmation code for Conflux", body));
         return Result.Success();
     }
 
-    public async Task<Result> SendPasswordResetEmail(ApplicationUser user, CancellationToken cancellationToken = default) {
-        string resetToken = await userManager.GeneratePasswordResetTokenAsync(user);
-        string encoded = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(resetToken));
+    public async Task<Result> SendPasswordResetEmail(string userEmail, string token) {
+        string encoded = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(token));
 
         NameValueCollection queryArguments = HttpUtility.ParseQueryString(string.Empty);
-        queryArguments.Add("email", user.Email);
+        queryArguments.Add("email", userEmail);
         queryArguments.Add("token", encoded);
         
         UriBuilder builder = new UriBuilder(_frontendOptions.Origin) {
@@ -115,7 +113,7 @@ public sealed class AuthMailService(
              </div>
              """;
 
-        await emailQueue.QueueEmail(new(user.Email!, "Reset Password code for Conflux", body));
+        await emailQueue.QueueEmail(new(userEmail, "Reset Password code for Conflux", body));
         return Result.Success();
     }
 }

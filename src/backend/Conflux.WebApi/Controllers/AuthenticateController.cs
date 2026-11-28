@@ -5,6 +5,7 @@ using Conflux.Application.Features.User;
 using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.Attributes;
+using Conflux.WebApi.Helpers;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -79,13 +80,12 @@ public sealed class AuthenticateController(
 
     private void SetAccessTokenCookie(string accessToken, DateTimeOffset expireAt) {
         var cookieOptions = new CookieOptions {
-            HttpOnly = true,                            // Prevent JavaScript access.
+            HttpOnly = true,
             Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Strict,             // Prevent CSRF
+            SameSite = SameSiteMode.Strict,
             Expires = expireAt,
         };
 
-        // Attach the cookie to the response
         Response.Cookies.Append("X-Access-Token", accessToken, cookieOptions);
     }
 
@@ -93,9 +93,9 @@ public sealed class AuthenticateController(
         var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{userId}:{sessionId}:{refreshToken}"));
 
         var cookieOptions = new CookieOptions {
-            HttpOnly = true,                            // Prevent JavaScript access.
+            HttpOnly = true,
             Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Strict,             // Prevent CSRF
+            SameSite = SameSiteMode.Strict,
             Expires = expireAt,
         };
 
@@ -115,11 +115,11 @@ public sealed class AuthenticateController(
 
     [Authorize, HttpPost("refresh"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh() {
-        if (!TryExtractRefreshToken(out Guid userId, out Guid sessionId, out string refreshToken)) {
+        if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
         }
 
-        var result = await sender.Send(new RefreshCommand(userId, sessionId, refreshToken));
+        var result = await sender.Send(new RefreshCommand(refreshToken));
 
         if (!result.IsSuccess) {
             // we could return BadRequest user is not found, but it could be abused as a user query mechanism.
@@ -218,7 +218,7 @@ public sealed class AuthenticateController(
     public async Task<ActionResult<ApiResponse<RestoreAccountResponse>>> RestoreAccount(
         [FromBody] RestoreAccountRequest request
     ) {
-        if (!TryExtractRefreshToken(out Guid userId, out Guid sessionId, out string refreshToken)) {
+        if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
         }
 
@@ -235,7 +235,7 @@ public sealed class AuthenticateController(
             };
         }
 
-        var refreshResult = await sender.Send(new RefreshCommand(userId, sessionId, refreshToken));
+        var refreshResult = await sender.Send(new RefreshCommand(refreshToken));
 
         if (!refreshResult.IsSuccess) {
             // we could return BadRequest user is not found, but it could be abused as a user query mechanism.
@@ -255,13 +255,7 @@ public sealed class AuthenticateController(
 
     [HttpGet("authorization-info"), Authorize]
     public async Task<ActionResult<ApiResponse<UserAuthorizationInfo>>> GetAuthorizationInfo() {
-        var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-
-        if (string.IsNullOrEmpty(idClaim)) {
-            return Unauthorized(new ApiResponse<UserAuthorizationInfo>(null, Errors.InvalidCredentials()));
-        }
-
-        var info = await sender.Send(new GetUserAuthorizationInfoQuery(idClaim));
+        var info = await sender.Send(new GetUserAuthorizationInfoQuery());
 
         if (!info.IsSuccess) {
             return Unauthorized(new ApiResponse<UserAuthorizationInfo>(null, Errors.InvalidCredentials()));
@@ -272,11 +266,7 @@ public sealed class AuthenticateController(
 
     [HttpPost("resend-confirm-email"), Authorize]
     public async Task<ActionResult<ApiResponse>> SendVerifyEmail() {
-        if (!Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId)) {
-            return Unauthorized(new ApiResponse(Errors.InvalidCredentials()));
-        }
-
-        var result = await sender.Send(new ResendConfirmationEmailCommand(userId));
+        var result = await sender.Send(new ResendConfirmationEmailCommand());
 
         if (result.IsSuccess) {
             return Ok();
@@ -287,7 +277,7 @@ public sealed class AuthenticateController(
                 return BadRequest(new ApiResponse(result.Error));
 
             case nameof(Errors.UserAlreadyVerified):
-                return Ok();
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error));
 
             default:
                 logger.LogError("Error while sending verification email: {e}", result.Error);
@@ -298,13 +288,15 @@ public sealed class AuthenticateController(
     [HttpPost("confirm-email")]
     public async Task<ActionResult<ApiResponse>> ConfirmEmail([FromBody] ConfirmEmailRequest request) {
         var result = await sender.Send(new ConfirmEmailCommand(request.Email, request.ConfirmationCode));
-
+        
         if (result.IsSuccess) {
             return Ok();
         }
-
+        
         return result.Error.Code switch {
-            nameof(Errors.NoUserFoundFromId) or nameof(Errors.InvalidConfirmationCode) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.NoUserFoundFromId) or 
+            nameof(Errors.NoUserFoundFromEmail) or 
+            nameof(Errors.InvalidConfirmationCode) => BadRequest(new ApiResponse(Errors.InvalidCredentials())),
             nameof(Errors.UserAlreadyVerified) => Ok(new ApiResponse(Error.None)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.UnexpectedError())),
         };
@@ -390,36 +382,6 @@ public sealed class AuthenticateController(
             nameof(Errors.InvalidIdentifier) or nameof(Errors.SessionNotFound) => Unauthorized(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
-    }
-
-    private bool TryExtractRefreshToken(out Guid userId, out Guid sessionId, out string refreshToken) {
-        if (!Request.Cookies.TryGetValue("X-Refresh-Token", out var cookiePayload)) {
-            goto failure;
-        }
-
-        string decodedPayload;
-
-        try {
-            decodedPayload = Encoding.UTF8.GetString(Convert.FromBase64String(cookiePayload));
-        } catch {
-            goto failure;
-        }
-
-        if (
-            decodedPayload.Split(':', 3) is not { Length: 3 } parts ||
-            !Guid.TryParse(parts[0], out userId) ||
-            !Guid.TryParse(parts[1], out sessionId)
-        ) {
-            goto failure;
-        }
-
-        refreshToken = parts[2];
-        return true;
-
-    failure:
-        userId = sessionId = Guid.Empty;
-        refreshToken = string.Empty;
-        return false;
     }
 
     // ReSharper disable NotAccessedPositionalProperty.Global
