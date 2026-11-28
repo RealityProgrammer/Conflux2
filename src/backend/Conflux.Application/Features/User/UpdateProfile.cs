@@ -1,6 +1,7 @@
 using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Humanizer;
@@ -95,7 +96,9 @@ public sealed class UpdateProfileHandler(
                 }, cancellationToken) == 1;
             
             if (!success) {
-                return Errors.NoUserFoundFromId();
+                return Errors.ResourceNotFound("User", [
+                    new(nameof(ApplicationUser.Id), userId.ToString()),
+                ]);
             }
         }
 

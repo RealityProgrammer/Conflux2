@@ -106,7 +106,7 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         return await client.GetAsync("api/csrf/token");
     }
 
-    protected async Task ConfirmUserEmail(HttpClient client, int index) {
+    protected async Task VerifyUserAccount(HttpClient client, int index) {
         var user = GetUser(index);
 
         var token = GlobalFactory.AuthMailServiceMock
@@ -133,6 +133,15 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         
         using var lockResponse = await client.PostAsync("api/users/me/lock-name", null);
         lockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected async Task<TestUser> QuickSetupUser(HttpClient client, int index, string userName, string? displayName = null) {
+        await CreateUser(client, index);
+        await VerifyUserAccount(client, index);
+        var user = await LoginUser(client, index);
+        await SetUserInitialProfile(client, userName, displayName);
+
+        return user;
     }
 
     protected static CookieContainer GetCookieContainer(HttpClient client) {

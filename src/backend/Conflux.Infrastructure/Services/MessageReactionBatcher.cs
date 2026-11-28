@@ -72,7 +72,7 @@ internal sealed class MessageReactionBatcher(
                 long uniqueCount = await _database.SetLengthAsync(activeReactionsKey);
 
                 if (uniqueCount >= MaxUniqueReactions) {
-                    return Result.Failure(Errors.MessageUniqueReactionLimit(MaxUniqueReactions));
+                    return Errors.MessageUniqueReactionLimit(MaxUniqueReactions);
                 }
 
                 var batch = _database.CreateBatch();

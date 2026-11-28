@@ -93,7 +93,7 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
 
         var user = await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         
         var token = GlobalFactory.AuthMailServiceMock
             .ReceivedCalls()
@@ -143,7 +143,7 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
 
         var user = await CreateAndAuthenticateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         
         using var response = await client.PostAsync( "api/auth/resend-confirm-email", null);
         

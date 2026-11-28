@@ -10,10 +10,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_AddAvatarSuccessful_UploadFileAndUpdateAvatarVersion() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -36,10 +33,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_OverwriteAvatarSuccessful_UploadFileAndIncrementAvatarVersion() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -70,10 +64,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_DeleteAvatarSuccessful_DeleteFileAndSetAvatarVersionToNull() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -101,10 +92,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_AddBannerSuccessful_UploadFileAndUpdateBannerVersion() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png");
         stream.Should().NotBeNull();
@@ -127,10 +115,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_OverwriteBannerSuccessful_UploadFileAndIncrementBannerVersion() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -161,10 +146,7 @@ public sealed class MediaTests : TestsBase {
     public async Task UpdateProfile_DeleteBannerSuccessful_DeleteFileAndSetBannerVersionToNull() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();

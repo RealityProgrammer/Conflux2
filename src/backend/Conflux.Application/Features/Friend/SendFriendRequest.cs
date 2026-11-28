@@ -21,6 +21,7 @@ public sealed record FriendRequestReceivedNotification(
 public sealed class SendFriendRequestHandler(
     ICurrentUserService currentUserService,
     IFriendRequestRepository friendRequestRepository,
+    IUserRepository userRepository,
     TimeProvider timeProvider,
     IPublisher publisher,
     IUnitOfWork unitOfWork,
@@ -38,6 +39,12 @@ public sealed class SendFriendRequestHandler(
         
         if (userId == recipientId) {
             return Errors.DisallowSelfAction("Self sending friend request is not allowed.");
+        }
+
+        if (!await userRepository.AsQueryable().AnyAsync(u => u.Id == recipientId, cancellationToken)) {
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), recipientId.ToString()),
+            ]);
         }
         
         DateTimeOffset utcNow = timeProvider.GetUtcNow();

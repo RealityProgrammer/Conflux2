@@ -94,7 +94,7 @@ public sealed class SessionUserController(
     }
 
     [HttpPatch("profile")]
-    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
+    [Authorize(Policy = PolicyNames.EmailVerified)]
     public async Task<ActionResult<ApiResponse<UpdateProfileResult>>> UpdateProfile(
         [FromForm] UpdateProfileRequest request
     ) {

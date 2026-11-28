@@ -1,5 +1,6 @@
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +24,10 @@ public sealed class LockInitialProfileHandler(
                 builder.SetProperty(u => u.IsUserNameLocked, true);
             }, cancellationToken);
 
-        return updated > 0 ? Result.Success() : Errors.NoUserFoundFromId();
+        return updated > 0 ? 
+            Result.Success() : 
+            Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
     }
 }

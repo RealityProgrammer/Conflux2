@@ -43,7 +43,9 @@ public sealed class SetNamesCommandHandler(
         ApplicationUser? user = await userManager.FindByIdAsync(userId.ToString());
 
         if (user == null) {
-            return Errors.NoUserFoundFromId();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
 
         if (user.IsUserNameLocked) {

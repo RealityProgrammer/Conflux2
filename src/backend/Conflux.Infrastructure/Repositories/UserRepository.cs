@@ -28,9 +28,13 @@ internal sealed class UserRepository(
             .ProjectToType<UserIdentityProfileDto>()
             .FirstOrDefaultAsync(cancellationToken);
 
-        return result == null ? 
-            Errors.NoUserFoundFromId() : 
-            Result<UserIdentityProfileDto>.Success(result);
+        if (result == null) {
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
+        }
+
+        return Result<UserIdentityProfileDto>.Success(result);
     }
 
     public async Task<List<UserIdentityProfileDto>> GetIdentityProfiles(
@@ -51,7 +55,9 @@ internal sealed class UserRepository(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (result == null) {
-            return Errors.NoUserFoundFromId();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
 
         return Result<PresenceStatus>.Success(result.Value);

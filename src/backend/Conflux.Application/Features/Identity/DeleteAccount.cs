@@ -5,7 +5,6 @@ using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Conflux.Application.Features.Identity;
 
@@ -75,13 +74,6 @@ public sealed class DeleteAccountHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
         } catch (OperationCanceledException) {
             throw;
-        } catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } postgresException) {
-            if (postgresException.ConstraintName == "FK_UserAccountDeletions_AspNetUsers_UserId") {
-                return Errors.NoUserFoundFromId();
-            }
-
-            logger.LogError(e, "Exception thrown while adding UserAccountDeletion.");
-            return Errors.UnexpectedError();
         } catch (Exception e) {
             logger.LogError(e, "Exception thrown while adding UserAccountDeletion.");
             return Errors.UnexpectedError();

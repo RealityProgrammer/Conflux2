@@ -8,15 +8,6 @@ public static class Errors {
     
     public static Error InvalidCredentials(string serviceName) => 
         new(nameof(InvalidCredentials), $"Invalid {serviceName} credentials.");
-
-    public static Error NoUserFoundFromEmail() => 
-        new(nameof(NoUserFoundFromEmail), "No user found from the provided email address.");
-    
-    public static Error EmailAttachedToAccount() => 
-        new(nameof(EmailAttachedToAccount), "Email attached to an existing account.");
-    
-    public static Error NoUserFoundFromId() => 
-        new(nameof(NoUserFoundFromId), "User not found.");
     
     public static Error NoUserFoundFromId(Guid id) => 
         new(nameof(NoUserFoundFromId), $"User (Id = {id}) not found.");

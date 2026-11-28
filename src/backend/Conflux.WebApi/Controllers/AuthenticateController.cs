@@ -294,8 +294,7 @@ public sealed class AuthenticateController(
         }
         
         return result.Error.Code switch {
-            nameof(Errors.NoUserFoundFromId) or 
-            nameof(Errors.NoUserFoundFromEmail) or 
+            nameof(Errors.ResourceNotFound) or 
             nameof(Errors.InvalidConfirmationCode) => BadRequest(new ApiResponse(Errors.InvalidCredentials())),
             nameof(Errors.UserAlreadyVerified) => Ok(new ApiResponse(Error.None)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.UnexpectedError())),
@@ -317,7 +316,7 @@ public sealed class AuthenticateController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.NoUserFoundFromEmail) => BadRequest(new ApiResponse(Errors.UnexpectedError())),
+            nameof(Errors.ResourceNotFound) => BadRequest(new ApiResponse(Errors.UnexpectedError())),
             nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),

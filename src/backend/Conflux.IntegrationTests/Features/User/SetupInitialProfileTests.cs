@@ -31,7 +31,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
 
         await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         await LoginUser(client, 1);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
@@ -50,7 +50,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
 
         await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         await LoginUser(client, 1);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
@@ -69,7 +69,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
 
         await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         var user = await LoginUser(client, 1);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
@@ -114,7 +114,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
         var user = await LoginUser(client, 1);
         
         using var response = await client.PostAsync("api/users/me/lock-name", null);

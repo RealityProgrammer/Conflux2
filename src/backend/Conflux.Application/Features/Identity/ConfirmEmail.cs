@@ -17,7 +17,9 @@ public sealed class ConfirmEmailHandler(
         var user = await userManager.FindByEmailAsync(email);
 
         if (user == null) {
-            return Errors.NoUserFoundFromEmail();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Email), email),
+            ]);
         }
 
         if (user.EmailConfirmed) {

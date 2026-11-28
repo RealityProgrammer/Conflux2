@@ -24,7 +24,8 @@ public sealed class FriendRequestController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.InvalidIdentifier) => NotFound(new ApiResponse(result.Error)),
+            nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
+            nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.AlreadyFriended) => Conflict(new ApiResponse(result.Error)),
             nameof(Errors.DisallowSelfAction) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),

@@ -16,7 +16,9 @@ public sealed class ResetPasswordHandler(
 ) : ICommandHandler<ResetPasswordCommand, Result> {
     public async ValueTask<Result> Handle(ResetPasswordCommand command, CancellationToken cancellationToken) {
         if (await userManager.FindByEmailAsync(command.Email) is not { } user) {
-            return Errors.NoUserFoundFromEmail();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Email), command.Email),
+            ]);
         }
 
         var decodedToken = Base64UrlEncoder.DecodeBytes(command.Token);

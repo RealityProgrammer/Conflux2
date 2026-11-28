@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Conflux.Application.Features.User;
 
-public sealed record GetUserAuthorizationInfoQuery() : IQuery<Result<UserAuthorizationInfo>>, IAllowDeletingAccount;
+public sealed record GetUserAuthorizationInfoQuery : IQuery<Result<UserAuthorizationInfo>>, IAllowDeletingAccount;
 
 public sealed class GetUserAuthorizationInfoHandler(
     ICurrentUserService currentUserService,
@@ -22,7 +22,9 @@ public sealed class GetUserAuthorizationInfoHandler(
         var user = await userManager.FindByIdAsync(userId.ToString());
 
         if (user == null) {
-            return Result<UserAuthorizationInfo>.Failure(Errors.NoUserFoundFromId());
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
         
         var deleteStatus = await accountDeleteCacheService.Check(user.Id, cancellationToken);

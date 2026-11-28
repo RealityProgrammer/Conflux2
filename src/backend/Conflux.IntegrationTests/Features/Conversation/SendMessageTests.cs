@@ -28,11 +28,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendMessage_NoInitialProfileAccount_Returns403() {
+    public async Task SendMessage_NoInitialProfile_Returns403() {
         var client = Factory.CreateClient();
         
         await CreateAndAuthenticateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
+        await VerifyUserAccount(client, 1);
 
         using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
 
@@ -43,10 +43,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoAntiforgeryToken_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        await QuickSetupUser(client, 1, "TestUser");
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
         
@@ -69,10 +66,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoIdempotencyKey_Returns400() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        await QuickSetupUser(client, 1, "TestUser");
         
         using var csrfResponse = await RequestAntiforgeryToken(client);
         
@@ -101,10 +95,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
 
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        await QuickSetupUser(client, 1, "TestUser");
         
         using var csrfResponse = await RequestAntiforgeryToken(client);
         

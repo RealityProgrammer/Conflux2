@@ -34,10 +34,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateVerificationDbContext();
         
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
         
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png")!;
@@ -70,10 +67,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateVerificationDbContext();
         
-        await CreateUser(client, 1);
-        await ConfirmUserEmail(client, 1);
-        var user = await LoginUser(client, 1);
-        await SetUserInitialProfile(client, "TestUser");
+        var user = await QuickSetupUser(client, 1, "TestUser");
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png")!;
