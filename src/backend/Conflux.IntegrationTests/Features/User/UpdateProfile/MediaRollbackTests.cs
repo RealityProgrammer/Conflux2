@@ -54,8 +54,8 @@ public sealed class MediaRollbackTests : TestsBase {
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
         (await mediaService.HasAvatar(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
+        
         userEntity.AvatarVersion.Should().Be(1);
     }
     
@@ -87,8 +87,8 @@ public sealed class MediaRollbackTests : TestsBase {
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
         (await mediaService.HasBanner(user.Id!.Value, CancellationToken.None)).Should().BeTrue();
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
+        
         userEntity.BannerVersion.Should().Be(1);
     }
 }

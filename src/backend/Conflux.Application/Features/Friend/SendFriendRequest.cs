@@ -41,7 +41,14 @@ public sealed class SendFriendRequestHandler(
             return Errors.DisallowSelfAction("Self sending friend request is not allowed.");
         }
 
-        if (!await userRepository.AsQueryable().AnyAsync(u => u.Id == recipientId, cancellationToken)) {
+        bool hasUser = await userRepository
+            .AsQueryable()
+            .AnyAsync(
+                u => u.Id == recipientId && u.EmailConfirmed && u.IsUserNameLocked, 
+                cancellationToken
+            );
+
+        if (!hasUser) {
             return Errors.ResourceNotFound("User", [
                 new(nameof(ApplicationUser.Id), recipientId.ToString()),
             ]);
@@ -58,6 +65,7 @@ public sealed class SendFriendRequestHandler(
             )
             .FirstOrDefaultAsync(cancellationToken);
 
+        // no request, create a new one
         if (existingRequest == null) {
             FriendRequest newRequest = new() {
                 SenderUserId = userId,
@@ -80,10 +88,11 @@ public sealed class SendFriendRequestHandler(
             return Result<SendFriendRequestResult>.Success(new(UserRelationshipStatus.OutcomingRequest, newRequest.Id));
         }
 
+        // else, check the status, sender and recipient
         switch (existingRequest.Status) {
+            // "deactivated" friend request, reactivate it
             case FriendRequestStatus.None or FriendRequestStatus.Rejected or FriendRequestStatus.Canceled:
             default:
-                // "deactivated" friend request, reactivate it
                 existingRequest.SenderUserId = userId;
                 existingRequest.ReceiverUserId = recipientId;
                 existingRequest.Status = FriendRequestStatus.Pending;
@@ -106,7 +115,7 @@ public sealed class SendFriendRequestHandler(
                     return Result<SendFriendRequestResult>.Success(new(UserRelationshipStatus.OutcomingRequest, existingRequest.Id));
                 }
                 
-                // auto accept friend request
+                // User 1 sent the request to User 2, but User 2 want to send to User 1, so auto accept the friend request
                 existingRequest.Status = FriendRequestStatus.Accepted;
                 existingRequest.UpdatedAt = utcNow;
                 
@@ -124,7 +133,7 @@ public sealed class SendFriendRequestHandler(
             
             // already accepted, just return success
             case FriendRequestStatus.Accepted:
-                return Result<SendFriendRequestResult>.Success(new(UserRelationshipStatus.Friended, existingRequest.Id));
+                return Errors.Conflict("Friend request has been accepted.");
         }
     }
 }

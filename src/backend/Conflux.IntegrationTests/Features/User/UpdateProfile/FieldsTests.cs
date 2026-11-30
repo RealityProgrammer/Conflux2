@@ -25,8 +25,8 @@ public sealed class FieldsTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
+        
         userEntity.DisplayName.Should().Be("TestUser");
         userEntity.Pronouns.Should().Be("Test-Pronouns");
         userEntity.Biography.Should().Be("Test-Biography");

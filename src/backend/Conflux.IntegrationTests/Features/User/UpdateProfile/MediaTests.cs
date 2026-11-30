@@ -24,8 +24,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(1);
     }
     
@@ -55,8 +54,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(2);
     }
     
@@ -83,8 +81,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(null);
     }
     
@@ -106,8 +103,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(1);
     }
     
@@ -137,8 +133,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(2);
     }
     
@@ -165,8 +160,7 @@ public sealed class MediaTests : TestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
 
-        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).FirstOrDefaultAsync();
-        userEntity.Should().NotBeNull();
+        var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(null);
     }
 }

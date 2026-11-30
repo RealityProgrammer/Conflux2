@@ -76,35 +76,17 @@ public static class Errors {
     public static Error ResourceMaxUsed(string typeOfResource) =>
         new(nameof(ResourceMaxUsed), $"{typeOfResource} exceeding the usage limit.");
 
-    public static Error MissingArgument(string argumentName) =>
-        new(nameof(MissingArgument), $"{argumentName} is missing.");
-
     public static Error InvalidIdentifier() =>
         new(nameof(InvalidIdentifier), "Invalid identifier.");
 
-    public static Error WaitingForAcceptance() =>
-        new(nameof(WaitingForAcceptance), "Receiver is waiting for acceptance on their side.");
-    
-    public static Error AlreadyFriended() =>
-        new(nameof(WaitingForAcceptance), "Already friended.");
-    
-    public static Error FriendRequestCanceled() =>
-        new(nameof(FriendRequestCanceled), "Friend request has been canceled.");
-    
-    public static Error FriendRequestRejected() =>
-        new(nameof(FriendRequestRejected), "Friend request has been rejected.");
-    
-    public static Error Unauthorized(string description) =>
-        new(nameof(Unauthorized), description);
-    
+    public static Error Conflict(string message) =>
+        new(nameof(Conflict), message);
+
     public static Error DisallowSelfAction(string description) =>
         new(nameof(DisallowSelfAction), description);
 
     public static Error NotFriend() =>
         new(nameof(NotFriend), "Users are not friend.");
-    
-    public static Error NoFriendRequest() =>
-        new(nameof(NoAcceptedFriendRequest), "No friend request between 2 users.");
 
     public static Error NoAcceptedFriendRequest() =>
         new(nameof(NoAcceptedFriendRequest), "No accepted friend request between 2 users.");
@@ -144,13 +126,7 @@ public static class Errors {
 
     public static Error InvalidCallStates() =>
         new(nameof(InvalidCallStates), "Invalid call states.");
-    
-    public static Error FileBackupFailure() =>
-        new(nameof(FileBackupFailure), "File backup failed.");
 
-    public static Error MediaUploadError() =>
-        new(nameof(MediaUploadError), "Media upload failed.");
-    
     public static Error PendingAccountDeletionExists() =>
         new(nameof(PendingAccountDeletionExists), "Account delete request already exists.");
     

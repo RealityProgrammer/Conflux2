@@ -37,7 +37,6 @@ using Conflux.WebApi.Services.Implementations;
 using Conflux.WebApi.SignalR;
 using FileSignatures;
 using FileSignatures.Formats;
-using FluentValidation;
 using HotChocolate.Execution;
 using HotChocolate.Types.Descriptors;
 using Microsoft.AspNetCore.SignalR;
@@ -46,7 +45,6 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using RedLockNet;
 using RedLockNet.SERedis;
 using RedLockNet.SERedis.Configuration;
-using ScottBrady91.AspNetCore.Identity;
 using StackExchange.Redis;
 using System.Security.Claims;
 using System.Text.Json;
@@ -76,9 +74,9 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth")
     .Configure<S3Options>(builder.Configuration.GetSection("S3"));
 
 // Authenticate & Authorization.
-builder.Services
-    .AddScoped<IPasswordHasher<ApplicationUser>, Argon2PasswordHasher<ApplicationUser>>()
-    .AddScoped<IPasswordHasher<object>, Argon2PasswordHasher<object>>();    // the irony that nobody need contextual hashing
+var passwordHashBuilder = builder.Services.UpgradePasswordSecurity();
+passwordHashBuilder.UseArgon2<ApplicationUser>();
+passwordHashBuilder.UseArgon2<object>();
 
 builder.Services
     .AddIdentityCore<ApplicationUser>(options => {

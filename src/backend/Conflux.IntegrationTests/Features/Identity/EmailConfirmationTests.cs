@@ -84,7 +84,6 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
             .Where(u => u.Email == user.Email)
             .SingleAsync();
 
-        userEntity.Should().NotBeNull();
         userEntity.EmailConfirmed.Should().BeTrue();
     }
     

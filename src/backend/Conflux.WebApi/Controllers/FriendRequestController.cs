@@ -8,12 +8,12 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/friend-requests")]
+[ApiController, Route("api/friend-requests"), AutoValidateAntiforgeryToken]
 [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class FriendRequestController(
     ISender sender
 ) : ControllerBase {
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
     public async Task<ActionResult<ApiResponse<SendFriendRequestResult>>> SendFriendRequest(
         [FromBody] SendRequest request
     ) {
@@ -26,30 +26,30 @@ public sealed class FriendRequestController(
         return result.Error.Code switch {
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
-            nameof(Errors.AlreadyFriended) => Conflict(new ApiResponse(result.Error)),
+            nameof(Errors.Conflict) => Conflict(new ApiResponse(result.Error)),
             nameof(Errors.DisallowSelfAction) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
 
-    [HttpPost("{requestId:guid}/cancel"), ValidateAntiForgeryToken]
+    [HttpPost("{requestId:guid}/cancel")]
     public async Task<ActionResult<ApiResponse>> CancelFriendRequest(Guid requestId) {
         Result result = await sender.Send(new CancelFriendRequestCommand(requestId));
 
         if (result.IsSuccess) {
             return Ok();
         }
-
+        
         return result.Error.Code switch {
-            nameof(Errors.InvalidIdentifier) => NotFound(new ApiResponse(result.Error)),
+            nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
-            nameof(Errors.AlreadyFriended) or nameof(Errors.FriendRequestRejected) => Conflict(new ApiResponse(result.Error)),
+            nameof(Errors.Conflict) => Conflict(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
     
-    [HttpPost("{requestId:guid}/reject"), ValidateAntiForgeryToken]
+    [HttpPost("{requestId:guid}/reject")]
     public async Task<ActionResult<ApiResponse>> RejectFriendRequest(Guid requestId) {
         Result result = await sender.Send(new RejectFriendRequestCommand(requestId));
 
@@ -61,7 +61,7 @@ public sealed class FriendRequestController(
             nameof(Errors.InvalidIdentifier) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
-            nameof(Errors.AlreadyFriended) or nameof(Errors.FriendRequestRejected) => Conflict(new ApiResponse(result.Error)),
+            nameof(Errors.Conflict) => Conflict(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
@@ -78,8 +78,7 @@ public sealed class FriendRequestController(
             nameof(Errors.InvalidIdentifier) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
-            nameof(Errors.FriendRequestCanceled) or 
-                nameof(Errors.FriendRequestRejected) => Conflict(new ApiResponse(result.Error)),
+            nameof(Errors.Conflict) => Conflict(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }

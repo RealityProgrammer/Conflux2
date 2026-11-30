@@ -68,11 +68,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
 
         await QuickSetupUser(client, 1, "TestUser");
         
-        using var csrfResponse = await RequestAntiforgeryToken(client);
-        
-        var container = GetCookieContainer(client);
-        var csrfCookie = container.GetCookies(client.BaseAddress!)["XSRF-TOKEN"];
-        csrfCookie.Should().NotBeNull();
+        var csrfToken = await RequestAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
         
@@ -80,7 +76,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         content.Add(new StringContent("message body"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         
         request.Content = content;
-        request.Headers.Add("X-CSRF-TOKEN", csrfCookie.Value);
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
         
         using var response = await client.SendAsync(request);
         
@@ -97,11 +93,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
 
         await QuickSetupUser(client, 1, "TestUser");
         
-        using var csrfResponse = await RequestAntiforgeryToken(client);
-        
-        var container = GetCookieContainer(client);
-        var csrfCookie = container.GetCookies(client.BaseAddress!)["XSRF-TOKEN"];
-        csrfCookie.Should().NotBeNull();
+        var csrfToken = await RequestAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
         
@@ -110,7 +102,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
 
         request.Content = content;
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        request.Headers.Add("X-CSRF-TOKEN", csrfCookie.Value);
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
         
         using var response = await client.SendAsync(request);
 

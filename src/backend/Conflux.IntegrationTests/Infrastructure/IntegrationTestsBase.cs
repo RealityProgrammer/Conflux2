@@ -5,19 +5,29 @@ using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using NSubstitute;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using TUnit.AspNetCore;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
 public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFactory, Program> {
+    protected static readonly JsonSerializerOptions DefaultSerializerOptions;
+    
     private string BlobKeyPrefix { get; set; } = string.Empty;
     private readonly Dictionary<int, TestUser> _users = new();
+
+    static IntegrationTestsBase() {
+        DefaultSerializerOptions = new(JsonSerializerDefaults.Web);
+        DefaultSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    }
 
     protected override void ConfigureTestConfiguration(IConfigurationBuilder config) {
         base.ConfigureTestConfiguration(config);
@@ -102,8 +112,14 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         });
     }
 
-    protected static async Task<HttpResponseMessage> RequestAntiforgeryToken(HttpClient client) {
-        return await client.GetAsync("api/csrf/token");
+    protected static async Task<string> RequestAntiforgeryToken(HttpClient client) {
+        using var response = await client.GetAsync("api/csrf/token");
+        
+        var container = GetCookieContainer(client);
+        var csrfCookie = container.GetCookies(client.BaseAddress!)["XSRF-TOKEN"];
+        csrfCookie.Should().NotBeNull();
+
+        return csrfCookie.Value;
     }
 
     protected async Task VerifyUserAccount(HttpClient client, int index) {
@@ -168,6 +184,35 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
             $"No {nameof(CookieContainerHandler)} was found in the HttpClient handler pipeline. " +
             $"Ensure the client is created with Factory.CreateClient() and WebApplicationFactoryClientOptions.HandleCookies = true" +
             $"({string.Join(" -> ", chain)}).");
+    }
+
+    protected async Task<HubConnection> CreateHubConnection(
+        HttpClient? authenticatedClient = null
+    ) {
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(Factory.Server.BaseAddress, "/hub"), options => {
+                options.HttpMessageHandlerFactory = _ => Factory.Server.CreateHandler();
+
+                options.WebSocketFactory = async (context, ct) => {
+                    var wsClient = Factory.Server.CreateWebSocketClient();
+                    return await wsClient.ConnectAsync(context.Uri, ct);
+                };
+
+                if (authenticatedClient is not null) {
+                    var container = GetCookieContainer(authenticatedClient);
+                    var cookies = container.GetCookies(Factory.Server.BaseAddress);
+
+                    if (cookies.Count > 0) {
+                        options.Headers.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Name}={c.Value}")));
+                    }
+                }
+            })
+            .Build();
+
+        await connection.StartAsync();
+        connection.State.Should().Be(HubConnectionState.Connected);
+        
+        return connection;
     }
 
     protected async Task<ApplicationDbContext> CreateVerificationDbContext() {

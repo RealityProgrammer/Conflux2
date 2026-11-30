@@ -31,9 +31,9 @@
         
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
         
-        <PackageReference Include="RedLock.net" Version="2.3.2" />
+        <PackageReference Include="NetDevPack.Security.PasswordHasher.Argon2" Version="8.0.0" />
         
-        <PackageReference Include="ScottBrady91.AspNetCore.Identity.Argon2PasswordHasher" Version="2.0.0" />
+        <PackageReference Include="RedLock.net" Version="2.3.2" />
         
         <PackageReference Include="ServiceScan.SourceGenerator" Version="3.2.2">
           <PrivateAssets>all</PrivateAssets>

@@ -78,10 +78,10 @@ public sealed class AcceptFriendRequestHandler(
                 return Result.Success();
             
             case FriendRequestStatus.Rejected:
-                return Errors.FriendRequestRejected();
+                return Errors.Conflict("Friend request has been rejected.");
             
             case FriendRequestStatus.Canceled:
-                return Errors.FriendRequestCanceled();
+                return Errors.Conflict("Friend request has been canceled.");
             
             case FriendRequestStatus.None:
             default:

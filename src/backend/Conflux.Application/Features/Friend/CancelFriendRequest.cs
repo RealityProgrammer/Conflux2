@@ -40,7 +40,6 @@ public sealed class CancelFriendRequestHandler(
 
         switch (friendRequest.Status) {
             case FriendRequestStatus.Canceled:
-                // already canceled, so return success
                 return Result.Success();
             
             case FriendRequestStatus.Pending:
@@ -64,10 +63,10 @@ public sealed class CancelFriendRequestHandler(
                 return Result.Success();
             
             case FriendRequestStatus.Accepted:
-                return Errors.AlreadyFriended();
+                return Errors.Conflict("Friend request has been accepted.");
             
             case FriendRequestStatus.Rejected:
-                return Errors.FriendRequestRejected();
+                return Errors.Conflict("Friend request has been rejected.");
             
             case FriendRequestStatus.None:
             default:

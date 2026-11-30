@@ -64,10 +64,10 @@ public sealed class RejectFriendRequestHandler(
                 return Result.Success();
             
             case FriendRequestStatus.Accepted:
-                return Errors.AlreadyFriended();
+                return Errors.Conflict("Friend request has been accepted.");
             
             case FriendRequestStatus.Canceled:
-                return Errors.FriendRequestCanceled();
+                return Errors.Conflict("Friend request has been canceled.");
             
             // invalid status, or None will return resource not found.
             case FriendRequestStatus.None:
