@@ -232,7 +232,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/reactions")]
+    [HttpPost("{messageId:guid}/reactions"), Idempotent(10), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> SetReaction(
         Guid conversationId,
         Guid messageId,

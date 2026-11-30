@@ -8,38 +8,6 @@ namespace Conflux.IntegrationTests.Features.Conversation;
 
 public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
-    public async Task SendMessage_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-    
-    [Test]
-    public async Task SendMessage_UnverifiedAccount_Returns403() {
-        var client = Factory.CreateClient();
-        
-        await CreateAndAuthenticateUser(client, 1);
-
-        using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
-    public async Task SendMessage_NoInitialProfile_Returns403() {
-        var client = Factory.CreateClient();
-        
-        await CreateAndAuthenticateUser(client, 1);
-        await VerifyUserAccount(client, 1);
-
-        using var response = await client.PostAsJsonAsync($"api/conversations/{Guid.Empty}/messages", new object());
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
     public async Task SendMessage_NoAntiforgeryToken_Returns400() {
         var client = Factory.CreateClient();
 

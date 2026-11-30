@@ -8,7 +8,7 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("/api/notifications")]
+[ApiController, Route("api/notifications")]
 [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class NotificationController(
     ISender sender

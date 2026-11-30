@@ -18,7 +18,7 @@ public sealed class SessionUserController(
     ISender sender
 ) : ControllerBase {
     [HttpPost("avatar")]
-    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
+    [Authorize(Policy = PolicyNames.EmailVerified)]
     public async Task<ActionResult<ApiResponse<int>>> UploadAvatar([FromForm] UploadAvatarRequest request) {
         await using var avatarStream = request.File.OpenReadStream();
 

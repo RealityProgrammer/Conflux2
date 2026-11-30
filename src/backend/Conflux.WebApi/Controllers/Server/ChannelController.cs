@@ -10,7 +10,8 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities/{serverId:guid}/channels"), Authorize]
+[ApiController, Route("api/communities/{serverId:guid}/channels")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ChannelController(ISender sender) : ControllerBase {
     [HttpGet("{channelId:guid}")]
     public async Task<ActionResult<ApiResponse<ChannelDetailsDto>>> GetSummary(Guid serverId, Guid channelId) {
@@ -33,7 +34,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
     }
     
     [HttpPost, Idempotent(15), ValidateAntiForgeryToken]
-    public async Task<ActionResult<ApiResponse<ServerChannelIdentityDto>>> CreateChannels(
+    public async Task<ActionResult<ApiResponse<ServerChannelIdentityDto>>> CreateChannel(
         Guid serverId,
         [FromBody] CreateChannelRequest request
     ) {

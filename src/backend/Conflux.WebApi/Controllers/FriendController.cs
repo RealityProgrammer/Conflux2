@@ -11,7 +11,7 @@ namespace Conflux.WebApi.Controllers;
 public sealed class FriendController(
     IMediator mediator
 ) : ControllerBase {
-    [HttpDelete("{friendId:guid}")]
+    [HttpDelete("{friendId:guid}"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> Unfriend(Guid friendId) {
         Result result = await mediator.Send(new UnfriendCommand(friendId));
 

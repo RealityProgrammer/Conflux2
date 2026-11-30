@@ -10,7 +10,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities/{serverId:guid}/emojis"), Authorize]
+[ApiController, Route("api/communities/{serverId:guid}/emojis")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ServerEmojiController(
     ISender sender
 ) : ControllerBase {
@@ -50,7 +51,7 @@ public sealed class ServerEmojiController(
         };
     }
     
-    [HttpPost("delete")]
+    [HttpPost("delete"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> BulkDelete(
         Guid serverId, 
         [FromBody] BulkDeleteEmojiRequest request

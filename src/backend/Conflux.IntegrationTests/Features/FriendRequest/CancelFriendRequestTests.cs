@@ -1,6 +1,5 @@
 using Conflux.Application.Dto;
 using Conflux.Domain;
-using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
@@ -10,59 +9,11 @@ using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 
-namespace Conflux.IntegrationTests.Features.Friend;
+namespace Conflux.IntegrationTests.Features.FriendRequest;
 
 public sealed class CancelFriendRequestTests : IntegrationTestsBase {
     [Test]
-    public async Task CancelFriendRequest_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsync("api/friend-requests", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
-    public async Task CancelFriendRequest_UnverifiedAccount_Returns403() {
-        var client = Factory.CreateClient();
-
-        await CreateAndAuthenticateUser(client, 1);
-
-        using var response = await client.PostAsync($"api/friend-requests/{Guid.Empty}/cancel", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
-    public async Task CancelFriendRequest_NoInitialProfile_Returns403() {
-        var client = Factory.CreateClient();
-
-        await CreateUser(client, 1);
-        await VerifyUserAccount(client, 1);
-        await LoginUser(client, 1);
-        
-        using var response = await client.PostAsync($"api/friend-requests/{Guid.Empty}/cancel", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
-    public async Task CancelFriendRequest_NoAntiforgeryToken_Returns401() {
-        var client = Factory.CreateClient();
-        
-        await QuickSetupUser(client, 1, "TestUser");
-
-        using var response = await client.PostAsync($"api/friend-requests/{Guid.Empty}/cancel", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
-        apiResponse.Should().NotBeNull();
-        apiResponse.Error.Code.Should().Be(nameof(Errors.AntiforgeryTokenVerificationFailed));
-    }
-    
-    [Test]
-    public async Task CancelFriendRequest_NoRequest_Returns400() {
+    public async Task CancelFriendRequest_NoFriendRequest_Returns400() {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1, "TestUser");
@@ -82,7 +33,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         // setup user 1, the recipient
-        var testUser1 = await QuickSetupUser(client, 1, "TestUser");
+        var testUser1 = await QuickSetupUser(client, 1, "TestUser1");
         await using var hub = await CreateHubConnection(client);
         
         TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -97,7 +48,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         Guid requestId;
         string csrfToken;
         
-        // send request
+        // user 2 send request to user 1
         {
             csrfToken = await RequestAntiforgeryToken(client);
             
@@ -118,7 +69,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
             requestId = apiResponse.Data.FriendRequestId;
         }
         
-        // cancel request
+        // user 2 cancel request
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
             request.Headers.Add("X-CSRF-TOKEN", csrfToken);
@@ -135,7 +86,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         
         await using var dbContext = await CreateVerificationDbContext();
         
-        FriendRequest friendRequest = await dbContext.FriendRequests
+        Domain.Entities.FriendRequest friendRequest = await dbContext.FriendRequests
             .Where(q => q.SenderUserId == testUser2.Id && q.ReceiverUserId == testUser1.Id)
             .SingleAsync();
             

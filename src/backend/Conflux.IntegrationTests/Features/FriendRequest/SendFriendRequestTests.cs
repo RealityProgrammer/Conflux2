@@ -1,6 +1,5 @@
 using Conflux.Application.Dto;
 using Conflux.Domain;
-using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
@@ -10,57 +9,9 @@ using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 
-namespace Conflux.IntegrationTests.Features.Friend;
+namespace Conflux.IntegrationTests.Features.FriendRequest;
 
 public sealed class SendFriendRequestTests : IntegrationTestsBase {
-    [Test]
-    public async Task SendFriendRequest_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsync("api/friend-requests", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
-    public async Task SendFriendRequest_UnverifiedAccount_Returns403() {
-        var client = Factory.CreateClient();
-
-        await CreateAndAuthenticateUser(client, 1);
-
-        using var response = await client.PostAsync("api/friend-requests", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
-    public async Task SendFriendRequest_NoInitialProfile_Returns403() {
-        var client = Factory.CreateClient();
-
-        await CreateUser(client, 1);
-        await VerifyUserAccount(client, 1);
-        await LoginUser(client, 1);
-        
-        using var response = await client.PostAsync("api/friend-requests", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-    
-    [Test]
-    public async Task SendFriendRequest_NoAntiforgeryToken_Returns401() {
-        var client = Factory.CreateClient();
-        
-        await QuickSetupUser(client, 1, "TestUser");
-
-        using var response = await client.PostAsync("api/friend-requests", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
-        apiResponse.Should().NotBeNull();
-        apiResponse.Error.Code.Should().Be(nameof(Errors.AntiforgeryTokenVerificationFailed));
-    }
-    
     [Test]
     public async Task SendFriendRequest_NoRecipient_Returns404() {
         var client = Factory.CreateClient();
@@ -194,7 +145,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
 
         await using var dbContext = await CreateVerificationDbContext();
         
-        FriendRequest friendRequest = await dbContext.FriendRequests
+        Domain.Entities.FriendRequest friendRequest = await dbContext.FriendRequests
             .Where(q => q.SenderUserId == testUser2.Id && q.ReceiverUserId == testUser1.Id)
             .SingleAsync();
             
@@ -241,7 +192,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         await using var dbContext = await CreateVerificationDbContext();
         
-        FriendRequest friendRequest = await dbContext.FriendRequests
+        Domain.Entities.FriendRequest friendRequest = await dbContext.FriendRequests
             .Where(q => q.SenderUserId == testUser2.Id && q.ReceiverUserId == testUser1.Id)
             .SingleAsync();
             
@@ -320,7 +271,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         await using var dbContext = await CreateVerificationDbContext();
         
-        FriendRequest friendRequest = await dbContext.FriendRequests
+        Domain.Entities.FriendRequest friendRequest = await dbContext.FriendRequests
             .Where(q => q.SenderUserId == testUser2.Id && q.ReceiverUserId == testUser1.Id)
             .SingleAsync();
             

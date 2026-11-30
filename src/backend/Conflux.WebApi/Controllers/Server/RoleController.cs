@@ -10,7 +10,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities/{serverId:guid}/roles"), Authorize]
+[ApiController, Route("api/communities/{serverId:guid}/roles")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class RoleController(
     ISender sender
 ) : ControllerBase {

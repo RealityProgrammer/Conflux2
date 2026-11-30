@@ -1,12 +1,14 @@
 using Conflux.Application.Features.Server;
 using Conflux.Domain;
 using Mediator;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
 
 [ApiController, Route("api/communities/{serverId:guid}/members")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public class ServerMemberController(
     ISender sender
 ) : ControllerBase {

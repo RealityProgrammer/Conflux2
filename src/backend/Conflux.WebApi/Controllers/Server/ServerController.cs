@@ -15,12 +15,13 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities"), Authorize]
+[ApiController, Route("api/communities")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ServerController(
     IMediator mediator,
     IServerMediaService serverMediaService
 ) : ControllerBase {
-    [HttpPost, Idempotent(120), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(30), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<ServerIdentityDto>>> CreateCommunityServer([FromForm] CreateServerRequest serverRequest) {
         await using var stream = serverRequest.Avatar?.OpenReadStream();
         var result = await mediator.Send(new CreateServerCommand(serverRequest.Name, stream));
