@@ -121,23 +121,9 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         // setup user 2, the sender
         var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
-        
-        var csrfToken = await RequestAntiforgeryToken(client);
-        
-        using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-        request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
 
-        using var response = await client.SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
-        apiResponse.Should().NotBeNull();
-        apiResponse.Error.Code.Should().BeNullOrEmpty();
-        apiResponse.Data.Should().NotBeNull();
-        apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.OutcomingRequest);
-        
+        _ = SendFriendRequest(client, testUser1.Id!.Value);
+ 
         var waitEvent = () => eventReceived.Task;
         await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should have broadcast FriendRequestReceived");
         
@@ -175,15 +161,8 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         // setup user 2, the sender
         var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
-        
-        var csrfToken = await RequestAntiforgeryToken(client);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-        request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-
-        using var response1 = await client.SendAsync(request);
-        response1.StatusCode.Should().Be(HttpStatusCode.OK);
+        (Guid requestId1, var csrfToken) = await SendFriendRequest(client, testUser1.Id!.Value);
         
         var waitEvent = () => eventReceived.Task;
         await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should have broadcast FriendRequestReceived");
@@ -198,16 +177,12 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
             
         friendRequest.Status.Should().Be(FriendRequestStatus.Pending);
         
-        using var duplicateRequest = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-        duplicateRequest.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-        duplicateRequest.Headers.Add("X-CSRF-TOKEN", csrfToken);
-        
-        using var response2 = await client.SendAsync(duplicateRequest);
-
-        response2.StatusCode.Should().Be(HttpStatusCode.OK);
+        (Guid requestId2, _) = await SendFriendRequest(client, testUser1.Id!.Value, csrfToken);
 
         await Task.Delay(300.Milliseconds());
         Volatile.Read(in duplicateEventCount).Should().Be(0, "duplicate requests must not publish FriendRequestReceived");
+
+        requestId1.Should().Be(requestId2);
         
         friendRequest = await dbContext.FriendRequests
             .Where(q => 
@@ -239,16 +214,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         });
         
         // user 2 send request to user 1
-        {
-            var csrfToken = await RequestAntiforgeryToken(client);
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-            request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-
-            using var response = await client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
+        _ = await SendFriendRequest(client, testUser1.Id!.Value);
         
         // user 1 send request to user 2
         {
@@ -262,6 +228,11 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
 
             using var response = await client.SendAsync(request);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
+            
+            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
+            apiResponse.Should().NotBeNull();
+            apiResponse.Data.Should().NotBeNull();
+            apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.Friended);
         }
         
         var waitEvent = () => eventReceived.Task;
@@ -288,38 +259,12 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         // setup user 2, the sender
         await QuickSetupUser(client, 2, "TestUser2");
         
-        // 2 send request to 1
-        Guid friendRequestId;
-        {
-            var csrfToken = await RequestAntiforgeryToken(client);
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-            request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-
-            using var response = await client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
-            apiResponse.Should().NotBeNull();
-            apiResponse.Error.Code.Should().BeNullOrEmpty();
-            apiResponse.Data.Should().NotBeNull();
-
-            friendRequestId = apiResponse.Data.FriendRequestId;
-        }
+        // user 2 send request to user 1
+        (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
 
         // login as 1 to accept the request
-        {
-            testUser1 = await LoginUser(client, 1);
-            
-            var csrfToken = await RequestAntiforgeryToken(client);
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{friendRequestId}/accept");
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
-            using var response = await client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
+        testUser1 = await LoginUser(client, 1);
+        await AcceptFriendRequest(client, requestId);
         
         // login as 2 and send another request to 1.
         {

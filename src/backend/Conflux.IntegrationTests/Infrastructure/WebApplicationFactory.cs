@@ -21,11 +21,13 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     [ClassDataSource<GarageFixture>(Shared = SharedType.PerTestSession)]
     public GarageFixture Garage { get; set; } = null!;
     
-    public IEmailQueue EmailQueueMock { get; } = Substitute.For<IEmailQueue>();
+    public IEmailQueue EmailQueueMock { get; }
     
     public IAuthMailService AuthMailServiceMock { get; }
 
     public WebApplicationFactory() {
+        EmailQueueMock = Substitute.For<IEmailQueue>();
+        
         AuthMailServiceMock = Substitute.For<IAuthMailService>();
         AuthMailServiceMock.SendConfirmationEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
         AuthMailServiceMock.SendPasswordResetEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
@@ -34,6 +36,10 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     protected override void ConfigureStartupConfiguration(IConfigurationBuilder builder) {
         // configure here
         builder.AddInMemoryCollection(new Dictionary<string, string?> {
+            ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Warning",
+            ["Logging:LogLevel:Microsoft.AspNetCore.Signal"] = "Warning",
+            ["Logging:LogLevel:Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"] = "Warning",
+            
             ["ConnectionStrings:Database"] = Postgres.Container.GetConnectionString(),
             ["ConnectionStrings:Valkey"] = Valkey.Container.GetConnectionString(),
             ["Jwt:Issuer"] = "Conflux Integration Tests",

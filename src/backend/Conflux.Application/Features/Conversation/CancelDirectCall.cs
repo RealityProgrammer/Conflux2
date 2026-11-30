@@ -63,7 +63,7 @@ internal sealed class CancelDirectCallHandler(
         try {
             await unitOfWork.SaveChangesAsync(CancellationToken.None);
         } catch (Exception e) {
-            logger.LogError(e, "Exception thrown while saving call cancelled message.");
+            logger.LogError(e, "Exception thrown while saving call canceled message.");
             return Errors.UnexpectedError();
         }
         

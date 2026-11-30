@@ -469,7 +469,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_SaveChangesCancelled_DeleteUploadedAttachments() {
+    public async Task Logic_SaveChangesCanceled_DeleteUploadedAttachments() {
         var userId = Guid.NewGuid();
         
         var currentUserService = Substitute.For<ICurrentUserService>();

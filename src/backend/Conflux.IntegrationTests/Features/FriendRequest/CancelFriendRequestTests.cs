@@ -1,5 +1,4 @@
 using Conflux.Application.Dto;
-using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
@@ -45,44 +44,16 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         // setup user 2, the sender
         var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
 
-        Guid requestId;
-        string csrfToken;
-        
         // user 2 send request to user 1
-        {
-            csrfToken = await RequestAntiforgeryToken(client);
-            
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-            request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+        (Guid requestId, string csrfToken) = await SendFriendRequest(client, testUser1.Id!.Value);
 
-            using var response = await client.SendAsync(request);
-
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-            
-            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
-            apiResponse.Should().NotBeNull();
-            apiResponse.Error.Code.Should().BeNullOrEmpty();
-            apiResponse.Data.Should().NotBeNull();
-            apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.OutcomingRequest);
-
-            requestId = apiResponse.Data.FriendRequestId;
-        }
-        
         // user 2 cancel request
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
-            using var response = await client.SendAsync(request);
-            
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-            
-            var task = () => requestCanceledTcs.Task;
-            await task.Should().CompleteWithinAsync(3.Seconds(), "CancelFriendRequest should have broadcast FriendRequestCanceled");
-        
-            (await requestCanceledTcs.Task).SenderUserId.Should().Be(testUser2.Id!.Value);
-        }
+        await CancelFriendRequest(client, requestId, csrfToken);
+
+        var task = () => requestCanceledTcs.Task;
+        await task.Should().CompleteWithinAsync(3.Seconds(), "CancelFriendRequest should have broadcast FriendRequestCanceled");
+    
+        (await requestCanceledTcs.Task).SenderUserId.Should().Be(testUser2.Id!.Value);
         
         await using var dbContext = await CreateVerificationDbContext();
         
@@ -99,52 +70,93 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         
         // setup user 1, the recipient
         var testUser1 = await QuickSetupUser(client, 1, "TestUser");
+        await using var hub = await CreateHubConnection(client);
+        
+        TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int duplicateEventCount = 0;
+        
+        hub.On<FriendRequestCanceledEvent>(nameof(IConfluxClient.FriendRequestCanceled), @event => {
+            if (!requestCanceledTcs.Task.IsCompleted) {
+                requestCanceledTcs.TrySetResult(@event);
+                return;
+            }
 
+            Interlocked.Increment(ref duplicateEventCount);
+        });
+        
         // setup user 2, the sender
-        var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
+        await QuickSetupUser(client, 2, "TestUser2");
 
-        Guid requestId;
-        string csrfToken;
+        // user 2 send request to user 1
+        (Guid requestId, string csrfToken) = await SendFriendRequest(client, testUser1.Id!.Value);
         
-        // send request
+        // user 2 do initial cancel request
+        await CancelFriendRequest(client, requestId, csrfToken);
+        
+        // user 2 do second cancel request
+        await CancelFriendRequest(client, requestId, csrfToken);
+        
+        await Task.Delay(300.Milliseconds());
+        Volatile.Read(in duplicateEventCount).Should().Be(0, "cancelling canceled request must not publish FriendRequestCanceled");
+    }
+    
+    [Test]
+    [Arguments("reject"), Arguments("accept")]
+    public async Task CancelFriendRequest_CancelAcceptedOrRejectedRequest_Returns409(string action) {
+        var client = Factory.CreateClient();
+        
+        // setup user 1, the recipient
+        var testUser1 = await QuickSetupUser(client, 1, "TestUser");
+        await using var hub = await CreateHubConnection(client);
+        
+        TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int duplicateEventCount = 0;
+        
+        hub.On<FriendRequestCanceledEvent>(nameof(IConfluxClient.FriendRequestCanceled), @event => {
+            if (!requestCanceledTcs.Task.IsCompleted) {
+                requestCanceledTcs.TrySetResult(@event);
+                return;
+            }
+
+            Interlocked.Increment(ref duplicateEventCount);
+        });
+        
+        // setup user 2, the sender
+        await QuickSetupUser(client, 2, "TestUser2");
+        
+        // user 2 send request to user 1
+        (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
+        
+        // user 1 accept or reject user 2 request
         {
-            csrfToken = await RequestAntiforgeryToken(client);
+            await LoginUser(client, 1);
             
-            using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
-            request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
+            string csrfToken = await RequestAntiforgeryToken(client);
+            
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/{action}");
             request.Headers.Add("X-CSRF-TOKEN", csrfToken);
 
             using var response = await client.SendAsync(request);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        
+        // user 2 cancel request
+        {
+            await LoginUser(client, 2);
             
-            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
+            string csrfToken = await RequestAntiforgeryToken(client);
+            
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
+            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            
+            using var response = await client.SendAsync(request);
+            
+            response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            
+            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
             apiResponse.Should().NotBeNull();
-            apiResponse.Error.Code.Should().BeNullOrEmpty();
-            apiResponse.Data.Should().NotBeNull();
-            apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.OutcomingRequest);
-
-            requestId = apiResponse.Data.FriendRequestId;
-        }
-        
-        // initial cancel request
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
-            using var response = await client.SendAsync(request);
-            
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-        }
-        
-        // second cancel request
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
-            using var response = await client.SendAsync(request);
-            
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            apiResponse.Error.Message.Should().Contain(action);
         }
     }
 }

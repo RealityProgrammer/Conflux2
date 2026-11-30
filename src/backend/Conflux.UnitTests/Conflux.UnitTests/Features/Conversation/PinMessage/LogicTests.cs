@@ -20,7 +20,7 @@ public sealed class LogicTests {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
 
-        var conversation = new ConfluxConversation {
+        ConfluxConversation conversation = new() {
             Id = Guid.NewGuid(),
         };
         
@@ -62,7 +62,7 @@ public sealed class LogicTests {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(user.Id);
 
-        var conversation = new ConfluxConversation {
+        ConfluxConversation conversation = new() {
             Id = Guid.NewGuid(),
         };
         

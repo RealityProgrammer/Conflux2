@@ -134,7 +134,7 @@ public sealed class LogicTests {
     }
     
     [Test]
-    public async Task Logic_SaveChangesCancelled_DeleteUploadedAttachments() {
+    public async Task Logic_SaveChangesCanceled_DeleteUploadedAttachments() {
         var currentUserService = Substitute.For<ICurrentUserService>();
         currentUserService.UserId.Returns(Guid.NewGuid());
         

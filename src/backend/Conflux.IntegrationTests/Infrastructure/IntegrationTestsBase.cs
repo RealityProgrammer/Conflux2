@@ -1,5 +1,7 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Services;
 using Conflux.Domain.Entities;
+using Conflux.Domain.Enums;
 using Conflux.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
@@ -158,6 +160,64 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         await SetUserInitialProfile(client, userName, displayName);
 
         return user;
+    }
+
+    protected static async Task<(Guid RequestId, string CsrfToken)> SendFriendRequest(HttpClient client, Guid recipientId, string? csrfToken = null) {
+        csrfToken ??= await RequestAntiforgeryToken(client);
+            
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
+        request.Content = JsonContent.Create(new FriendRequestController.SendRequest(recipientId));
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+            
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<SendFriendRequestResult>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+        apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.OutcomingRequest);
+
+        Guid requestId = apiResponse.Data.FriendRequestId;
+        
+        return (requestId, csrfToken);
+    }
+
+    protected static async Task<string> CancelFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
+        csrfToken ??= await RequestAntiforgeryToken(client);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            
+        using var response = await client.SendAsync(request);
+            
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return csrfToken;
+    }
+    
+    protected static async Task<string> RejectFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
+        csrfToken ??= await RequestAntiforgeryToken(client);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return csrfToken;
+    }
+
+    protected static async Task<string> AcceptFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
+        csrfToken ??= await RequestAntiforgeryToken(client);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/accept");
+        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
+            
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return csrfToken;
     }
 
     protected static CookieContainer GetCookieContainer(HttpClient client) {
