@@ -45,7 +45,7 @@ export const directConversationService = {
 
   cancelDirectCall: async (callId: string): Promise<ServiceResponse<TimelineMessageDto>> => {
     try {
-      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.patch<
+      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.post<
         BackendResponse<TimelineMessageDto>
       >(`/calls/${encodeURIComponent(callId)}/cancel`);
 
@@ -62,7 +62,7 @@ export const directConversationService = {
 
   acceptDirectCall: async (callId: string): Promise<ServiceResponse> => {
     try {
-      const response: AxiosResponse<BackendResponse> = await apiClient.patch<BackendResponse>(
+      const response: AxiosResponse<BackendResponse> = await apiClient.post<BackendResponse>(
         `/calls/${encodeURIComponent(callId)}/accept`,
       );
 
@@ -78,7 +78,7 @@ export const directConversationService = {
 
   rejectDirectCall: async (callId: string): Promise<ServiceResponse<TimelineMessageDto>> => {
     try {
-      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.patch<
+      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.post<
         BackendResponse<TimelineMessageDto>
       >(`/calls/${encodeURIComponent(callId)}/reject`);
 
@@ -95,7 +95,7 @@ export const directConversationService = {
 
   endDirectCall: async (callId: string): Promise<ServiceResponse<TimelineMessageDto>> => {
     try {
-      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.patch<
+      const response: AxiosResponse<BackendResponse<TimelineMessageDto>> = await apiClient.post<
         BackendResponse<TimelineMessageDto>
       >(`/calls/${encodeURIComponent(callId)}/end`);
 
