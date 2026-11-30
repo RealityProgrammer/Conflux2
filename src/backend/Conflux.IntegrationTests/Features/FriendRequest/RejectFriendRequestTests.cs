@@ -71,7 +71,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         var testUser1 = await QuickSetupUser(client, 1, "TestUser1");
         
         // setup user 2, the sender
-        var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
+        await QuickSetupUser(client, 2, "TestUser2");
         await using var hub = await CreateHubConnection(client);
         
         TaskCompletionSource<FriendRequestRejectedEvent> requestRejectedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -90,7 +90,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
         
         // user 1 reject request
-        testUser1 = await LoginUser(client, 1);
+        await LoginUser(client, 1);
         await RejectFriendRequest(client, requestId);
         
         // user 1 reject request again
