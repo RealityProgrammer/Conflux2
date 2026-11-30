@@ -12,7 +12,6 @@ namespace Conflux.Application.Services.Implementations;
 
 public sealed class AuthMailService(
     IEmailQueue emailQueue,
-    UserManager<ApplicationUser> userManager,
     IOptions<FrontendOptions> frontendOptions,
     TimeProvider timeProvider
 ) : IAuthMailService {

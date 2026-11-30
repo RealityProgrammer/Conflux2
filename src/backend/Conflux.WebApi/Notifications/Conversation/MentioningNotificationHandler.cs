@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-public sealed class MessageMentionReceivedData(MentionMessageSource Source);
+public sealed record MessageMentionReceivedEvent(MentionMessageSource Source);
 
 public sealed class MentioningNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
@@ -15,6 +15,6 @@ public sealed class MentioningNotificationHandler(
     public async ValueTask Handle(MentioningNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .Users(notification.MentioningUserIds.Select(uid => uid.ToString()))
-            .MessageMentionReceived(notification.Adapt<MessageMentionReceivedData>(), cancellationToken);
+            .MessageMentionReceived(notification.Adapt<MessageMentionReceivedEvent>(), cancellationToken);
     }
 }
