@@ -43,7 +43,7 @@ public sealed partial class GatewayHub(
             .ToListAsync(Context.ConnectionAborted);
 
         foreach (var joinedServerId in joinedServerIds) {
-            await Groups.AddToGroupAsync(Context.ConnectionId, SignalRGroupNameProvider.GetServerGroupName(joinedServerId));
+            await Groups.AddToGroupAsync(Context.ConnectionId, SignalRGroupNames.GetServerGroupName(joinedServerId));
         }
 
         await base.OnConnectedAsync();

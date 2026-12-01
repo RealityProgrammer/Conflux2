@@ -12,8 +12,10 @@ internal sealed class CallDeniedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<CallDeniedNotification> {
     public async ValueTask Handle(CallDeniedNotification notification, CancellationToken cancellationToken) {
+        DirectCallDeniedEvent @event = new(notification.CallId, notification.CalleeId);
+        
         await hubContext.Clients
             .User(notification.CallerId.ToString())
-            .DirectCallDenied(notification.Adapt<DirectCallDeniedEvent>(), cancellationToken);
+            .DirectCallDenied(@event, cancellationToken);
     }
 }

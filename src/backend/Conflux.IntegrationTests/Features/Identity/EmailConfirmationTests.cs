@@ -78,7 +78,7 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users
             .Where(u => u.Email == user.Email)

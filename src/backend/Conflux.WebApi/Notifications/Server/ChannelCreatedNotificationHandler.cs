@@ -20,12 +20,13 @@ internal sealed class ChannelCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.ServerChannelCreated(notification.Adapt<ServerChannelCreatedEvent>(), cancellationToken);
+        ServerChannelCreatedEvent @event = new(notification.ServerId, notification.Channel);
+        await target.ServerChannelCreated(@event, cancellationToken);
     }
 }

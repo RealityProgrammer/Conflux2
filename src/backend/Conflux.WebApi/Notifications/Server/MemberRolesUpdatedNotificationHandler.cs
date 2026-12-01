@@ -20,12 +20,13 @@ internal sealed class MemberRolesUpdatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MemberRolesUpdated(notification.Adapt<MemberRolesUpdatedEvent>(), cancellationToken);
+
+        MemberRolesUpdatedEvent @event = new(notification.ServerId, notification.MemberUserId, notification.MemberId);
+        await target.MemberRolesUpdated(@event, cancellationToken);
     }
 }

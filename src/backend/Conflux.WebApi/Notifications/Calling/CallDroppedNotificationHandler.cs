@@ -12,8 +12,10 @@ internal sealed class CallDroppedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<CallDroppedNotification> {
     public async ValueTask Handle(CallDroppedNotification notification, CancellationToken cancellationToken) {
+        DirectCallDroppedEvent @event = new(notification.CallId, notification.DropperId);
+        
         await hubContext.Clients
             .User(notification.PeerId.ToString())
-            .DirectCallDropped(notification.Adapt<DirectCallDroppedEvent>(), cancellationToken);
+            .DirectCallDropped(@event, cancellationToken);
     }
 }

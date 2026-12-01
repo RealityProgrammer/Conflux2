@@ -22,7 +22,7 @@ public sealed class MediaTests : TestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(1);
@@ -52,7 +52,7 @@ public sealed class MediaTests : TestsBase {
         var response2 = await client.PatchAsync("api/users/me/profile", formContent2);
         response2.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(2);
@@ -79,7 +79,7 @@ public sealed class MediaTests : TestsBase {
         var response2 = await client.PatchAsync("api/users/me/profile", formContent2);
         response2.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.AvatarVersion.Should().Be(null);
@@ -101,7 +101,7 @@ public sealed class MediaTests : TestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(1);
@@ -131,7 +131,7 @@ public sealed class MediaTests : TestsBase {
         var response2 = await client.PatchAsync("api/users/me/profile", formContent2);
         response2.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(2);
@@ -158,7 +158,7 @@ public sealed class MediaTests : TestsBase {
         var response2 = await client.PatchAsync("api/users/me/profile", formContent2);
         response2.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users.Where(u => u.Id == user.Id).SingleAsync();
         userEntity.BannerVersion.Should().Be(null);

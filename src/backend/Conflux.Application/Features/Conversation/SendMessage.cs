@@ -106,7 +106,11 @@ public sealed class SendMessageHandler(
             var accessibleEmojisCount = await emojiRepository.CountAccessibleEmojis(emojiIds, userId, cancellationToken);
             
             if (emojiIds.Count != accessibleEmojisCount) {
-                return Errors.Forbidden("The message contains one or more emoji that you are not allowed to use.");
+                return Errors.ValidationErrorsOccurred(new() {
+                    [nameof(SendMessageCommand.Body)] = [
+                        "Contains one or more emoji that you are not allowed to use.",
+                    ],
+                });
             }
         }
         
@@ -241,14 +245,6 @@ public sealed class SendMessageHandler(
             switch (conversationType) {
                 case ConversationType.Direct:
                     mentionSource = new(new MentionFromDm(conversationId, messageSenderId), messageId);
-
-                    var queryable = conversationRepository
-                        .AsQueryable()
-                        .Where(c => c.Id == conversationId)
-                        .SelectMany(c => c.Participants.Select(p => p.User))
-                        .Where(u => mentionedUserIds.Contains(u.Id))
-                        .ToListAsync();
-                    GC.KeepAlive(queryable);
                     
                     filteredUserIds = await conversationRepository
                         .AsQueryable()

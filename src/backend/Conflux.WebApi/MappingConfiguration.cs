@@ -10,8 +10,5 @@ public sealed class MappingConfiguration : IRegister {
     public void Register(TypeAdapterConfig config) {
         config.NewConfig<ServerMemberAuthorizeInfoDto, MemberAuthorizeInfoDto>()
             .Map(d => d.Permissions, s => s.EffectivePermissions);
-
-        config.NewConfig<UserPresenceChangedNotification, UserPresenceChangedEvent>()
-            .Map(d => d.Status, s => s.NewStatus);
     }
 }

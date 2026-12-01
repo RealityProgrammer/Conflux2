@@ -48,7 +48,7 @@ public sealed class AcceptFriendRequestHandler(
                 friendRequest.Status = FriendRequestStatus.Accepted;
                 friendRequest.UpdatedAt = timeProvider.GetUtcNow();
 
-                if (friendRequest.Conversation != null) {
+                if (friendRequest.Conversation == null) {
                     Domain.Entities.Conversation conversation = new() {
                         Type = ConversationType.Direct,
                         FriendRequest = friendRequest,

@@ -12,8 +12,10 @@ internal sealed class UnfriendNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<UnfriendNotification> {
     public async ValueTask Handle(UnfriendNotification notification, CancellationToken cancellationToken) {
+        UnfriendedEvent @event = new(notification.InvokerUserId);
+        
         await hubContext.Clients
             .User(notification.OtherUserId.ToString())
-            .Unfriended(notification.Adapt<UnfriendedEvent>(), cancellationToken);
+            .Unfriended(@event, cancellationToken);
     }
 }

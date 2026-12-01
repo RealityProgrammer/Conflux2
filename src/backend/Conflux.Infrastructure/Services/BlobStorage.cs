@@ -59,9 +59,7 @@ internal sealed class BlobStorage(
     
     public async Task<Result> Delete(string key, CancellationToken cancellationToken = default) {
         try {
-            var response = await s3Client.DeleteObjectAsync(_options.BucketName, PrefixKey(key), cancellationToken);
-            GC.KeepAlive(response);
-            
+            await s3Client.DeleteObjectAsync(_options.BucketName, PrefixKey(key), cancellationToken);
             return Result.Success();
         } catch (HttpRequestException e) when (e.HttpRequestError == HttpRequestError.ConnectionError) {
             return Errors.ConnectionFailure("S3");
@@ -113,14 +111,13 @@ internal sealed class BlobStorage(
 
     public async Task<Result> Copy(string from, string to, CancellationToken cancellationToken = default) {
         try {
-            var response = await s3Client.CopyObjectAsync(
+            await s3Client.CopyObjectAsync(
                 _options.BucketName, 
                 PrefixKey(from), 
                 _options.BucketName, 
                 PrefixKey(to), 
                 cancellationToken
             );
-            GC.KeepAlive(response);
             
             return Result.Success();
         } catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound || ex.ErrorCode == "NoSuchKey") {

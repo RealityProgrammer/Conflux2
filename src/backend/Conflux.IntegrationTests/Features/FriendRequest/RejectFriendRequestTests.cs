@@ -15,26 +15,24 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1, "TestUser");
-        
-        var csrfToken = await RequestAntiforgeryToken(client);
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{Guid.Empty}/reject");
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-        
         using var response = await client.SendAsync(request);
+        
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Test]
     public async Task RejectFriendRequest_Successful_ExecutesExpectedWorkflows() {
-        var client = Factory.CreateClient();
-        
         // setup user 1, the recipient
-        var testUser1 = await QuickSetupUser(client, 1, "TestUser1");
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
         
         // setup user 2, the sender
-        var testUser2 = await QuickSetupUser(client, 2, "TestUser2");
-        await using var hub = await CreateHubConnection(client);
+        var senderClient = Factory.CreateClient();
+        var senderUser = await QuickSetupUser(senderClient, 2, "TestUser2");
+        await using var hub = await CreateHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestRejectedEvent> requestRejectedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         
@@ -43,21 +41,20 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         });
 
         // user 2 send request to user 1
-        (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
+        Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
         
         // user 1 reject request
-        testUser1 = await LoginUser(client, 1);
-        await RejectFriendRequest(client, requestId);
+        await RejectFriendRequest(recipientClient, requestId);
 
         var task = () => requestRejectedTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "RejectFriendRequest should have broadcast FriendRequestRejected");
     
-        (await requestRejectedTcs.Task).RejecterUserId.Should().Be(testUser1.Id!.Value);
+        (await requestRejectedTcs.Task).RejecterUserId.Should().Be(recipientUser.Id!.Value);
         
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
         
         Domain.Entities.FriendRequest friendRequest = await dbContext.FriendRequests
-            .Where(q => q.SenderUserId == testUser2.Id && q.ReceiverUserId == testUser1.Id)
+            .Where(q => q.SenderUserId == senderUser.Id && q.ReceiverUserId == recipientUser.Id)
             .SingleAsync();
             
         friendRequest.Status.Should().Be(FriendRequestStatus.Rejected);
@@ -65,14 +62,14 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
 
     [Test]
     public async Task RejectFriendRequest_RejectRejectedRequest_ExecutesExpectedWorkflows() {
-        var client = Factory.CreateClient();
-        
         // setup user 1, the recipient
-        var testUser1 = await QuickSetupUser(client, 1, "TestUser1");
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
         
         // setup user 2, the sender
-        await QuickSetupUser(client, 2, "TestUser2");
-        await using var hub = await CreateHubConnection(client);
+        var senderClient = Factory.CreateClient();
+        await QuickSetupUser(senderClient, 2, "TestUser2");
+        await using var hub = await CreateHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestRejectedEvent> requestRejectedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -87,14 +84,13 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         });
 
         // user 2 send request to user 1
-        (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
+        Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
         
         // user 1 reject request
-        await LoginUser(client, 1);
-        await RejectFriendRequest(client, requestId);
+        await RejectFriendRequest(recipientClient, requestId);
         
         // user 1 reject request again
-        await RejectFriendRequest(client, requestId);
+        await RejectFriendRequest(recipientClient, requestId);
 
         await Task.Delay(300.Milliseconds());
         Volatile.Read(in duplicateEventCount).Should().Be(0, "rejecting rejected request must not publish FriendRequestRejected");
@@ -102,11 +98,10 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
     
     [Test]
     public async Task RejectFriendRequest_RejectAcceptedRequest_Returns409() {
-        var client = Factory.CreateClient();
-        
         // setup user 1, the recipient
-        var testUser1 = await QuickSetupUser(client, 1, "TestUser");
-        await using var hub = await CreateHubConnection(client);
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser");
+        await using var hub = await CreateHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -121,36 +116,31 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         });
         
         // setup user 2, the sender
-        await QuickSetupUser(client, 2, "TestUser2");
+        var senderClient = Factory.CreateClient();
+        await QuickSetupUser(senderClient, 2, "TestUser2");
 
         // user 2 send request to user 1
-        (Guid requestId, _) = await SendFriendRequest(client, testUser1.Id!.Value);
+        Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
 
         // user 1 accept the request
-        await LoginUser(client, 1);
-        string user1CsrfToken = await AcceptFriendRequest(client, requestId);
+        await AcceptFriendRequest(recipientClient, requestId);
 
         // user 1 reject the request
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
-            request.Headers.Add("X-CSRF-TOKEN", user1CsrfToken);
-            
-            using var response = await client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-            
-            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
-            apiResponse.Should().NotBeNull();
-            apiResponse.Error.Message.Should().Contain("accept");
-        }
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
+        using var response = await recipientClient.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Message.Should().Contain("accept");
     }
     
     [Test]
     public async Task RejectFriendRequest_RejectCanceledRequest_Returns409() {
-        var client = Factory.CreateClient();
-        
         // setup user 1, the recipient
-        var testUser1 = await QuickSetupUser(client, 1, "TestUser");
-        await using var hub = await CreateHubConnection(client);
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser");
+        await using var hub = await CreateHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -165,30 +155,70 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         });
         
         // setup user 2, the sender
-        await QuickSetupUser(client, 2, "TestUser2");
+        var senderClient = Factory.CreateClient();
+        await QuickSetupUser(senderClient, 2, "TestUser2");
 
         // user 2 send request to user 1
-        (Guid requestId, string user2CsrfToken) = await SendFriendRequest(client, testUser1.Id!.Value);
+        Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
 
         // user 2 cancel the request
-        await CancelFriendRequest(client, requestId, user2CsrfToken);
+        await CancelFriendRequest(senderClient, requestId);
         
         // user 1 reject the request
-        {
-            await LoginUser(client, 1);
-            
-            string csrfToken = await RequestAntiforgeryToken(client);
-            
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
-            request.Content = JsonContent.Create(new FriendRequestController.SendRequest(testUser1.Id!.Value));
-            request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
-            using var response = await client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-            
-            var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
-            apiResponse.Should().NotBeNull();
-            apiResponse.Error.Message.Should().Contain("cancel");
-        }
+        await SetAntiforgeryToken(recipientClient);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
+        request.Content = JsonContent.Create(new FriendRequestController.SendRequest(recipientUser.Id!.Value));
+                    
+        using var response = await recipientClient.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Message.Should().Contain("cancel");
+    }
+    
+    [Test]
+    public async Task RejectFriendRequest_WhenInvokedBySender_Returns403() {
+        // setup user 1, the sender
+        var senderClient = Factory.CreateClient();
+        await QuickSetupUser(senderClient, 1, "TestUser1");
+        
+        // setup user 2, the recipient
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 2, "TestUser2");
+        
+        // initial friend request sending
+        var requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
+        using var response = await senderClient.SendAsync(request);
+
+        response.StatusCode.Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+    }
+    
+    [Test]
+    public async Task RejectFriendRequest_WhenInvokedByOutsider_Returns404() {
+        // setup user 1, the sender
+        var senderClient = Factory.CreateClient();
+        await QuickSetupUser(senderClient, 1, "TestUser1");
+        
+        // setup user 2, the recipient
+        var recipientClient = Factory.CreateClient();
+        var recipientUser = await QuickSetupUser(recipientClient, 2, "TestUser2");
+        
+        // setup user 3, the outsider
+        var outsiderClient = Factory.CreateClient();
+        await QuickSetupUser(outsiderClient, 3, "TestUser3");
+        
+        // initial friend request sending
+        var requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
+
+        await SetAntiforgeryToken(outsiderClient);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
+        using var response = await outsiderClient.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

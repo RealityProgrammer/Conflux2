@@ -15,14 +15,18 @@ internal sealed class RoleUpdatedNotificationHandler(
 ) : INotificationHandler<ServerRoleUpdatedNotification>, INotificationHandler<ServerDefaultRoleUpdatedNotification> {
     public async ValueTask Handle(ServerRoleUpdatedNotification notification, CancellationToken cancellationToken) {
         // not filter connection id just in case some server-side computed field pop up.
+        ServerRoleUpdatedEvent @event = new(notification.ServerId, notification.RoleId);
+        
         await hubContext.Clients
-            .Group(SignalRGroupNameProvider.GetServerGroupName(notification.ServerId))
-            .ServerRoleUpdated(notification.Adapt<ServerRoleUpdatedEvent>(), cancellationToken);
+            .Group(SignalRGroupNames.GetServerGroupName(notification.ServerId))
+            .ServerRoleUpdated(@event, cancellationToken);
     }
 
     public async ValueTask Handle(ServerDefaultRoleUpdatedNotification notification, CancellationToken cancellationToken) {
+        ServerDefaultRoleUpdatedEvent @event = new(notification.ServerId);
+        
         await hubContext.Clients
-            .Group(SignalRGroupNameProvider.GetServerGroupName(notification.ServerId))
-            .ServerDefaultRoleUpdated(notification.Adapt<ServerDefaultRoleUpdatedEvent>(), cancellationToken);
+            .Group(SignalRGroupNames.GetServerGroupName(notification.ServerId))
+            .ServerDefaultRoleUpdated(@event, cancellationToken);
     }
 }

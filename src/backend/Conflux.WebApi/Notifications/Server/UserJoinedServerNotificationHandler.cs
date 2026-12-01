@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-public sealed record JoinedServerEvent(Guid UserId);
+public sealed record JoinedServerEvent(Guid ServerId);
 
 public sealed record UserJoinedServerEvent(Guid ServerId, Guid MemberUserId, Guid MemberId);
 
@@ -18,13 +18,13 @@ internal sealed class UserJoinedServerNotificationHandler(
     public async ValueTask Handle(UserJoinedServerNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .User(notification.MemberUserId.ToString())
-            .JoinedServer(notification.Adapt<JoinedServerEvent>(), cancellationToken);
+            .JoinedServer(new(notification.ServerId), cancellationToken);
         
-        var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        var serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         await hubContext.Clients
             .Group(serverGroupName)
-            .UserJoinedServer(notification.Adapt<UserJoinedServerEvent>(), cancellationToken);
+            .UserJoinedServer(new(notification.ServerId, notification.MemberUserId, notification.MemberId), cancellationToken);
 
         // register all connections of this user to join the server group
         foreach (var connectionId in await connectionTracker.GetConnections(notification.MemberUserId)) {

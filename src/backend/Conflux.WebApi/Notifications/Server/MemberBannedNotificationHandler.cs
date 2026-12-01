@@ -30,7 +30,7 @@ internal sealed class MemberBannedNotificationHandler(
         
         // remove the connections of banned users from the server group
         if (await connectionTracker.GetConnections(notification.BannedMemberUserId) is { Count: > 0 } bannedUserConnectionIds) {
-            var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+            var serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
             
             foreach (var connection in bannedUserConnectionIds) {
                 await hubContext.Groups.RemoveFromGroupAsync(
@@ -42,16 +42,17 @@ internal sealed class MemberBannedNotificationHandler(
         }
 
         // broadcast the banned notification to whoever has the ability to manage member
-        string groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
+        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
 
         IConfluxClient target = string.IsNullOrEmpty(connectionId) ?
             hubContext.Clients.Group(groupName) :
             hubContext.Clients.GroupExcept(groupName, connectionId);
         
-        await target.ServerMemberBanned(notification.Adapt<ServerMemberBannedEvent>(), cancellationToken);
+        ServerMemberBannedEvent @event = new(notification.ServerId,  notification.BannedMemberUserId, notification.BannedMemberId);
+        await target.ServerMemberBanned(@event, cancellationToken);
         
         // broadcast the notification to update moderation log
-        groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
+        groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
         await hubContext.Clients
             .Group(groupName)
             .UpdateModerationLog(cancellationToken);

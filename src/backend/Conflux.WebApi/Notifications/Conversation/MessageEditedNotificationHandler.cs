@@ -17,12 +17,13 @@ internal sealed class EditedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
         
-        string groupName = SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId);
+        string groupName = SignalRGroupNames.GetConversationGroupName(notification.ConversationId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MessageEdited(notification.Adapt<MessageEditedEvent>(), cancellationToken);
+
+        MessageEditedEvent @event = new(notification.ConversationId, notification.MessageId, notification.Message);
+        await target.MessageEdited(@event, cancellationToken);
     }
 }

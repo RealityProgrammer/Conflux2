@@ -13,8 +13,10 @@ public sealed class MentioningNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<MentioningNotification> {
     public async ValueTask Handle(MentioningNotification notification, CancellationToken cancellationToken) {
+        MessageMentionReceivedEvent @event = new(notification.Source);
+        
         await hubContext.Clients
             .Users(notification.MentioningUserIds.Select(uid => uid.ToString()))
-            .MessageMentionReceived(notification.Adapt<MessageMentionReceivedEvent>(), cancellationToken);
+            .MessageMentionReceived(@event, cancellationToken);
     }
 }

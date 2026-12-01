@@ -79,7 +79,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users
             .Where(u => u.Id == user.Id)
@@ -121,7 +121,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        await using var dbContext = await CreateVerificationDbContext();
+        await using var dbContext = await CreateDbContext();
 
         var userEntity = await dbContext.Users
             .Where(u => u.Id == user.Id)

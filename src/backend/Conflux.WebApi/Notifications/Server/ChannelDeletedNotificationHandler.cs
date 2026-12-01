@@ -15,11 +15,11 @@ internal sealed class ChannelDeletedNotificationHandler(
         ServerChannelDeletedNotification notification, 
         CancellationToken cancellationToken
     ) {
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        ServerChannelDeletedEvent @event = new(notification.ServerId, notification.ChannelId);
 
         await hubContext
             .Clients
-            .Group(groupName)
-            .ServerChannelDeleted(notification.Adapt<ServerChannelDeletedEvent>(), cancellationToken);
+            .Group(SignalRGroupNames.GetServerGroupName(notification.ServerId))
+            .ServerChannelDeleted(@event, cancellationToken);
     }
 }

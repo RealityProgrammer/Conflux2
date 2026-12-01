@@ -28,7 +28,7 @@ internal sealed class MemberUnbannedNotificationHandler(
 
         // add the connections of unbanned users from the server group
         if (await connectionTracker.GetConnections(notification.UnbannedMemberUserId) is { Count: > 0 } unbannedUserConnections) {
-            var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+            var serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
             
             foreach (var connection in unbannedUserConnections) {
                 await hubContext.Groups.AddToGroupAsync(
@@ -40,16 +40,17 @@ internal sealed class MemberUnbannedNotificationHandler(
         }
 
         // broadcast the notification to whoever has the ability to manage member (except the executor connection).
-        string groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
+        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
         
         IConfluxClient target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
         
-        await target.ServerMemberUnbanned(notification.Adapt<ServerMemberUnbannedEvent>(), cancellationToken);
+        ServerMemberUnbannedEvent @event = new(notification.ServerId, notification.UnbannedMemberUserId, notification.UnbannedMemberId);
+        await target.ServerMemberUnbanned(@event, cancellationToken);
         
         // broadcast the notification to update moderation log
-        groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
+        groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
         await hubContext.Clients
             .Group(groupName)
             .UpdateModerationLog(cancellationToken);

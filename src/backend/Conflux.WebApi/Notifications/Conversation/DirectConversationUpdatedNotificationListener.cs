@@ -12,7 +12,7 @@ public sealed class DirectConversationUpdatedNotificationListener(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<DirectConversationUpdatedNotification> {
     public async ValueTask Handle(DirectConversationUpdatedNotification notification, CancellationToken cancellationToken) {
-        DirectConversationUpdatedEvent @event = notification.Adapt<DirectConversationUpdatedEvent>();
+        DirectConversationUpdatedEvent @event = new(notification.ConversationId);
         
         foreach (var userId in notification.ParticipantUserIds) {
             await hubContext.Clients

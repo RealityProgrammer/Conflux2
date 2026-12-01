@@ -18,12 +18,13 @@ internal sealed class MessageReceivedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
         
-        string groupName = SignalRGroupNameProvider.GetConversationGroupName(notification.Message.ConversationId);
+        string groupName = SignalRGroupNames.GetConversationGroupName(notification.Message.ConversationId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MessageReceived(notification.Adapt<MessageReceivedEvent>(), cancellationToken);
+
+        MessageReceivedEvent @event = new(notification.Message);
+        await target.MessageReceived(@event, cancellationToken);
     }
 }

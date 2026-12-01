@@ -12,8 +12,10 @@ internal sealed class MessageUnpinnedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<MessageUnpinnedNotification> {
     public async ValueTask Handle(MessageUnpinnedNotification notification, CancellationToken cancellationToken) {
+        MessageUnpinnedEvent @event = new(notification.ConversationId, notification.MessageId);
+        
         await hubContext.Clients
-            .Group(SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId))
-            .MessageUnpinned(notification.Adapt<MessageUnpinnedEvent>(), cancellationToken);
+            .Group(SignalRGroupNames.GetConversationGroupName(notification.ConversationId))
+            .MessageUnpinned(@event, cancellationToken);
     }
 }

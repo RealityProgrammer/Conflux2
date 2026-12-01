@@ -12,8 +12,10 @@ internal sealed class CallAcceptedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<CallAcceptedNotification> {
     public async ValueTask Handle(CallAcceptedNotification notification, CancellationToken cancellationToken) {
+        DirectCallAcceptedEvent @event = new(notification.CallId, notification.CalleeId);
+        
         await hubContext.Clients
             .User(notification.CallerId.ToString())
-            .DirectCallAccepted(notification.Adapt<DirectCallAcceptedEvent>(), cancellationToken);
+            .DirectCallAccepted(@event, cancellationToken);
     }
 }

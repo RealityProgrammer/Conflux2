@@ -38,7 +38,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
         string cacheKey = $"idempotent:{idempotenceKeyValue}";
 
         byte[]? cached = await cache.GetAsync(cacheKey);
-        if (cached is not null) {
+        if (cached != null) {
             ReturnCachedResult(context, cached);
 
             return;
@@ -60,7 +60,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
         }
         
         cached = await cache.GetAsync(cacheKey);
-        if (cached is not null) {
+        if (cached != null) {
             ReturnCachedResult(context, cached);
             return;
         }
@@ -111,7 +111,7 @@ public sealed class IdempotentAttribute(int cacheTimeInMinutes) : Attribute, IAs
         while (!cts.IsCancellationRequested) {
             var cached = await cache.GetStringAsync(cacheKey, CancellationToken.None);
             
-            if (cached is not null) {
+            if (cached != null) {
                 var serializerOptions = context.HttpContext.RequestServices
                     .GetRequiredService<IOptions<JsonOptions>>()
                     .Value

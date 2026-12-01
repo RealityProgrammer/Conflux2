@@ -177,11 +177,11 @@ public sealed partial class GarageFixture : IAsyncInitializer, IAsyncDisposable 
             }
 
             continuationToken = listResponse.IsTruncated == true ? listResponse.NextContinuationToken : null;
-        } while (continuationToken is not null);
+        } while (continuationToken != null);
     }
     
     public async ValueTask DisposeAsync() {
-        if (_container is not null) {
+        if (_container != null) {
             await _container.DisposeAsync();
         }
     }

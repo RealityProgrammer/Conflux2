@@ -32,7 +32,7 @@ public sealed class MediaRollbackTests : TestsBase {
         await using var scope = Factory.Services.CreateAsyncScope();
         
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
-        var dbContext = await CreateVerificationDbContext();
+        var dbContext = await CreateDbContext();
         
         var user = await QuickSetupUser(client, 1, "TestUser");
         
@@ -65,7 +65,7 @@ public sealed class MediaRollbackTests : TestsBase {
         await using var scope = Factory.Services.CreateAsyncScope();
         
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
-        var dbContext = await CreateVerificationDbContext();
+        var dbContext = await CreateDbContext();
         
         var user = await QuickSetupUser(client, 1, "TestUser");
 

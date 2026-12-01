@@ -17,10 +17,10 @@ internal sealed class ServerCreatedNotificationHandler(
         // notify user (all other connections affect too)
         await hubContext.Clients
             .User(notification.CreatorUserId.ToString())
-            .CreatedServer(notification.Adapt<CreatedServerEvent>(), cancellationToken);
+            .CreatedServer(new(notification.ServerId), cancellationToken);
         
         // register all connections of this user to join the server group
-        var groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        var groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
         
         foreach (var connectionId in await connectionTracker.GetConnections(notification.CreatorUserId)) {
             await hubContext

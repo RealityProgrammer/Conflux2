@@ -12,8 +12,10 @@ internal sealed class MessagePinnedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<MessagePinnedNotification> {
     public async ValueTask Handle(MessagePinnedNotification notification, CancellationToken cancellationToken) {
+        MessagePinnedEvent @event = new(notification.ConversationId, notification.MessageId);
+        
         await hubContext.Clients
-            .Group(SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId))
-            .MessagePinned(notification.Adapt<MessagePinnedEvent>(), cancellationToken);
+            .Group(SignalRGroupNames.GetConversationGroupName(notification.ConversationId))
+            .MessagePinned(@event, cancellationToken);
     }
 }

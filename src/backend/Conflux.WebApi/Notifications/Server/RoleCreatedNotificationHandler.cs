@@ -17,12 +17,13 @@ internal sealed class RoleCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerViewRolePermissionGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerViewRolePermissionGroupName(notification.ServerId);
 
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.ServerRoleCreated(notification.Adapt<ServerRoleCreatedEvent>(), cancellationToken);
+        ServerRoleCreatedEvent @event = new(notification.ServerId, notification.Role);
+        await target.ServerRoleCreated(@event, cancellationToken);
     }
 }

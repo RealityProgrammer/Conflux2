@@ -2,7 +2,7 @@ using Conflux.Domain.Enums;
 
 namespace Conflux.WebApi.SignalR;
 
-internal static class SignalRGroupNameProvider {
+internal static class SignalRGroupNames {
     public static string GetServerGroupName(Guid serverId) => $"server:{serverId:N}";
     
     public static string GetServerPermissionGroupName(Guid serverId, ServerPermission permission) => 

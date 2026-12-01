@@ -12,8 +12,10 @@ internal sealed class CallEndedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<CallEndedNotification> {
     public async ValueTask Handle(CallEndedNotification notification, CancellationToken cancellationToken) {
+        DirectCallEndedEvent @event = new(notification.CallId, notification.EnderId);
+        
         await hubContext.Clients
             .User(notification.PeerId.ToString())
-            .DirectCallEnded(notification.Adapt<DirectCallEndedEvent>(), cancellationToken);
+            .DirectCallEnded(@event, cancellationToken);
     }
 }

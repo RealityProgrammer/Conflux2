@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using NSubstitute;
 using System.Reflection;
@@ -94,6 +95,11 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         var id = deserializedResponse.Data.Authorization.Id;
         return _users[index] = user with { Id = id };
     }
+
+    protected async Task Logout(HttpClient client) {
+        using var response = await client.PostAsync("api/auth/logout", null);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
     
     protected async Task<TestUser> CreateAndAuthenticateUser(HttpClient client, int index) {
         await CreateUser(client, index);
@@ -114,14 +120,18 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         });
     }
 
-    protected static async Task<string> RequestAntiforgeryToken(HttpClient client) {
+    protected static async Task SetAntiforgeryToken(HttpClient client) {
+        if (client.DefaultRequestHeaders.Contains("X-CSRF-TOKEN")) {
+            return;
+        }
+        
         using var response = await client.GetAsync("api/csrf/token");
         
         var container = GetCookieContainer(client);
         var csrfCookie = container.GetCookies(client.BaseAddress!)["XSRF-TOKEN"];
         csrfCookie.Should().NotBeNull();
-
-        return csrfCookie.Value;
+        
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrfCookie.Value);
     }
 
     protected async Task VerifyUserAccount(HttpClient client, int index) {
@@ -162,12 +172,11 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         return user;
     }
 
-    protected static async Task<(Guid RequestId, string CsrfToken)> SendFriendRequest(HttpClient client, Guid recipientId, string? csrfToken = null) {
-        csrfToken ??= await RequestAntiforgeryToken(client);
+    protected static async Task<Guid> SendFriendRequest(HttpClient client, Guid recipientId) {
+        await SetAntiforgeryToken(client);
             
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
         request.Content = JsonContent.Create(new FriendRequestController.SendRequest(recipientId));
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
 
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -179,45 +188,35 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         apiResponse.Data.RelationshipStatus.Should().Be(UserRelationshipStatus.OutcomingRequest);
 
         Guid requestId = apiResponse.Data.FriendRequestId;
-        
-        return (requestId, csrfToken);
+
+        return requestId;
     }
 
-    protected static async Task<string> CancelFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
-        csrfToken ??= await RequestAntiforgeryToken(client);
+    protected static async Task CancelFriendRequest(HttpClient client, Guid requestId) {
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/cancel");
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
             
         using var response = await client.SendAsync(request);
             
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        return csrfToken;
     }
     
-    protected static async Task<string> RejectFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
-        csrfToken ??= await RequestAntiforgeryToken(client);
+    protected static async Task RejectFriendRequest(HttpClient client, Guid requestId) {
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/reject");
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
             
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        return csrfToken;
     }
 
-    protected static async Task<string> AcceptFriendRequest(HttpClient client, Guid requestId, string? csrfToken = null) {
-        csrfToken ??= await RequestAntiforgeryToken(client);
+    protected static async Task AcceptFriendRequest(HttpClient client, Guid requestId) {
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/accept");
-        request.Headers.Add("X-CSRF-TOKEN", csrfToken);
-            
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        return csrfToken;
     }
 
     protected static CookieContainer GetCookieContainer(HttpClient client) {
@@ -230,7 +229,7 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
 
         var chain = new List<string>();
 
-        while (handler is not null) {
+        while (handler != null) {
             chain.Add(handler.GetType().FullName ?? handler.GetType().Name);
 
             if (handler is CookieContainerHandler cookieContainerHandler) {
@@ -258,7 +257,7 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
                     return await wsClient.ConnectAsync(context.Uri, ct);
                 };
 
-                if (authenticatedClient is not null) {
+                if (authenticatedClient != null) {
                     var container = GetCookieContainer(authenticatedClient);
                     var cookies = container.GetCookies(Factory.Server.BaseAddress);
 
@@ -267,17 +266,32 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
                     }
                 }
             })
+            .AddJsonProtocol(options => {
+                options.PayloadSerializerOptions = DefaultSerializerOptions;
+            })
+            .ConfigureLogging(builder => {
+                builder.SetMinimumLevel(LogLevel.Trace);
+            })
             .Build();
 
         await connection.StartAsync();
+        
         connection.State.Should().Be(HubConnectionState.Connected);
+        connection.ConnectionId.Should().NotBeNullOrWhiteSpace();
+
+        if (authenticatedClient != null) {
+            authenticatedClient.DefaultRequestHeaders.Add("X-SignalR-Connection-Id", connection.ConnectionId);
+        }
         
         return connection;
     }
 
-    protected async Task<ApplicationDbContext> CreateVerificationDbContext() {
+    protected async Task<ApplicationDbContext> CreateDbContext() {
         var dbContextFactory = Factory.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
-        return await dbContextFactory.CreateDbContextAsync();
+        var dbContext = await dbContextFactory.CreateDbContextAsync();
+        dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+        
+        return dbContext;
     }
     
     [After(HookType.Test)]
@@ -287,5 +301,5 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         }
     }
     
-    protected sealed record TestUser(string Email, string Password, string? UserName = null, Guid? Id = null);
+    protected sealed record TestUser(string Email, string Password, Guid? Id = null);
 }

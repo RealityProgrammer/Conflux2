@@ -17,12 +17,13 @@ internal sealed class EmojiCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.Emoji.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.Emoji.ServerId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.EmojiCreated(notification.Adapt<EmojiCreatedEvent>(), cancellationToken);
+        EmojiCreatedEvent @event = new(notification.ServerId, notification.Emoji);
+        await target.EmojiCreated(@event, cancellationToken);
     }
 }

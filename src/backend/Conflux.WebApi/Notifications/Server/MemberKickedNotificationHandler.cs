@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
+public sealed record KickedFromServerEvent(Guid ServerId);
+
 public sealed record ServerMemberKickedEvent(
     Guid ServerId,
     Guid KickedMemberUserId,
@@ -26,11 +28,11 @@ internal sealed class MemberKickedNotificationHandler(
         // broadcast the banned notification to the kicked user.
         await hubContext.Clients
             .User(notification.KickedMemberUserId.ToString())
-            .KickedFromServer(notification.ServerId, cancellationToken);
+            .KickedFromServer(new(notification.ServerId), cancellationToken);
         
         // remove the connections of kicked users from the server group
         if (await connectionTracker.GetConnections(notification.KickedMemberUserId) is { Count: > 0 } kickedUserConnectionIds) {
-            var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+            var serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
             
             foreach (var connection in kickedUserConnectionIds) {
                 await hubContext.Groups.RemoveFromGroupAsync(
@@ -42,16 +44,17 @@ internal sealed class MemberKickedNotificationHandler(
         }
         
         // broadcast the notification to members with ManageMembers role (except the executor connection).
-        string groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
+        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageMembers);
         
         IConfluxClient target = string.IsNullOrEmpty(connectionId) ?
             hubContext.Clients.Group(groupName) :
             hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.ServerMemberKicked(notification.Adapt<ServerMemberKickedEvent>(), cancellationToken);
+
+        ServerMemberKickedEvent @event = new(notification.ServerId, notification.KickedMemberUserId, notification.KickedMemberId);
+        await target.ServerMemberKicked(@event, cancellationToken);
 
         // broadcast the notification to update moderation log
-        groupName = SignalRGroupNameProvider.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
+        groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ReadModerationLogs);
         await hubContext.Clients
             .Group(groupName)
             .UpdateModerationLog(cancellationToken);

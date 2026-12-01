@@ -1,12 +1,18 @@
+using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using NSubstitute;
+using System.Security.Cryptography;
+using System.Text;
 using TUnit.AspNetCore;
 
 namespace Conflux.IntegrationTests.Infrastructure;
@@ -37,7 +43,6 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
         // configure here
         builder.AddInMemoryCollection(new Dictionary<string, string?> {
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Warning",
-            ["Logging:LogLevel:Microsoft.AspNetCore.Signal"] = "Warning",
             ["Logging:LogLevel:Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"] = "Warning",
             
             ["ConnectionStrings:Database"] = Postgres.Container.GetConnectionString(),
@@ -59,6 +64,26 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
             services.RemoveAll<IHostedService>();   // remove all background workers
             services.RemoveAll<IEmailQueue>().AddSingleton(EmailQueueMock); // mock the email queue.
             services.RemoveAll<IAuthMailService>().AddSingleton(AuthMailServiceMock); // mock the auth mail service.
+
+            // replace Argon2 hasher with fast SHA256 for faster test
+            services.RemoveAll<IPasswordHasher<ApplicationUser>>()
+                .AddSingleton<IPasswordHasher<ApplicationUser>, FastTestPasswordHasher>();
         });
+    }
+}
+
+file sealed class FastTestPasswordHasher(IOptions<JwtOptions> jwtOptions) : IPasswordHasher<ApplicationUser> {
+    private readonly byte[] Keys = Encoding.UTF8.GetBytes(jwtOptions.Value.Secret);
+
+    public string HashPassword(ApplicationUser user, string password) {
+        var bytes = HMACSHA256.HashData(Keys, Encoding.UTF8.GetBytes(password));
+        return $"test-hmacsha256:{string.Concat(bytes.Select(b => b.ToString("x2")))}";
+    }
+
+    public PasswordVerificationResult VerifyHashedPassword(ApplicationUser user, string hashedPassword, string providedPassword) {
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(hashedPassword),
+            Encoding.UTF8.GetBytes(HashPassword(user, providedPassword))
+        ) ? PasswordVerificationResult.Success : PasswordVerificationResult.Failed;
     }
 }

@@ -12,8 +12,10 @@ internal sealed class RequestRejectedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<FriendRequestRejectedNotification> {
     public async ValueTask Handle(FriendRequestRejectedNotification notification, CancellationToken cancellationToken) {
+        FriendRequestRejectedEvent @event = new(notification.RequestId, notification.RejecterUserId);
+        
         await hubContext.Clients
             .User(notification.SenderUserId.ToString())
-            .FriendRequestRejected(notification.Adapt<FriendRequestRejectedEvent>(), cancellationToken);
+            .FriendRequestRejected(@event, cancellationToken);
     }
 }

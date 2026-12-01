@@ -27,23 +27,24 @@ internal sealed class UserLeftServerNotificationHandler(
 
             await hubContext.Clients
                 .Clients(userConnections)
-                .LeftServer(notification.Adapt<LeftServerEvent>(), cancellationToken);
+                .LeftServer(new(notification.ServerId), cancellationToken);
         }
+
+        string serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         if (connectionId != null) {
             await hubContext.Groups.RemoveFromGroupAsync(
                 connectionId,
-                SignalRGroupNameProvider.GetServerGroupName(notification.ServerId),
+                serverGroupName,
                 cancellationToken
             );
         }
         
-        var groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
-        
         IConfluxClient target = string.IsNullOrEmpty(connectionId) ?
-            hubContext.Clients.Group(groupName) :
-            hubContext.Clients.GroupExcept(groupName, connectionId);
+            hubContext.Clients.Group(serverGroupName) :
+            hubContext.Clients.GroupExcept(serverGroupName, connectionId);
 
-        await target.UserLeftServer(notification.Adapt<UserLeftServerEvent>(), cancellationToken);
+        UserLeftServerEvent @event = new(notification.ServerId, notification.MemberUserId, notification.MemberId);
+        await target.UserLeftServer(@event, cancellationToken);
     }
 }

@@ -16,12 +16,13 @@ internal sealed class DeletedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
         
-        string groupName = SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId);
+        string groupName = SignalRGroupNames.GetConversationGroupName(notification.ConversationId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MessageDeleted(notification.Adapt<MessageDeletedEvent>(), cancellationToken);
+
+        MessageDeletedEvent @event = new(notification.ConversationId, notification.MessageId);
+        await target.MessageDeleted(@event, cancellationToken);
     }
 }
