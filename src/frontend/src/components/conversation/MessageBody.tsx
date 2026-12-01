@@ -31,7 +31,7 @@ function remarkCustomTokens() {
 
       const value = node.value;
 
-      const regex = /:t(\d+):|:e([\da-f\-]+):|:m([\da-f\-]+):/g;
+      const regex = /:t(\d+):|:[eu]([\da-f\-]+):/g;
       if (!regex.test(value)) return;
 
       regex.lastIndex = 0;

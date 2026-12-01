@@ -54,7 +54,7 @@ public sealed class MarkdownHelpersTests {
     public async Task ExtractMentionUserIds_InsideText_ShouldBeIncluded() {
         Guid value = Guid.Parse("b9940414-5385-4966-8279-01857d1b63e1");
         
-        var document = Markdown.Parse($"hello :m{value}:");
+        var document = Markdown.Parse($"hello :u{value}:");
         
         var userIds = MarkdownHelpers.ExtractMentionUserIds(document);
         userIds.Should().ContainSingle().Which.Should().Be(value);
@@ -64,7 +64,7 @@ public sealed class MarkdownHelpersTests {
     public async Task ExtractMentionUserIds_InsideQuoteblock_ShouldNotBeIncluded() {
         Guid value = Guid.Parse("b9940414-5385-4966-8279-01857d1b63e1");
         
-        var document = Markdown.Parse($"> hello :m{value}:");
+        var document = Markdown.Parse($"> hello :u{value}:");
         
         var userIds = MarkdownHelpers.ExtractMentionUserIds(document);
         userIds.Should().BeEmpty();
@@ -72,7 +72,7 @@ public sealed class MarkdownHelpersTests {
     
     [Test]
     public async Task ExtractMentionUserIds_InsideCodeInline_ShouldNotBeIncluded() {
-        var document = Markdown.Parse("hello `:mb9940414-5385-4966-8279-01857d1b63e1:`");
+        var document = Markdown.Parse("hello `:ub9940414-5385-4966-8279-01857d1b63e1:`");
 
         var userIds = MarkdownHelpers.ExtractMentionUserIds(document);
         userIds.Should().BeEmpty();
@@ -84,7 +84,7 @@ public sealed class MarkdownHelpersTests {
             """
             test
             ```cs
-            :mb9940414-5385-4966-8279-01857d1b63e1:
+            :ub9940414-5385-4966-8279-01857d1b63e1:
             ```
             """
         );

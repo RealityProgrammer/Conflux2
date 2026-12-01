@@ -9,21 +9,21 @@ import {
 import type { ReactNode } from "react";
 import Mention from "../Mention.tsx";
 
-export type SerializedMentionNode = Spread<
+export type SerializedMentionUserNode = Spread<
   { userId: string; displayName: string | null },
   SerializedLexicalNode
 >;
 
-export class MentionDecoratorNode extends DecoratorNode<ReactNode> {
+export class MentionUserDecoratorNode extends DecoratorNode<ReactNode> {
   __userId: string;
   __displayName: string | null;
 
   static getType(): string {
-    return "mention-decorator";
+    return "mention-user-decorator";
   }
 
-  static clone(node: MentionDecoratorNode): MentionDecoratorNode {
-    return new MentionDecoratorNode(node.__userId, node.__displayName, node.__key);
+  static clone(node: MentionUserDecoratorNode): MentionUserDecoratorNode {
+    return new MentionUserDecoratorNode(node.__userId, node.__displayName, node.__key);
   }
 
   constructor(userId: string, displayName: string | null = null, key?: NodeKey) {
@@ -52,7 +52,7 @@ export class MentionDecoratorNode extends DecoratorNode<ReactNode> {
   }
 
   getTextContent(): string {
-    return `:m${this.__userId}:`;
+    return `:u${this.__userId}:`;
   }
 
   getTextContentSize(): number {
@@ -63,13 +63,13 @@ export class MentionDecoratorNode extends DecoratorNode<ReactNode> {
     return <Mention userId={this.__userId} fallbackDisplayName={this.__displayName} />;
   }
 
-  static importJSON(serializedNode: SerializedMentionNode): MentionDecoratorNode {
-    return new MentionDecoratorNode(serializedNode.userId);
+  static importJSON(serializedNode: SerializedMentionUserNode): MentionUserDecoratorNode {
+    return new MentionUserDecoratorNode(serializedNode.userId);
   }
 
-  exportJSON(): SerializedMentionNode {
+  exportJSON(): SerializedMentionUserNode {
     return {
-      type: MentionDecoratorNode.getType(),
+      type: MentionUserDecoratorNode.getType(),
       version: 1,
       userId: this.__userId,
       displayName: this.__displayName,
@@ -77,13 +77,13 @@ export class MentionDecoratorNode extends DecoratorNode<ReactNode> {
   }
 }
 
-export function $createMentionNode(
+export function $createMentionUserNode(
   userId: string,
   displayName: string | null = null,
-): MentionDecoratorNode {
-  return new MentionDecoratorNode(userId, displayName);
+): MentionUserDecoratorNode {
+  return new MentionUserDecoratorNode(userId, displayName);
 }
 
-export function $isMentionNode(node: LexicalNode | null | undefined): node is MentionDecoratorNode {
-  return node instanceof MentionDecoratorNode;
+export function $isMentionUserNode(node: LexicalNode | null | undefined): node is MentionUserDecoratorNode {
+  return node instanceof MentionUserDecoratorNode;
 }

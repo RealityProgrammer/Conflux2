@@ -114,6 +114,6 @@ public static partial class MarkdownHelpers {
     [GeneratedRegex(@":e([\da-f\-]+):", RegexOptions.Compiled)]
     public static partial Regex EmojiRegex { get; }
     
-    [GeneratedRegex(@":m([\da-f\-]+):", RegexOptions.Compiled)]
+    [GeneratedRegex(@":u([\da-f\-]+):", RegexOptions.Compiled)]
     public static partial Regex MentionUserRegex { get; }
 }

@@ -81,7 +81,7 @@ import {
   $isMarkdownMarkerNode,
   MarkdownMarkerNode,
 } from "./nodes/MarkdownMarkerNode.tsx";
-import { $createMentionNode, MentionDecoratorNode } from "./nodes/MentionDecoratorNode.tsx";
+import { $createMentionUserNode, MentionUserDecoratorNode } from "./nodes/MentionUserDecoratorNode.tsx";
 import { EditablePlugin } from "./EditablePlugin.tsx";
 
 // TODO: Design toolbar
@@ -529,7 +529,7 @@ export const MarkdownSyntaxExtension = defineExtension({
 
 export const CustomTransformExtension = defineExtension({
   name: "CustomTransformExtension",
-  nodes: () => [EmojiDecoratorNode, TimestampDecoratorNode, MentionDecoratorNode],
+  nodes: () => [EmojiDecoratorNode, TimestampDecoratorNode, MentionUserDecoratorNode],
   register(editor) {
     return editor.registerNodeTransform(TextNode, (textNode: TextNode) => {
       if (!textNode.isAttached()) return;
@@ -615,11 +615,11 @@ export const CustomTransformExtension = defineExtension({
         return;
       }
 
-      const mentionMatch = text.match(/:m([\da-f\-]+):/);
-      if (mentionMatch) {
-        const fullMatch = mentionMatch[0];
-        const searchTerm = mentionMatch[1]; // could be either id or shortcode
-        const index = mentionMatch.index!;
+      const mentionUserMatch = text.match(/:u([\da-f\-]+):/);
+      if (mentionUserMatch) {
+        const fullMatch = mentionUserMatch[0];
+        const searchTerm = mentionUserMatch[1]; // could be either id or shortcode
+        const index = mentionUserMatch.index!;
 
         let targetNode = textNode;
 
@@ -631,7 +631,7 @@ export const CustomTransformExtension = defineExtension({
           targetNode.splitText(fullMatch.length);
         }
 
-        const mentionNode = $createMentionNode(searchTerm);
+        const mentionNode = $createMentionUserNode(searchTerm);
         targetNode.replace(mentionNode);
         return;
       }
@@ -751,7 +751,7 @@ export default function MessageTextboxEditor({
           const selection = $getSelection();
 
           if ($isRangeSelection(selection)) {
-            const mentionNode = $createMentionNode(user.id, user.name);
+            const mentionNode = $createMentionUserNode(user.id, user.name);
             selection.insertNodes([mentionNode]);
             mentionNode.insertAfter($createTextNode(" "));
           }
@@ -1094,15 +1094,15 @@ function TextArea({
           return;
         }
 
-        const mentionMatch = textBeforeCursor.match(/:m(.*)$/);
-        if (mentionMatch) {
-          const localColonIdx = mentionMatch.index!;
+        const mentionUserMatch = textBeforeCursor.match(/:u(.*)$/);
+        if (mentionUserMatch) {
+          const localColonIdx = mentionUserMatch.index!;
           onSuggestionChange({
             type: "mention",
             startColonIndex: getGlobalOffsetForNodeOffset(node, localColonIdx),
             modeIndex: getGlobalOffsetForNodeOffset(node, localColonIdx + 1),
             startPayloadIndex: getGlobalOffsetForNodeOffset(node, localColonIdx + 2),
-            searchTerm: mentionMatch[1] || "",
+            searchTerm: mentionUserMatch[1] || "",
           });
           return;
         }

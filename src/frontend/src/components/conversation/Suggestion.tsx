@@ -11,7 +11,7 @@ import { useUserIdentityStore } from "../../store/useUserIdentityStore.ts";
 import { EmojiPanel, type SelectedEmoji } from "./EmojiPanel.tsx";
 
 interface ModeProps {
-  onSelect: (mode: "e" | "t" | "m") => void;
+  onSelect: (mode: "e" | "t" | "u") => void;
   className?: string;
 }
 
@@ -47,12 +47,12 @@ function SelectMode({ className = "", onSelect }: ModeProps) {
 
         <li
           className="hover-highlight flex cursor-pointer flex-row items-center justify-center gap-2 px-3 py-1.5"
-          onClick={() => onSelect("m")}
+          onClick={() => onSelect("u")}
         >
           <BsAt className="size-8 flex-none fill-white" />
 
           <div className="flex-1">
-            <p>Mention (m)</p>
+            <p>Mention User (u)</p>
             <p className="text-gray-400">Specifically mention an user to draw their attention.</p>
           </div>
         </li>

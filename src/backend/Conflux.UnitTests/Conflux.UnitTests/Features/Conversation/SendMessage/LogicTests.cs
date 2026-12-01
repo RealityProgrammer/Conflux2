@@ -269,7 +269,7 @@ public sealed class LogicTests {
         
         var command = new SendMessageCommand(
             conversation.Id,
-            $"hello :m{user2.Id}:",
+            $"hello :u{user2.Id}:",
             [],
             null
         );
