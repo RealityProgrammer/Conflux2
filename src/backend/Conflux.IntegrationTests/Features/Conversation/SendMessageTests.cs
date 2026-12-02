@@ -1,4 +1,6 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Features.Conversation;
+using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.IntegrationTests.Infrastructure;
@@ -8,6 +10,8 @@ using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
@@ -103,7 +107,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendMessage_Successful_ExecutesExpectedWorkflows() {
+    public async Task SendMessage_Successful_ExecutesExpectedWorkflow() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
         await QuickSetupUser(client1, 1, "TestUser1");
@@ -150,11 +154,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         apiResponse.Data.Body.Should().Be("message body");
         
         var task = () => messageReceivedTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage should have broadcast MessageReceived");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage should broadcast MessageReceived");
     }
     
     [Test]
-    public async Task SendMessage_Mentioning_PublishMentioningNotification() {
+    public async Task SendMessage_WithMentioning_PublishMentioningNotification() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
         await QuickSetupUser(client1, 1, "TestUser1");
@@ -187,7 +191,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         
         using MultipartFormDataContent content = new();
-        content.Add(new StringContent($":m{testUser2.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        content.Add(new StringContent($":u{testUser2.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         
@@ -196,7 +200,97 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
         var task = () => mentionTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage with mentioning should have broadcast MessageMentionReceived");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage with mentioning should broadcast MessageMentionReceived");
+    }
+    
+    [Test]
+    public async Task SendMessage_SelfMentioning_NotPublishMentioningNotification() {
+        // setup 2 users, and friendship between them
+        var client1 = Factory.CreateClient();
+        var testUser1 = await QuickSetupUser(client1, 1, "TestUser1");
+        await using var user1Hub = await CreateHubConnection(client1);
+        
+        var client2 = Factory.CreateClient();
+        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        await using var user2Hub = await CreateHubConnection(client2);
+        
+        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
+        await AcceptFriendRequest(client2, requestId);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        var conversationId = await dbContext.Conversations
+            .Where(c => c.FriendRequestId == requestId)
+            .Select(c => c.Id)
+            .SingleAsync();
+        
+        await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        user1Hub.On<MentioningNotification>(nameof(IConfluxClient.MessageMentionReceived), @event => {
+            mentionTcs.TrySetResult(@event);
+        });
+        
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        // user 1 send message to the conversation
+        // clients should already have antiforgery tokens at this point
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
+        
+        using MultipartFormDataContent content = new();
+        content.Add(new StringContent($":u{testUser1.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        request.Content = content;
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        
+        using var response = await client1.SendAsync(request);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var task = () => mentionTcs.Task;
+        await task.Should().NotCompleteWithinAsync(3.Seconds(), "SendMessage with self-mentioning should not broadcast MessageMentionReceived");
+    }
+
+    [Test]
+    public async Task SendMessage_MentioningOutsiderOfDirectConversation_NotPublishMentioningNotification() {
+        // setup 2 users, and friendship between them
+        var client1 = Factory.CreateClient();
+        await QuickSetupUser(client1, 1, "TestUser1");
+        
+        var client2 = Factory.CreateClient();
+        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        
+        var client3 = Factory.CreateClient();
+        var testUser3 = await QuickSetupUser(client3, 3, "TestUser3");
+        await using var user3Hub = await CreateHubConnection(client3);
+        
+        TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        user3Hub.On<MentioningNotification>(nameof(IConfluxClient.MessageMentionReceived), @event => {
+            mentionTcs.TrySetResult(@event);
+        });
+        
+        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
+        await AcceptFriendRequest(client2, requestId);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        var conversationId = await dbContext.Conversations
+            .Where(c => c.FriendRequestId == requestId)
+            .Select(c => c.Id)
+            .SingleAsync();
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
+        
+        using MultipartFormDataContent content = new();
+        content.Add(new StringContent($":u{testUser3.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        request.Content = content;
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        
+        using var response = await client1.SendAsync(request);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var task = () => mentionTcs.Task;
+        await task.Should().NotCompleteWithinAsync(3.Seconds(), "SendMessage with mentioning user outside direct conversation should not broadcast MessageMentionReceived");
     }
     
     [Test]
@@ -204,11 +298,9 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
         await QuickSetupUser(client1, 1, "TestUser1");
-        await using var user1Hub = await CreateHubConnection(client1);
         
         var client2 = Factory.CreateClient();
         var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
-        await using var user2Hub = await CreateHubConnection(client2);
         
         await using var dbContext = await CreateDbContext();
         
@@ -220,9 +312,6 @@ public sealed class SendMessageTests : IntegrationTestsBase {
             .Select(c => c.Id)
             .SingleAsync();
         
-        await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
-
         // user 1 send message to the conversation
         // clients should already have antiforgery tokens at this point
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
@@ -286,5 +375,41 @@ public sealed class SendMessageTests : IntegrationTestsBase {
 
         kvp.Key.Should().Be("body");
         kvp.Value.Should().ContainSingle().Which.Should().Contain("emoji");
+    }
+
+    [Test]
+    [Arguments("128x128.png")]
+    [Arguments("code.cs")]
+    [Arguments("Jump.wav")]
+    public async Task SendMessage_AllowedAttachmentFormats_UploadsCorrectly(string fileName) {
+        // setup 2 users, and friendship between them
+        var client1 = Factory.CreateClient();
+        await QuickSetupUser(client1, 1, "TestUser1");
+        
+        var client2 = Factory.CreateClient();
+        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        
+        await using var dbContext = await CreateDbContext();
+        
+        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
+        await AcceptFriendRequest(client2, requestId);
+        
+        var conversationId = await dbContext.Conversations
+            .Where(c => c.FriendRequestId == requestId)
+            .Select(c => c.Id)
+            .SingleAsync();
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
+        
+        await using var attachmentStream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Conflux.IntegrationTests.Resources.{fileName}");
+        attachmentStream.Should().NotBeNull();
+        
+        var timelineMessageDto = await SendMessage(client1, conversationId, attachments: new UploadFile[] { new("img.png", attachmentStream) });
+        timelineMessageDto.Should().NotBeNull();
+
+        var attachment = timelineMessageDto.Attachments.Should().ContainSingle().Which;
+        
+        var service = Factory.Services.GetRequiredService<IMessageMediaService>();
+        (await service.HasAttachment(attachment.Id)).Should().BeTrue();
     }
 }

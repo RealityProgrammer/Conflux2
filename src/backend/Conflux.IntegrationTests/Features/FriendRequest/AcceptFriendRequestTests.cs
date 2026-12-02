@@ -24,7 +24,7 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task AcceptFriendRequest_Successful_ExecutesExpectedWorkflows() {
+    public async Task AcceptFriendRequest_Successful_ExecutesExpectedWorkflow() {
         // setup the recipient and sender
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -46,7 +46,7 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
         await AcceptFriendRequest(recipientClient, requestId);
 
         var task = () => requestAcceptedTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should have broadcast FriendRequestAccepted");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should broadcast FriendRequestAccepted");
     
         (await requestAcceptedTcs.Task).AcceptorUserId.Should().Be(recipientUser.Id!.Value);
         
@@ -165,7 +165,7 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
          await AcceptFriendRequest(recipientClient, requestId);
 
         var task = () => requestAcceptedTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should have broadcast FriendRequestAccepted");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should broadcast FriendRequestAccepted");
     
         (await requestAcceptedTcs.Task).AcceptorUserId.Should().Be(recipientUser.Id!.Value);
         

@@ -24,7 +24,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task RejectFriendRequest_Successful_ExecutesExpectedWorkflows() {
+    public async Task RejectFriendRequest_Successful_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -47,7 +47,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         await RejectFriendRequest(recipientClient, requestId);
 
         var task = () => requestRejectedTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "RejectFriendRequest should have broadcast FriendRequestRejected");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "RejectFriendRequest should broadcast FriendRequestRejected");
     
         (await requestRejectedTcs.Task).RejecterUserId.Should().Be(recipientUser.Id!.Value);
         
@@ -61,7 +61,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task RejectFriendRequest_RejectRejectedRequest_ExecutesExpectedWorkflows() {
+    public async Task RejectFriendRequest_RejectRejectedRequest_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");

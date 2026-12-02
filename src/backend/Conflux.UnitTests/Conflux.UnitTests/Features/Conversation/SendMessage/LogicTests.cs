@@ -11,6 +11,7 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute.ExceptionExtensions;
+using System.Text.Json;
 using ConfluxConversation = Conflux.Domain.Entities.Conversation;
 
 namespace Conflux.UnitTests.Features.Conversation.SendMessage;
@@ -88,8 +89,13 @@ public sealed class LogicTests {
         var result = await handler.Handle(command, CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.Error.Code.Should().Be(nameof(Errors.Forbidden));
-        result.Error.Message.Should().Contain("emoji");
+        result.Error.Code.Should().Be(nameof(Errors.ValidationErrorsOccurred));
+        
+        result.Error.Details.Should().BeOfType<Dictionary<string, string[]>>()
+            .Which.Should().ContainKey(nameof(SendMessageCommand.Body))
+            .WhoseValue.Should().ContainSingle()
+            .Which.Should().Contain("emoji");
+        
         await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
     

@@ -23,7 +23,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task CancelFriendRequest_Successful_ExecutesExpectedWorkflows() {
+    public async Task CancelFriendRequest_Successful_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -46,7 +46,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         await CancelFriendRequest(senderClient, requestId);
 
         var task = () => requestCanceledTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "CancelFriendRequest should have broadcast FriendRequestCanceled");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "CancelFriendRequest should broadcast FriendRequestCanceled");
     
         (await requestCanceledTcs.Task).SenderUserId.Should().Be(senderUser.Id!.Value);
         

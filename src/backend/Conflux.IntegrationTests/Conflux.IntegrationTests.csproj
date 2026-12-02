@@ -32,38 +32,39 @@
     </ItemGroup>
 
     <ItemGroup>
-      <None Remove="Resources\64x64.png" />
-      <EmbeddedResource Include="Resources\64x64.png">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </EmbeddedResource>
-    </ItemGroup>
-
-    <ItemGroup>
+        <None Remove="Resources\64x64.png" />
+        <EmbeddedResource Include="Resources\64x64.png">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </EmbeddedResource>
+        
+        <Compile Remove="Resources\code.cs" />
+        <EmbeddedResource Include="Resources\code.cs">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </EmbeddedResource>
+        
         <None Remove="Resources\128x128.png" />
         <EmbeddedResource Include="Resources\128x128.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </EmbeddedResource>
-    </ItemGroup>
 
-    <ItemGroup>
         <None Remove="Resources\160x90.png" />
         <EmbeddedResource Include="Resources\160x90.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </EmbeddedResource>
-    </ItemGroup>
 
-    <ItemGroup>
         <None Remove="Resources\256x256.png" />
         <EmbeddedResource Include="Resources\256x256.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </EmbeddedResource>
-    </ItemGroup>
 
-    <ItemGroup>
         <None Remove="Resources\1280x720.png" />
         <EmbeddedResource Include="Resources\1280x720.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </EmbeddedResource>
+        
+        <None Remove="Resources\Jump.wav" />
+        <EmbeddedResource Include="Resources\Jump.wav">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </EmbeddedResource>
     </ItemGroup>
-    
 </Project>

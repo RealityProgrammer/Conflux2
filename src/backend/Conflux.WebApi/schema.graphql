@@ -551,7 +551,7 @@ type MediaItem {
   id: UUID!
   version: Short!
   fileName: String
-  contentType: String!
+  contentType: String
 }
 
 type MemberAuthorizeInfo {

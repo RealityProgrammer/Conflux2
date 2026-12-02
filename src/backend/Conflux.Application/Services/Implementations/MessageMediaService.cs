@@ -1,17 +1,23 @@
 using Conflux.Application.Dto;
 using Conflux.Application.FileFormats;
+using Conflux.Application.Options;
 using Conflux.Domain;
 using Conflux.Domain.Repositories;
 using FileSignatures;
 using FileSignatures.Formats;
+using Humanizer;
+using Microsoft.Extensions.Options;
 
 namespace Conflux.Application.Services.Implementations;
 
 public sealed class MessageMediaService(
     IFileFormatInspector fileFormatInspector,
     IBlobStorage blobStorage,
-    ILogger<MessageMediaService> logger
+    ILogger<MessageMediaService> logger,
+    IOptions<MediaOptions> mediaOptions
 ) : IMessageMediaService {
+    private readonly MediaOptions _options = mediaOptions.Value;
+    
     public async Task<Result<AttachmentUploadResult[]>> UploadAttachments(
         IReadOnlyCollection<UploadFile> files, 
         CancellationToken cancellationToken = default
@@ -23,15 +29,18 @@ public sealed class MessageMediaService(
         // validate file formats.
         try {
             foreach ((int i, (string fileName, Stream stream)) in files.Index()) {
-                if (fileFormatInspector.DetermineFileFormat(stream) is not { } fileFormat) {
+                if (stream.Length > _options.MaxMessageAttachmentSize) {
                     return Errors.ValidationErrorsOccurred(new() {
                         [$"{nameof(files)}[{i}]"] = [
-                            "Unknown file format.",
-                        ]
+                            $"Size of attachment index {i} must be smaller or equals to {_options.MaxMessageAttachmentSize.Bytes().Humanize()} ({_options.MaxMessageAttachmentSize} bytes).",
+                        ],
                     });
                 }
+                
+                // TODO: antivirus scan user uploaded file.
+                FileFormat? fileFormat = fileFormatInspector.DetermineFileFormat(stream);
 
-                if (fileFormat is not Png and not Jpeg and not Gif and not Webp and not WebM and not MP4V1 and not Mpeg4Iso4 and not Wav) {
+                if (fileFormat is Executable) {
                     return Errors.ValidationErrorsOccurred(new() {
                         [$"{nameof(files)}[{i}]"] = [
                             $"File format {fileFormat.MediaType} is not allowed.",
@@ -49,7 +58,12 @@ public sealed class MessageMediaService(
 
         try {
             List<Task<Result>> tasks = [
-                .. files.Select((file, index) => blobStorage.Upload(GetAttachmentKey(results[index].Id), file.Stream, results[index].Format.MediaType, cancellationToken)),
+                ..files.Select((file, index) => blobStorage.Upload(
+                    GetAttachmentKey(results[index].Id), 
+                    file.Stream, 
+                    results[index].Format?.MediaType ?? "application/octet-stream", 
+                    cancellationToken
+                )),
             ];
 
             Result[] uploadResults = await Task.WhenAll(tasks);
@@ -91,27 +105,9 @@ public sealed class MessageMediaService(
         return blobStorage.GenerateDownloadPreSignedUrl(GetAttachmentKey(attachmentId), fileName, expireIn);
     }
 
-    // public async Task<AttachmentMediaItemInfo?> GetAttachment(Guid attachmentId, CancellationToken cancellationToken = default) {
-    //     Stream? attachmentStream = await blobStorage.GetStream(GetAttachmentKey(attachmentId), cancellationToken);
-    //     if (attachmentStream == null) return null;
-    //
-    //     var itemInfo = await mediaItemReadRepository
-    //         .AsQueryable()
-    //         .Where(m => m.Id == attachmentId && m.Type == MediaItemType.MessageAttachment)
-    //         .Select(m => new {
-    //             m.ContentType,
-    //             m.FileName,
-    //             m.Version
-    //         })
-    //         .FirstOrDefaultAsync(cancellationToken);
-    //
-    //     if (itemInfo == null) {
-    //         await blobStorage.Delete(GetAttachmentKey(attachmentId), cancellationToken);
-    //         return null;
-    //     }
-    //
-    //     return new(attachmentStream, itemInfo.FileName, itemInfo.ContentType, itemInfo.Version);
-    // }
+    public Task<bool> HasAttachment(Guid attachmentId, CancellationToken cancellationToken = default) {
+        return blobStorage.Exists(GetAttachmentKey(attachmentId), cancellationToken);
+    }
     
     private static string GetAttachmentKey(Guid attachmentId) {
         return $"attachments/{attachmentId}";

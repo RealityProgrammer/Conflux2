@@ -139,7 +139,7 @@ public sealed class SendMessageHandler(
                     Id = attachmentUploadResults[i].Id,
                     Type = MediaItemType.MessageAttachment,
                     FileName = attachmentUploadResults[i].FileName,
-                    ContentType = attachmentUploadResults[i].Format.MediaType,
+                    ContentType = attachmentUploadResults[i].Format?.MediaType ?? null,
                     Version = 0,
                     Order = (short)i,
                 });

@@ -1,10 +1,13 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Services;
+using Conflux.Domain;
+using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Conflux.WebApi.Controllers.Conversation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -217,6 +220,37 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/friend-requests/{requestId}/accept");
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected static async Task<TimelineMessageDto> SendMessage(HttpClient client, Guid conversationId, Optional<string> body = default, Optional<UploadFile[]> attachments = default, string? idempotencyKey = null) {
+        await SetAntiforgeryToken(client);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
+        
+        using MultipartFormDataContent content = new();
+
+        if (body.HasValue) {
+            content.Add(new StringContent(body.Value), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        }
+
+        if (attachments is { HasValue: true, Value: { } attachmentFiles }) {
+            foreach (var attachmentFile in attachmentFiles) {
+                content.Add(new StreamContent(attachmentFile.Stream), nameof(ConversationMessagesController.SendMessageRequest.Attachments), attachmentFile.FileName);
+            }
+        }
+
+        request.Content = content;
+        request.Headers.Add("Idempotency-Key", idempotencyKey ?? Guid.NewGuid().ToString());
+                
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+
+        return apiResponse.Data;
     }
 
     protected static CookieContainer GetCookieContainer(HttpClient client) {

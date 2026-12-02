@@ -371,10 +371,10 @@ builder.Services.AddKeyedSingleton<IAmazonS3>("PreSignS3", (services, key) => {
 
 builder.Services
     .AddSingleton<IBlobStorage, BlobStorage>()
-    .AddScoped<IUserMediaService, UserMediaService>()
-    .AddScoped<IServerMediaService, ServerMediaService>()
-    .AddScoped<IMessageMediaService, MessageMediaService>()
-    .AddScoped<IEmojiMediaService, EmojiMediaService>();
+    .AddSingleton<IUserMediaService, UserMediaService>()
+    .AddSingleton<IServerMediaService, ServerMediaService>()
+    .AddSingleton<IMessageMediaService, MessageMediaService>()
+    .AddSingleton<IEmojiMediaService, EmojiMediaService>();
 
 // only AddControllersWithViews support for antiforgery for some reason.
 // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0#antiforgery-with-addcontrollers

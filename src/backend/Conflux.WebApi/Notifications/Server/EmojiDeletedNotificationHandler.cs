@@ -21,7 +21,7 @@ internal sealed class EmojiDeletedNotificationHandler(
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-
+        
         EmojiDeletedEvent @event = new(notification.ServerId, notification.EmojiIds);
         await target.EmojiDeleted(@event, cancellationToken);
     }

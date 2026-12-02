@@ -101,7 +101,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendFriendRequest_Successful_ExecutesExpectedWorkflows() {
+    public async Task SendFriendRequest_Successful_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -120,7 +120,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         _ = SendFriendRequest(senderClient, recipientUser.Id!.Value);
  
         var waitEvent = () => eventReceived.Task;
-        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should have broadcast FriendRequestReceived");
+        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should broadcast FriendRequestReceived");
         
         (await eventReceived.Task).SenderUserId.Should().Be(senderUser.Id!.Value);
 
@@ -134,7 +134,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendFriendRequest_DuplicateSuccessfulRequest_ExecutesExpectedWorkflows() {
+    public async Task SendFriendRequest_DuplicateSuccessfulRequest_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -161,7 +161,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         Guid requestId1 = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
         
         var waitEvent = () => eventReceived.Task;
-        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should have broadcast FriendRequestReceived");
+        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest should broadcast FriendRequestReceived");
         
         (await eventReceived.Task).SenderUserId.Should().Be(senderUser.Id!.Value);
         
@@ -192,7 +192,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendFriendRequest_BackAndForthRequest_AutoAcceptAndExecutesExpectedWorkflows() {
+    public async Task SendFriendRequest_BackAndForthRequest_AutoAcceptAndExecutesExpectedWorkflow() {
         // setup user 1, the initial recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
@@ -230,7 +230,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         }
         
         var waitEvent = () => eventReceived.Task;
-        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest from user 1 to user 2 should have broadcast FriendRequestAccepted");
+        await waitEvent.Should().CompleteWithinAsync(3.Seconds(), "SendFriendRequest from user 1 to user 2 should broadcast FriendRequestAccepted");
 
         (await eventReceived.Task).AcceptorUserId.Should().Be(recipientUser.Id!.Value);
         
