@@ -178,7 +178,7 @@ public sealed class SendMessageHandler(
                 .Select(u => new TimelineMessageSenderDto(u.Id, u.DisplayName, u.AvatarVersion))
                 .FirstOrDefaultAsync(CancellationToken.None),
             message.Body,
-            [..message.Attachments.Adapt<List<MessageAttachmentDto>>()],
+            message.Attachments.Adapt<List<MessageAttachmentDto>>(),
             message.ReplyToId == null ? null : await messageRepository
                 .AsQueryable()
                 .Where(m => m.Id == message.ReplyToId)

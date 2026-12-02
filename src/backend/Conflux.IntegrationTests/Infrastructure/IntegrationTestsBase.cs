@@ -1,6 +1,7 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Converters;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
@@ -33,6 +34,7 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
     static IntegrationTestsBase() {
         DefaultSerializerOptions = new(JsonSerializerDefaults.Web);
         DefaultSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        DefaultSerializerOptions.Converters.Add(new OptionalConverterFactory());
     }
 
     protected override void ConfigureTestConfiguration(IConfigurationBuilder config) {
@@ -166,11 +168,11 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         lockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    protected async Task<TestUser> QuickSetupUser(HttpClient client, int index, string userName, string? displayName = null) {
+    protected async Task<TestUser> QuickSetupUser(HttpClient client, int index, string? userName = null, string? displayName = null) {
         await CreateUser(client, index);
         await VerifyUserAccount(client, index);
         var user = await LoginUser(client, index);
-        await SetUserInitialProfile(client, userName, displayName);
+        await SetUserInitialProfile(client, userName ?? $"TestUser{index}", displayName);
 
         return user;
     }

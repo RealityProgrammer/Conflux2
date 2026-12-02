@@ -16,4 +16,8 @@
         </PackageReference>
         <PackageReference Include="TUnit.Core" Version="1.90.0" />
     </ItemGroup>
+    
+    <ItemGroup>
+      <ProjectReference Include="..\Conflux.Domain\Conflux.Domain.csproj" />
+    </ItemGroup>
 </Project>

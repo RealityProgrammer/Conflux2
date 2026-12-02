@@ -55,6 +55,7 @@ using System.Threading.RateLimiting;
 using UAParser.Extensions;
 using CallingService = Conflux.Infrastructure.Services.CallingService;
 using Error = Conflux.Domain.Error;
+using IOptional = Conflux.Domain.IOptional;
 
 DotNetEnv.Env.TraversePath().Load();
 
@@ -399,7 +400,7 @@ builder.Services.AddControllersWithViews(options => {
             if (prop.PropertyType.IsGenericType && 
                 prop.PropertyType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
                     
-                prop.ShouldSerialize = static (obj, value) => value is IOptional { HasValue: true };
+                prop.ShouldSerialize = static (_, value) => value is IOptional { HasValue: true };
             }
         }
     });

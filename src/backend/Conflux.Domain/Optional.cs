@@ -1,8 +1,13 @@
+using Conflux.Domain.Converters;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace Conflux.Domain;
 
-public readonly struct Optional<T>(T value) : IEquatable<Optional<T>> {
+[JsonConverter(typeof(OptionalConverterFactory))]
+public readonly struct Optional<T>(T value) : IEquatable<Optional<T>>, IOptional {
+    public static Optional<T> Undefined => default;
+    
     public bool HasValue { get; } = true;
 
     public T Value {

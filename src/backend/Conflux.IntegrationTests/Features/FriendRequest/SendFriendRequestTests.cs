@@ -16,7 +16,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_NoRecipient_Returns404() {
         var client = Factory.CreateClient();
         
-        await QuickSetupUser(client, 1, "TestUser");
+        await QuickSetupUser(client, 1);
 
         await SetAntiforgeryToken(client);
 
@@ -37,7 +37,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_SelfAction_Returns400() {
         var client = Factory.CreateClient();
         
-        var testUser = await QuickSetupUser(client, 1, "TestUser");
+        var testUser = await QuickSetupUser(client, 1);
 
         await SetAntiforgeryToken(client);
         
@@ -57,7 +57,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_RecipientUnverifiedAccount_Returns404() {
         // setup users
         var senderClient = Factory.CreateClient();
-        await QuickSetupUser(senderClient, 1, "TestUser");
+        await QuickSetupUser(senderClient, 1);
 
         var recipientClient = Factory.CreateClient();
         var recipientUser = await CreateAndAuthenticateUser(recipientClient, 2);
@@ -84,7 +84,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
 
         var testUser2 = await CreateAndAuthenticateUser(client, 2);
         
-        await QuickSetupUser(client, 1, "TestUser");
+        await QuickSetupUser(client, 1);
         await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/friend-requests");
@@ -104,7 +104,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_Successful_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
-        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
+        var recipientUser = await QuickSetupUser(recipientClient, 1);
         await using var hub = await CreateHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -115,7 +115,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
-        var senderUser = await QuickSetupUser(senderClient, 2, "TestUser2");
+        var senderUser = await QuickSetupUser(senderClient, 2);
 
         _ = SendFriendRequest(senderClient, recipientUser.Id!.Value);
  
@@ -137,7 +137,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_DuplicateSuccessfulRequest_ExecutesExpectedWorkflow() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
-        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
+        var recipientUser = await QuickSetupUser(recipientClient, 1);
         await using var hub = await CreateHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -155,7 +155,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
-        var senderUser = await QuickSetupUser(senderClient, 2, "TestUser2");
+        var senderUser = await QuickSetupUser(senderClient, 2);
 
         // user 2 send request to user 1
         Guid requestId1 = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
@@ -195,12 +195,12 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_BackAndForthRequest_AutoAcceptAndExecutesExpectedWorkflow() {
         // setup user 1, the initial recipient
         var recipientClient = Factory.CreateClient();
-        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
+        var recipientUser = await QuickSetupUser(recipientClient, 1);
         await using var user1Hub = await CreateHubConnection(recipientClient);
 
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
-        var senderUser = await QuickSetupUser(senderClient, 2, "TestUser2");
+        var senderUser = await QuickSetupUser(senderClient, 2);
         await using var user2Hub = await CreateHubConnection(senderClient);
         
         // user2 would listen to accepted event
@@ -247,11 +247,11 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
     public async Task SendFriendRequest_SendAfterAccepted_Returns409() {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
-        var recipientUser = await QuickSetupUser(recipientClient, 1, "TestUser1");
+        var recipientUser = await QuickSetupUser(recipientClient, 1);
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
-        await QuickSetupUser(senderClient, 2, "TestUser2");
+        await QuickSetupUser(senderClient, 2);
         
         // user 2 send request to user 1
         Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);

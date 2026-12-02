@@ -109,9 +109,11 @@ public sealed class EditMessageHandler(
                 ],
             });
         }
+
+        Optional<string?> body = command.Body;
         
         // if final attachments count is 0 and post-update message has no body, return bad request.
-        if (finalAttachmentsCount == 0 && (command.Body is { HasValue: true, Value: null } || !command.Body.HasValue && message.Body == null)) {
+        if (finalAttachmentsCount == 0 && (body is { HasValue: true, Value: null } || !body.HasValue && message.Body == null)) {
             return Errors.ValidationErrorsOccurred(new() {
                 [nameof(Message.Body)] = [
                     "Message post-edit will have no content.",
@@ -123,8 +125,8 @@ public sealed class EditMessageHandler(
         }
         
         // validate emoji if has body
-        if (command.Body is { HasValue: true, Value: { } body } && !string.IsNullOrWhiteSpace(body)) {
-            var markdownDocument = Markdown.Parse(body);
+        if (body is { HasValue: true, Value: { } newBody } && !string.IsNullOrWhiteSpace(newBody)) {
+            var markdownDocument = Markdown.Parse(newBody);
 
             var emojiIds = MarkdownHelpers.ExtractEmojiIds(markdownDocument);
             
@@ -150,8 +152,8 @@ public sealed class EditMessageHandler(
                 newAttachmentsUploadResults = uploadResult.Value!;
             }
 
-            if (command.Body.HasValue) {
-                message.Body = command.Body.Value?.Trim();
+            if (body.HasValue) {
+                message.Body = body.Value?.Trim();
             }
             
             message.UpdatedAt = timeProvider.GetUtcNow();
@@ -210,8 +212,12 @@ public sealed class EditMessageHandler(
             return Errors.UnexpectedError();
         }
 
-        EditedMessageDto dto = 
-            new(message.Body, [..message.Attachments.Adapt<List<MessageAttachmentDto>>()]);
+        EditedMessageDto dto = new(
+            body.HasValue ? body.Value : Optional<string?>.Undefined, 
+            addAttachments.Count == 0 && removeAttachmentIds.Count == 0 ? 
+                Optional<IReadOnlyCollection<MessageAttachmentDto>>.Undefined : 
+                message.Attachments.Adapt<List<MessageAttachmentDto>>()
+        );
 
         await publisher.Publish(
             new MessageEditedNotification(conversationId, message.Id, dto), 

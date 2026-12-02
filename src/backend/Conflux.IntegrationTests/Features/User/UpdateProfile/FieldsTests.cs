@@ -10,7 +10,7 @@ public sealed class FieldsTests : TestsBase {
     public async Task UpdateProfile_UpdateBasicFieldsSuccessfully_UpdateDatabaseValues() {
         var client = Factory.CreateClient();
 
-        var user = await QuickSetupUser(client, 1, "TestUser");
+        var user = await QuickSetupUser(client, 1);
         
         using MultipartFormDataContent formContent = new MultipartFormDataContent();
         formContent.Add(new StringContent("TestUser"), "displayName");

@@ -21,7 +21,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoIdempotencyKey_Returns400() {
         var client = Factory.CreateClient();
 
-        await QuickSetupUser(client, 1, "TestUser");
+        await QuickSetupUser(client, 1);
         
         await SetAntiforgeryToken(client);
         
@@ -45,7 +45,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
 
-        await QuickSetupUser(client, 1, "TestUser");
+        await QuickSetupUser(client, 1);
         
         await SetAntiforgeryToken(client);
         
@@ -72,13 +72,13 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_DirectConversationDisallowOutsider_Returns400Or403() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
 
         var client3 = Factory.CreateClient();
-        await QuickSetupUser(client3, 3, "TestUser3");
+        await QuickSetupUser(client3, 3);
         
         await using var dbContext = await CreateDbContext();
         
@@ -110,11 +110,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_Successful_ExecutesExpectedWorkflow() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         await using var user1Hub = await CreateHubConnection(client1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
         
         await using var dbContext = await CreateDbContext();
@@ -161,11 +161,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_WithMentioning_PublishMentioningNotification() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         await using var user1Hub = await CreateHubConnection(client1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
         
         await using var dbContext = await CreateDbContext();
@@ -207,11 +207,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_SelfMentioning_NotPublishMentioningNotification() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        var testUser1 = await QuickSetupUser(client1, 1, "TestUser1");
+        var testUser1 = await QuickSetupUser(client1, 1);
         await using var user1Hub = await CreateHubConnection(client1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
         
         Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
@@ -254,13 +254,13 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_MentioningOutsiderOfDirectConversation_NotPublishMentioningNotification() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         
         var client3 = Factory.CreateClient();
-        var testUser3 = await QuickSetupUser(client3, 3, "TestUser3");
+        var testUser3 = await QuickSetupUser(client3, 3);
         await using var user3Hub = await CreateHubConnection(client3);
         
         TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -297,10 +297,10 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_UnicodeEmojiNoRestriction_Returns200() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         
         await using var dbContext = await CreateDbContext();
         
@@ -330,11 +330,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_UnusableEmoji_Returns400() {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         await using var user1Hub = await CreateHubConnection(client1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
         
         await using var dbContext = await CreateDbContext();
@@ -384,10 +384,10 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     public async Task SendMessage_AllowedAttachmentFormats_UploadsCorrectly(string fileName) {
         // setup 2 users, and friendship between them
         var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1, "TestUser1");
+        await QuickSetupUser(client1, 1);
         
         var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2, "TestUser2");
+        var testUser2 = await QuickSetupUser(client2, 2);
         
         await using var dbContext = await CreateDbContext();
         

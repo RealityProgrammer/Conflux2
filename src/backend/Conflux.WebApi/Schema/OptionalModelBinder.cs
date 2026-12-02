@@ -19,7 +19,7 @@ internal sealed class OptionalModelBinder<T>(IModelBinder innerBinder) : IModelB
         }
 
         if (!isSet) {
-            bindingContext.Result = ModelBindingResult.Success(default(Domain.Optional<T>));
+            bindingContext.Result = ModelBindingResult.Success(Domain.Optional<T>.Undefined);
             return;
         }
 
@@ -35,7 +35,7 @@ internal sealed class OptionalModelBinder<T>(IModelBinder innerBinder) : IModelB
         }
 
         bindingContext.Result = ModelBindingResult.Success(innerResult.IsModelSet ? 
-            new Domain.Optional<T>((T)innerResult.Model!) : 
-            new Domain.Optional<T>(default!));
+            new((T)innerResult.Model!) : 
+            Domain.Optional<T>.Undefined);
     }
 }

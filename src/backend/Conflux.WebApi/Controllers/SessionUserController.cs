@@ -23,12 +23,12 @@ public sealed class SessionUserController(
         await using var avatarStream = request.File.OpenReadStream();
 
         var result = await sender.Send(new UpdateProfileCommand(
-            default,
-            default,
-            default,
-            default,
+            Domain.Optional<string>.Undefined,
+            Domain.Optional<string?>.Undefined,
+            Domain.Optional<string?>.Undefined,
+            Domain.Optional<PresenceStatus>.Undefined,
             new(avatarStream),
-            default
+            Domain.Optional<Stream?>.Undefined
         ));
 
         if (result.IsSuccess) {

@@ -34,7 +34,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateDbContext();
         
-        var user = await QuickSetupUser(client, 1, "TestUser");
+        var user = await QuickSetupUser(client, 1);
         
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png")!;
@@ -67,7 +67,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var mediaService = scope.ServiceProvider.GetRequiredService<IUserMediaService>();
         var dbContext = await CreateDbContext();
         
-        var user = await QuickSetupUser(client, 1, "TestUser");
+        var user = await QuickSetupUser(client, 1);
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png")!;
