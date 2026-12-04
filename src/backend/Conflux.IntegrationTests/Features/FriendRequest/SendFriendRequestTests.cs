@@ -27,7 +27,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         apiResponse.Error.Message.Should().Contain("User");
@@ -48,7 +48,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.DisallowSelfAction));
     }
@@ -72,7 +72,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         apiResponse.Error.Message.Should().Contain(recipientUser.Id.ToString());
@@ -94,7 +94,7 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         apiResponse.Error.Message.Should().Contain(testUser2.Id.ToString());

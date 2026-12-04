@@ -1,6 +1,6 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Services;
 using Conflux.Domain;
-using Conflux.IntegrationTests.Infrastructure;
 using Conflux.TestCommon.Extensions;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers.Conversation;
@@ -8,13 +8,14 @@ using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class EditMessageTests : IntegrationTestsBase {
+public sealed class EditMessageTests : ConversationTestsBase {
     [Test]
-    public async Task EditMessage_NoConversation_Returns400() {
+    public async Task EditMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
 
         await QuickSetupUser(client, 1);
@@ -32,7 +33,7 @@ public sealed class EditMessageTests : IntegrationTestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
 
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
@@ -40,23 +41,9 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task EditMessage_NoMessage_Returns400() {
+    public async Task EditMessage_NoMessage_Returns404() {
         // setup 2 users and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
-
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
+        (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
         await SetAntiforgeryToken(client1);
         
@@ -71,7 +58,7 @@ public sealed class EditMessageTests : IntegrationTestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
 
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
@@ -81,23 +68,9 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     [Test]
     public async Task EditMessage_WhenNotBySender_Returns403() {
         // setup 2 users and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
-        await using var user2Hub = await CreateHubConnection(client2);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
+        await using var user2Hub = await CreateHubConnection(client2);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -120,29 +93,15 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         
         Func<Task<MessageEditedEvent>> task = () => eventReceived.Task;
-        await task.Should().NotCompleteWithinAsync(3.Seconds(), "EditMessage should not broadcast MessageEdited when edited by non-sender");
+        await task.Should().NotCompleteWithinAsync(3.Seconds(), "EditMessage should not broadcast MessageEdited when edit by non-sender");
     }
     
     [Test]
     public async Task EditMessage_WithMentioning_NotPublishMentioningNotification() {
         // setup 2 users and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user2Hub = await CreateHubConnection(client2);
-
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         TaskCompletionSource<MessageMentionReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -156,7 +115,7 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"api/conversations/{conversationId}/messages/{message.Id}");
         
         using MultipartFormDataContent content = new();
-        content.Add(new StringContent($":u{testUser2.Id!.Value}:"), nameof(ConversationMessagesController.EditMessageRequest.Body));
+        content.Add(new StringContent($":u{GetUserId(2)}:"), nameof(ConversationMessagesController.EditMessageRequest.Body));
 
         request.Content = content;
                 
@@ -169,24 +128,10 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task EditMessage_EditOnlyBody_ExecutesExpectedWorkflow() {
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
+    public async Task EditMessage_ReplaceBody_ExecutesExpectedWorkflow() {
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user2Hub = await CreateHubConnection(client2);
-
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -221,6 +166,8 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         Func<Task<MessageEditedEvent>> task = () => eventReceived.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "EditMessage should broadcast MessageEdited");
 
+        await using var dbContext = await CreateDbContext();
+        
         var messageEntity = await dbContext.Messages
             .Where(c => c.Id == message.Id)
             .Include(m => m.Attachments)
@@ -231,24 +178,10 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task EditMessage_EditOnlyAttachments_ExecutesExpectedWorkflow() {
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
+    public async Task EditMessage_AddAttachments_ExecutesExpectedWorkflow() {
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user2Hub = await CreateHubConnection(client2);
-
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -261,11 +194,11 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"api/conversations/{conversationId}/messages/{message.Id}");
         
-        await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
-        stream1.Should().NotBeNull();
+        await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
+        stream.Should().NotBeNull();
         
         using MultipartFormDataContent content = new();
-        content.Add(new StreamContent(stream1), nameof(ConversationMessagesController.EditMessageRequest.AddAttachments), "image.png");
+        content.Add(new StreamContent(stream), nameof(ConversationMessagesController.EditMessageRequest.AddAttachments), "image.png");
 
         request.Content = content;
                 
@@ -285,6 +218,8 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         
         Func<Task<MessageEditedEvent>> task = () => eventReceived.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "EditMessage should broadcast MessageEdited");
+
+        await using var dbContext = await CreateDbContext();
         
         var messageEntity = await dbContext.Messages
             .Where(c => c.Id == message.Id)
@@ -293,5 +228,71 @@ public sealed class EditMessageTests : IntegrationTestsBase {
 
         messageEntity.Body.Should().Be("initial content");
         messageEntity.Attachments.Should().ContainSingle();
+        
+        var service = Factory.Services.GetRequiredService<IMessageMediaService>();
+        (await service.HasAttachment(messageEntity.Attachments[0].Id)).Should().BeTrue();
+    }
+    
+    [Test]
+    public async Task EditMessage_RemoveAttachments_ExecutesExpectedWorkflow() {
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+
+        await using var user2Hub = await CreateHubConnection(client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        user2Hub.On<MessageEditedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
+            eventReceived.TrySetResult(@event);
+        });
+
+        await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
+        stream.Should().NotBeNull();
+        
+        var message = await SendMessage(
+            client1, 
+            conversationId, 
+            body: "initial content", 
+            attachments: new List<UploadFile> {
+                new("image.png", stream),
+            }
+        );
+        
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"api/conversations/{conversationId}/messages/{message.Id}");
+        
+        using MultipartFormDataContent content = new();
+        content.Add(new StringContent(message.Attachments!.First().Id.ToString()), nameof(ConversationMessagesController.EditMessageRequest.RemoveAttachmentIds));
+
+        request.Content = content;
+                
+        using var response = await client1.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+
+        var editedMessageDto = apiResponse.Data;
+        editedMessageDto.Should().NotBeNull();
+
+        editedMessageDto.Body.Should().NotHaveValue();
+        editedMessageDto.Attachments.Should().HaveValue().Which.Should().BeEmpty();
+        
+        Func<Task<MessageEditedEvent>> task = () => eventReceived.Task;
+        await task.Should().CompleteWithinAsync(3.Seconds(), "EditMessage should broadcast MessageEdited");
+
+        await using var dbContext = await CreateDbContext();
+        
+        var messageEntity = await dbContext.Messages
+            .Where(c => c.Id == message.Id)
+            .Include(m => m.Attachments)
+            .SingleAsync();
+
+        messageEntity.Body.Should().Be("initial content");
+        messageEntity.Attachments.Should().BeEmpty();
+        
+        var service = Factory.Services.GetRequiredService<IMessageMediaService>();
+        (await service.HasAttachment(message.Attachments![0].Id)).Should().BeFalse();
     }
 }

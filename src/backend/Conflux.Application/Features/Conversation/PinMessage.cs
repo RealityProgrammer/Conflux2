@@ -34,6 +34,7 @@ internal sealed class PinMessageHandler(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
     IConversationParticipantsProvider conversationParticipantsProvider,
+    IConversationAuthorizeService conversationAuthorizeService,
     TimeProvider timeProvider,
     IPublisher publisher,
     ILogger<PinMessageHandler> logger
@@ -46,6 +47,11 @@ internal sealed class PinMessageHandler(
         Guid conversationId = command.ConversationId;
         Guid messageId = command.MessageId;
         MessagePinAction action = command.Action;
+        
+        Result authorizeResult = await conversationAuthorizeService.CanPinMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
+        }
         
         Message message;
 

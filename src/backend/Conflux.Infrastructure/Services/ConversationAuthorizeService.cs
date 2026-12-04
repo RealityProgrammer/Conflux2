@@ -1,3 +1,4 @@
+using Conflux.Application.Enums;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
@@ -81,6 +82,28 @@ internal sealed class ConversationAuthorizeService(
             "delete", 
             (strategy, userId, conversationId, cancellationToken) => 
                 strategy.CanDeleteMessage(userId, conversationId, cancellationToken), 
+            cancellationToken
+        );
+    }
+
+    public async Task<Result> CanPinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        return await AuthorizeAsync(
+            userId,
+            conversationId,
+            "pin",
+            (strategy, userId, conversationId, cancellationToken) => 
+                strategy.CanPinMessage(userId, conversationId, cancellationToken), 
+            cancellationToken
+        );
+    }
+    
+    public async Task<Result> CanUnpinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        return await AuthorizeAsync(
+            userId,
+            conversationId,
+            "pin",
+            (strategy, userId, conversationId, cancellationToken) => 
+                strategy.CanUnpinMessage(userId, conversationId, cancellationToken), 
             cancellationToken
         );
     }

@@ -9,4 +9,6 @@ public interface IConversationAuthorizeStrategy {
     Task<bool> CanSendMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default);
     Task<bool> CanEditMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default);
     Task<bool> CanDeleteMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default);
+    Task<bool> CanPinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default);
+    Task<bool> CanUnpinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default);
 }

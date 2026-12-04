@@ -45,7 +45,7 @@ public sealed class CancelFriendRequestTests : IntegrationTestsBase {
         // user 2 cancel request
         await CancelFriendRequest(senderClient, requestId);
 
-        var task = () => requestCanceledTcs.Task;
+        Func<Task> task = () => requestCanceledTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "CancelFriendRequest should broadcast FriendRequestCanceled");
     
         (await requestCanceledTcs.Task).SenderUserId.Should().Be(senderUser.Id!.Value);

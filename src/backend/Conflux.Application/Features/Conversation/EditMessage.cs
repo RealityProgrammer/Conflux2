@@ -70,6 +70,7 @@ public sealed class EditMessageHandler(
         
         var message = await messageRepository
             .AsQueryable()
+            .Where(m => m.DeletedAt == null)
             .Include(m => m.Attachments.OrderBy(a => a.Order))
             .Where(m => m.Id == messageId && m.ConversationId == conversationId)
             .FirstOrDefaultAsync(cancellationToken);
@@ -182,7 +183,7 @@ public sealed class EditMessageHandler(
                         Id = uploadResult.Id,
                         Type = MediaItemType.MessageAttachment,
                         FileName = uploadResult.FileName,
-                        ContentType = uploadResult.Format.MediaType,
+                        ContentType = uploadResult.Format?.MediaType ?? null,
                         Version = 0,
                         MessageId = message.Id,
                         Order = (short)(message.Attachments.Count + index), // new attachments move to the last positions

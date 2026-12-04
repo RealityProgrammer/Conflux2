@@ -2,7 +2,10 @@ using Conflux.Application.Options;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Humanizer;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Collections.Specialized;
@@ -20,15 +23,14 @@ public sealed class AuthMailService(
     public async Task<Result> SendConfirmationEmail(string userEmail, string token) {
         string encodedCode = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(token));
 
-        NameValueCollection queryArguments = HttpUtility.ParseQueryString(string.Empty);
-        queryArguments.Add("email", userEmail);
-        queryArguments.Add("code", encodedCode);
-
         UriBuilder builder = new UriBuilder(_frontendOptions.Origin) {
             Path = "auth/confirm-email",
-            Query = queryArguments.ToString(),
+            Query = QueryString.Create([
+                new KeyValuePair<string, string>("email", userEmail),
+                new("code", encodedCode),
+            ]).Value,
         };
-
+        
         string redirectUrl = builder.Uri.ToString();
 
         string body =
@@ -67,15 +69,14 @@ public sealed class AuthMailService(
     }
 
     public async Task<Result> SendPasswordResetEmail(string userEmail, string token) {
-        string encoded = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(token));
+        string encodedToken = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(token));
 
-        NameValueCollection queryArguments = HttpUtility.ParseQueryString(string.Empty);
-        queryArguments.Add("email", userEmail);
-        queryArguments.Add("token", encoded);
-        
         UriBuilder builder = new UriBuilder(_frontendOptions.Origin) {
             Path = "auth/reset-password",
-            Query = queryArguments.ToString(),
+            Query = QueryString.Create([
+                new KeyValuePair<string, string>("email", userEmail),
+                new("token", encodedToken),
+            ]).Value,
         };
         
         string redirectUrl = builder.Uri.ToString();

@@ -3,24 +3,21 @@ using Conflux.Application.Features.Conversation;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
-using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers.Conversation;
 using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Text.Json;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class SendMessageTests : IntegrationTestsBase {
+public sealed class SendMessageTests : ConversationTestsBase {
     [Test]
     public async Task SendMessage_NoIdempotencyKey_Returns400() {
         var client = Factory.CreateClient();
-
         await QuickSetupUser(client, 1);
         
         await SetAntiforgeryToken(client);
@@ -36,7 +33,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.NoIdempotencyKeyHeader));
     }
@@ -44,7 +41,6 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
-
         await QuickSetupUser(client, 1);
         
         await SetAntiforgeryToken(client);
@@ -55,13 +51,13 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         content.Add(new StringContent("message body"), nameof(ConversationMessagesController.SendMessageRequest.Body));
 
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
                 
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
 
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
@@ -71,26 +67,11 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_DirectConversationDisallowOutsider_Returns400Or403() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
+        (_, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
-
         var client3 = Factory.CreateClient();
         await QuickSetupUser(client3, 3);
         
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
-        // user 1 send message to the conversation
         // clients should already have antiforgery tokens at this point
         await SetAntiforgeryToken(client3);
         
@@ -99,7 +80,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using MultipartFormDataContent content = new();
         content.Add(new StringContent("message body"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client3.SendAsync(request);
 
@@ -109,23 +90,10 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_Successful_ExecutesExpectedWorkflow() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user1Hub = await CreateHubConnection(client1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
         
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
@@ -142,7 +110,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using MultipartFormDataContent content = new();
         content.Add(new StringContent("message body"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
@@ -153,30 +121,17 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         apiResponse.Data.Should().NotBeNull();
         apiResponse.Data.Body.Should().Be("message body");
         
-        var task = () => messageReceivedTcs.Task;
+        Func<Task> task = () => messageReceivedTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage should broadcast MessageReceived");
     }
     
     [Test]
     public async Task SendMessage_WithMentioning_PublishMentioningNotification() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user1Hub = await CreateHubConnection(client1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
         
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
@@ -191,38 +146,25 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         
         using MultipartFormDataContent content = new();
-        content.Add(new StringContent($":u{testUser2.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        content.Add(new StringContent($":u{GetUserId(2)}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        var task = () => mentionTcs.Task;
+        Func<Task> task = () => mentionTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "SendMessage with mentioning should broadcast MessageMentionReceived");
     }
     
     [Test]
     public async Task SendMessage_SelfMentioning_NotPublishMentioningNotification() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        var testUser1 = await QuickSetupUser(client1, 1);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user1Hub = await CreateHubConnection(client1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
         
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
@@ -238,79 +180,55 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         
         using MultipartFormDataContent content = new();
-        content.Add(new StringContent($":u{testUser1.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
+        content.Add(new StringContent($":u{GetUserId(1)}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        var task = () => mentionTcs.Task;
+        Func<Task> task = () => mentionTcs.Task;
         await task.Should().NotCompleteWithinAsync(3.Seconds(), "SendMessage with self-mentioning should not broadcast MessageMentionReceived");
     }
 
     [Test]
     public async Task SendMessage_MentioningOutsiderOfDirectConversation_NotPublishMentioningNotification() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
+        (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
         var client3 = Factory.CreateClient();
         var testUser3 = await QuickSetupUser(client3, 3);
+        
         await using var user3Hub = await CreateHubConnection(client3);
+        
+        // shouldn't happen but only for testing purpose
+        await user3Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user3Hub.On<MentioningNotification>(nameof(IConfluxClient.MessageMentionReceived), @event => {
             mentionTcs.TrySetResult(@event);
         });
         
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         
         using MultipartFormDataContent content = new();
         content.Add(new StringContent($":u{testUser3.Id!.Value}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
-        var task = () => mentionTcs.Task;
+        Func<Task> task = () => mentionTcs.Task;
         await task.Should().NotCompleteWithinAsync(3.Seconds(), "SendMessage with mentioning user outside direct conversation should not broadcast MessageMentionReceived");
     }
     
     [Test]
     public async Task SendMessage_UnicodeEmojiNoRestriction_Returns200() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
+        (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
         // user 1 send message to the conversation
         // clients should already have antiforgery tokens at this point
@@ -319,7 +237,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using MultipartFormDataContent content = new();
         content.Add(new StringContent("\u270C\uFE0F"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
@@ -329,23 +247,10 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_UnusableEmoji_Returns400() {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
+        (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
+        
         await using var user1Hub = await CreateHubConnection(client1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
         await using var user2Hub = await CreateHubConnection(client2);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
         
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
@@ -357,7 +262,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
         using MultipartFormDataContent content = new();
         content.Add(new StringContent($":e{Guid.Empty}:"), nameof(ConversationMessagesController.SendMessageRequest.Body));
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        SetIdempotencyKey(request);
         
         using var response = await client1.SendAsync(request);
         
@@ -383,21 +288,7 @@ public sealed class SendMessageTests : IntegrationTestsBase {
     [Arguments("Jump.wav")]
     public async Task SendMessage_AllowedAttachmentFormats_UploadsCorrectly(string fileName) {
         // setup 2 users, and friendship between them
-        var client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        var client2 = Factory.CreateClient();
-        var testUser2 = await QuickSetupUser(client2, 2);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        Guid requestId = await SendFriendRequest(client1, testUser2.Id!.Value);
-        await AcceptFriendRequest(client2, requestId);
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
+        (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         

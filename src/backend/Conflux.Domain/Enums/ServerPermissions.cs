@@ -20,8 +20,10 @@ public enum ServerPermission {
     
     ReadMessage,
     SendMessage,
-    EditMessages,
-    DeleteMessages,
+    EditMessage,
+    DeleteMessage,
+    PinMessage,
+    UnpinMessage,
     
     ManageEmojis,
     CreateEmoji,

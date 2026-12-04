@@ -46,7 +46,7 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         // user 1 reject request
         await RejectFriendRequest(recipientClient, requestId);
 
-        var task = () => requestRejectedTcs.Task;
+        Func<Task> task = () => requestRejectedTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "RejectFriendRequest should broadcast FriendRequestRejected");
     
         (await requestRejectedTcs.Task).RejecterUserId.Should().Be(recipientUser.Id!.Value);

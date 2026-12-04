@@ -159,7 +159,7 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
 
     protected async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
         using var setNamesResponse = await client.PostAsJsonAsync("api/users/me/names", new {
-            userName = $"{GetIsolatedName("user")}_{userName}",
+            userName = GetIsolatedName(userName),
             displayName = displayName ?? userName,
         });
         setNamesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -224,7 +224,21 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    protected static async Task<TimelineMessageDto> SendMessage(HttpClient client, Guid conversationId, Optional<string> body = default, Optional<UploadFile[]> attachments = default, string? idempotencyKey = null) {
+    protected static void SetIdempotencyKey(HttpRequestMessage request, string? value = null) {
+        request.Headers.Add("Idempotency-Key", value ?? Guid.NewGuid().ToString());
+    }
+    
+    protected static void SetIdempotencyKey(MultipartFormDataContent request, string? value = null) {
+        request.Headers.Add("Idempotency-Key", value ?? Guid.NewGuid().ToString());
+    }
+
+    protected static async Task<TimelineMessageDto> SendMessage(
+        HttpClient client, 
+        Guid conversationId, 
+        Optional<string> body = default, 
+        Optional<IReadOnlyCollection<UploadFile>> attachments = default, 
+        string? idempotencyKey = null
+    ) {
         await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
@@ -242,8 +256,23 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         }
 
         request.Content = content;
-        request.Headers.Add("Idempotency-Key", idempotencyKey ?? Guid.NewGuid().ToString());
+        SetIdempotencyKey(request, idempotencyKey);
                 
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+
+        return apiResponse.Data;
+    }
+
+    protected static async Task<TimelineMessageDto> PinMessage(HttpClient client, Guid conversationId, Guid messageId) {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages/{messageId}/pin");
+        SetIdempotencyKey(request);
+        
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
@@ -315,10 +344,8 @@ public abstract class IntegrationTestsBase : WebApplicationTest<WebApplicationFa
         connection.State.Should().Be(HubConnectionState.Connected);
         connection.ConnectionId.Should().NotBeNullOrWhiteSpace();
 
-        if (authenticatedClient != null) {
-            authenticatedClient.DefaultRequestHeaders.Add("X-SignalR-Connection-Id", connection.ConnectionId);
-        }
-        
+        authenticatedClient?.DefaultRequestHeaders.Add("X-SignalR-Connection-Id", connection.ConnectionId);
+
         return connection;
     }
 

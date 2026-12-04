@@ -45,7 +45,7 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
         // user 1 accept request
         await AcceptFriendRequest(recipientClient, requestId);
 
-        var task = () => requestAcceptedTcs.Task;
+        Func<Task> task = () => requestAcceptedTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should broadcast FriendRequestAccepted");
     
         (await requestAcceptedTcs.Task).AcceptorUserId.Should().Be(recipientUser.Id!.Value);
@@ -164,7 +164,7 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
         // user 1 accept request
          await AcceptFriendRequest(recipientClient, requestId);
 
-        var task = () => requestAcceptedTcs.Task;
+        Func<Task> task = () => requestAcceptedTcs.Task;
         await task.Should().CompleteWithinAsync(3.Seconds(), "AcceptFriendRequest should broadcast FriendRequestAccepted");
     
         (await requestAcceptedTcs.Task).AcceptorUserId.Should().Be(recipientUser.Id!.Value);

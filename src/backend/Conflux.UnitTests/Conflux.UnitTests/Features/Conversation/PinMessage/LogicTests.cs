@@ -127,6 +127,7 @@ public sealed class LogicTests {
         IUserRepository? userRepository = null,
         IUnitOfWork? unitOfWork = null,
         IConversationParticipantsProvider? conversationParticipantsProvider = null,
+        IConversationAuthorizeService? conversationAuthorizeService = null,
         TimeProvider? timeProvider = null,
         IPublisher? publisher = null,
         ILogger<PinMessageHandler>? logger = null
@@ -138,6 +139,7 @@ public sealed class LogicTests {
             userRepository ?? Substitute.For<IUserRepository>(),
             unitOfWork ?? Substitute.For<IUnitOfWork>(),
             conversationParticipantsProvider ?? Substitute.For<IConversationParticipantsProvider>(),
+            conversationAuthorizeService ?? Substitute.For<IConversationAuthorizeService>(),
             timeProvider ?? Substitute.For<TimeProvider>(),
             publisher ?? Substitute.For<IPublisher>(),
             logger ?? NullLogger<PinMessageHandler>.Instance

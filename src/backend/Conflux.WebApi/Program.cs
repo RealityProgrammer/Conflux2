@@ -382,6 +382,7 @@ builder.Services
 builder.Services.AddControllersWithViews(options => {
     options.Filters.Add<AntiforgeryValidationFilter>();
     options.ModelBinderProviders.Insert(0, new OptionalModelBinderProvider());
+    options.ModelMetadataDetailsProviders.Add(new OptionalValidationMetadataProvider());
 }).AddJsonOptions(options => {
     // converters
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

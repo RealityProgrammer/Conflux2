@@ -24,7 +24,7 @@ public sealed class DiscoverFriendHandler(
 
         var targetUser = await (Guid.TryParse(searchTerm, out var searchUserId)
             ? userRepository.AsQueryable()
-                .Where(u => u.Id == searchUserId)
+                .Where(u => u.Id == searchUserId && u.DeletedAt == null)
                 .Select(u => new {
                     u.Id,
                     Profile = new UserIdentityProfileDto {
@@ -36,7 +36,7 @@ public sealed class DiscoverFriendHandler(
                 })
                 .FirstOrDefaultAsync(cancellationToken)
             : userRepository.AsQueryable()
-                .Where(u => u.UserName == searchTerm)
+                .Where(u => u.UserName == searchTerm && u.DeletedAt == null)
                 .Select(u => new {
                     u.Id,
                     Profile = new UserIdentityProfileDto {

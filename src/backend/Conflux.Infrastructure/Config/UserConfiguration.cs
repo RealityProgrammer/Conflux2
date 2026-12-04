@@ -13,7 +13,5 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<ApplicationUser
         
         builder.Property(u => u.Pronouns)
             .HasMaxLength(32);
-        
-        builder.HasQueryFilter("IgnoreDeletedUsers", u => u.DeletedAt == null);
     }
 }

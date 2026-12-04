@@ -29,6 +29,16 @@ internal sealed class DirectConversationAuthorizeStrategy(
         // only allow participants
         return await IsConversationParticipant(userId, conversationId, cancellationToken);
     }
+    
+    public async Task<bool> CanPinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        // only allow participants
+        return await IsConversationParticipant(userId, conversationId, cancellationToken);
+    }
+
+    public async Task<bool> CanUnpinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        // only allow participants
+        return await IsConversationParticipant(userId, conversationId, cancellationToken);
+    }
 
     private async Task<bool> IsConversationParticipant(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
         return await conversationParticipantRepository

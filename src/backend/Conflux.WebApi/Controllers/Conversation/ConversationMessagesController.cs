@@ -23,14 +23,14 @@ public sealed class ConversationMessagesController(
         [FromForm] SendMessageRequest request,
         CancellationToken cancellationToken
     ) {
-        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is { Length: 0 }) {
+        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is { Count: 0 }) {
             return BadRequest(new ApiResponse(Errors.EmptyMessageContent()));
         }
 
         UploadFile[] attachments;
 
-        if (request.Attachments is { Length: > 0 }) {
-            attachments = new UploadFile[request.Attachments.Length];
+        if (request.Attachments is { Count: > 0 }) {
+            attachments = new UploadFile[request.Attachments.Count];
 
             for (int i = 0; i < attachments.Length; i++) {
                 try {
@@ -86,12 +86,12 @@ public sealed class ConversationMessagesController(
     ) {
         UploadFile[] addAttachmentFiles;
 
-        if (request.AddAttachments is { Count: > 0 }) {
-            addAttachmentFiles = new UploadFile[request.AddAttachments.Count];
+        if (request.AddAttachments is { HasValue: true, Value: { } addAttachments, Value.Count: > 0 }) {
+            addAttachmentFiles = new UploadFile[addAttachments.Count];
 
             for (int i = 0; i < addAttachmentFiles.Length; i++) {
                 try {
-                    addAttachmentFiles[i] = new(request.AddAttachments[i].FileName, request.AddAttachments[i].OpenReadStream());
+                    addAttachmentFiles[i] = new(addAttachments[i].FileName, addAttachments[i].OpenReadStream());
                 }
                 catch {
                     foreach (var attachment in addAttachmentFiles) {
@@ -103,8 +103,7 @@ public sealed class ConversationMessagesController(
                     return StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.OperationFailure("open attachment stream")));
                 }
             }
-        }
-        else {
+        } else {
             addAttachmentFiles = [];
         }
 
@@ -112,7 +111,7 @@ public sealed class ConversationMessagesController(
             conversationId,
             messageId,
             request.Body,
-            request.RemoveAttachmentIds ?? [],
+            request.RemoveAttachmentIds.GetValueOrDefault([]),
             addAttachmentFiles
         ), cancellationToken);
 
@@ -150,12 +149,13 @@ public sealed class ConversationMessagesController(
     [HttpGet]
     public async Task<ActionResult<ApiResponse<TimelineMessagePage>>> GetMessages(
         Guid conversationId,
-        [FromQuery(Name = "cursor")] Guid? cursorMessageId,
         [FromQuery(Name = "direction")] MessageLoadDirection direction,
+        [FromQuery(Name = "cursor")] Guid? cursorMessageId,
+        [FromQuery(Name = "count")] int? count,
         CancellationToken cancellationToken
     ) {
         var result = await sender.Send(
-            new QueryTimelineMessages(conversationId, direction, cursorMessageId, 50),
+            new QueryTimelineMessages(conversationId, direction, cursorMessageId, count == null ? 50 : int.Clamp(count.Value, 1, 50)),
             cancellationToken
         );
 
@@ -192,7 +192,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/pin"), Idempotent(5), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/pin"), Idempotent(15), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> PinMessage(
         Guid conversationId,
         Guid messageId
@@ -212,7 +212,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/unpin"), Idempotent(5), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/unpin"), Idempotent(15), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> UnpinMessage(
         Guid conversationId,
         Guid messageId
@@ -256,14 +256,14 @@ public sealed class ConversationMessagesController(
 
     public sealed record SendMessageRequest(
         string? Body,
-        IFormFile[]? Attachments,
+        IFormFileCollection? Attachments,
         Guid? ReplyToId
     );
 
     public sealed record EditMessageRequest(
         Domain.Optional<string?> Body,
-        List<Guid>? RemoveAttachmentIds,
-        IFormFileCollection? AddAttachments
+        Domain.Optional<IFormFileCollection> AddAttachments,
+        Domain.Optional<IReadOnlyCollection<Guid>> RemoveAttachmentIds
     );
 
     public sealed record SearchMessageRequest(

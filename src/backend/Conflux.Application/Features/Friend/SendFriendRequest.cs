@@ -44,7 +44,7 @@ public sealed class SendFriendRequestHandler(
         bool hasUser = await userRepository
             .AsQueryable()
             .AnyAsync(
-                u => u.Id == recipientId && u.EmailConfirmed && u.IsUserNameLocked, 
+                u => u.Id == recipientId && u.EmailConfirmed && u.IsUserNameLocked && u.DeletedAt == null, 
                 cancellationToken
             );
 
