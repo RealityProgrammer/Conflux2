@@ -32,6 +32,7 @@ public sealed class AccessTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, 1);
 
+        await SetAntiforgeryToken(client);
         using var request = new HttpRequestMessage(method, url);
         using var response = await client.SendAsync(request);
 
@@ -46,6 +47,7 @@ public sealed class AccessTests : IntegrationTestsBase {
         await CreateUser(client, 1);
         await VerifyUserAccount(client, 1);
         await LoginUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(method, url);
         using var response = await client.SendAsync(request);

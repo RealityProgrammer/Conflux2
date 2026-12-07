@@ -35,7 +35,7 @@ public sealed record ServerRoleCreatedNotification(
 
 public sealed class CreateServerRoleHandler(
     ICurrentUserService currentUserService,
-    ICommunityServerRoleRepository repository,
+    ICommunityServerRoleRepository serverRoleRepository,
     IUnitOfWork unitOfWork,
     IMediator mediator
 ) : ICommandHandler<CreateServerRoleCommand, Result<ServerRoleDto>> {
@@ -49,7 +49,7 @@ public sealed class CreateServerRoleHandler(
             AuthorizeLevel = 1,
         };
 
-        repository.Add(role);
+        serverRoleRepository.Add(role);
 
         try {
             await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -1,6 +1,7 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.IntegrationTests.Infrastructure;
 using Conflux.TestCommon.Extensions;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers.Conversation;
@@ -13,7 +14,7 @@ using System.Reflection;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class EditMessageTests : ConversationTestsBase {
+public sealed class EditMessageTests : IntegrationTestsBase {
     [Test]
     public async Task EditMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();

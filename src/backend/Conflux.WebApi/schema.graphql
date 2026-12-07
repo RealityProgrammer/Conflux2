@@ -1559,6 +1559,7 @@ enum ServerModerationAction {
 }
 
 enum ServerPermission {
+  ManageRole
   CreateRole
   UpdateRole
   DeleteRole

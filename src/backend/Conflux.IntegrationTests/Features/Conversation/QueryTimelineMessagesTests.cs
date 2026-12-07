@@ -1,12 +1,13 @@
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
+using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class QueryTimelineMessagesTests : ConversationTestsBase {
+public sealed class QueryTimelineMessagesTests : IntegrationTestsBase {
     [Test]
     public async Task QueryTimelineMessages_NoConversation_Returns404() {
         var client = Factory.CreateClient();

@@ -37,8 +37,7 @@ public sealed class CreateServerCommandValidator : AbstractValidator<CreateServe
 }
 
 public sealed record ServerCreatedNotification(
-    Guid CreatorUserId,
-    Guid ServerId
+    ServerIdentityDto Server
 ) : INotification;
 
 public sealed class CreateServerHandler(
@@ -95,9 +94,7 @@ public sealed class CreateServerHandler(
                 new() {
                     Role = ownerRole,
                 },
-                new() {
-                    Role = defaultRole,
-                }
+                // no need to add default role because it is implicit to all members in server
             ],
         };
 
@@ -137,7 +134,9 @@ public sealed class CreateServerHandler(
             }
         }
 
-        await publisher.Publish(new ServerCreatedNotification(userId, server.Id), CancellationToken.None);
-        return Result<ServerIdentityDto>.Success(server.Adapt<ServerIdentityDto>());
+        var dto = server.Adapt<ServerIdentityDto>();
+
+        await publisher.Publish(new ServerCreatedNotification(dto), CancellationToken.None);
+        return Result<ServerIdentityDto>.Success(dto);
     }
 }

@@ -34,12 +34,18 @@ public sealed class LogicTests {
             .AsQueryable()
             .Returns(Enumerable.Empty<Message>().AsAsyncQueryable());
         
+        var conversationAuthorizeService = Substitute.For<IConversationAuthorizeService>();
+        conversationAuthorizeService
+            .CanPinMessage(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        
         var unitOfWork = Substitute.For<IUnitOfWork>();
 
         var handler = CreateHandler(
             currentUserService: currentUserService,
             conversationRepository: conversationRepository,
             messageRepository: messageRepository,
+            conversationAuthorizeService: conversationAuthorizeService,
             unitOfWork: unitOfWork
         );
 
@@ -93,11 +99,17 @@ public sealed class LogicTests {
         unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(0);
         
         var publisher = Substitute.For<IPublisher>();
+        
+        var conversationAuthorizeService = Substitute.For<IConversationAuthorizeService>();
+        conversationAuthorizeService
+            .CanPinMessage(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
 
         var handler = CreateHandler(
             currentUserService: currentUserService,
             conversationRepository: conversationRepository,
             messageRepository: messageRepository,
+            conversationAuthorizeService: conversationAuthorizeService,
             userRepository: userRepository,
             unitOfWork: unitOfWork,
             publisher: publisher

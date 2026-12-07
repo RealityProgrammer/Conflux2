@@ -172,7 +172,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("search")]
+    [HttpPost("search"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<MessageSearchPage>>> SearchMessage(
         Guid conversationId,
         [FromBody] SearchMessageRequest request,

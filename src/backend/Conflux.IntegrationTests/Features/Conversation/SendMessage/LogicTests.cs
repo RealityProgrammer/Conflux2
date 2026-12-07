@@ -3,6 +3,7 @@ using Conflux.Application.Features.Conversation;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
+using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers.Conversation;
 using Conflux.WebApi.Notifications.Conversation;
@@ -12,32 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Text.Json;
 
-namespace Conflux.IntegrationTests.Features.Conversation;
+namespace Conflux.IntegrationTests.Features.Conversation.SendMessage;
 
-public sealed class SendMessageTests : ConversationTestsBase {
-    [Test]
-    public async Task SendMessage_NoIdempotencyKey_Returns400() {
-        var client = Factory.CreateClient();
-        await QuickSetupUser(client, 1);
-        
-        await SetAntiforgeryToken(client);
-        
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{Guid.Empty}/messages");
-        
-        using MultipartFormDataContent content = new();
-        content.Add(new StringContent("message body"), nameof(ConversationMessagesController.SendMessageRequest.Body));
-        
-        request.Content = content;
-                
-        using var response = await client.SendAsync(request);
-        
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<TimelineMessageDto>>(DefaultSerializerOptions);
-        apiResponse.Should().NotBeNull();
-        apiResponse.Error.Code.Should().Be(nameof(Errors.NoIdempotencyKeyHeader));
-    }
-
+public sealed class LogicTests : IntegrationTestsBase {
     [Test]
     public async Task SendMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();
@@ -289,8 +267,6 @@ public sealed class SendMessageTests : ConversationTestsBase {
     public async Task SendMessage_AllowedAttachmentFormats_UploadsCorrectly(string fileName) {
         // setup 2 users, and friendship between them
         (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
-        
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
         
         await using var attachmentStream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Conflux.IntegrationTests.Resources.{fileName}");
         attachmentStream.Should().NotBeNull();

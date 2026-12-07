@@ -1,5 +1,6 @@
 using Conflux.Application.Dto;
 using Conflux.Domain;
+using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class DeleteMessageTests : ConversationTestsBase {
+public sealed class DeleteMessageTests : IntegrationTestsBase {
     [Test]
     public async Task DeleteMessage_NoConversation_Returns404() {
         var client = Factory.CreateClient();

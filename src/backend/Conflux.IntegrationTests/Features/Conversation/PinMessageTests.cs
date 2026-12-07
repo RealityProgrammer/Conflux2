@@ -2,6 +2,7 @@ using Conflux.Application.Dto;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
+using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
-public sealed class PinMessageTests : ConversationTestsBase {
+public sealed class PinMessageTests : IntegrationTestsBase {
     [Test]
     [Arguments("pin"), Arguments("unpin")]
     public async Task PinOrUnpin_NoConversation_Returns404(string action) {

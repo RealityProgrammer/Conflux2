@@ -4,8 +4,8 @@ namespace Conflux.IntegrationTests.Features.Server;
 
 public sealed class AccessTests : IntegrationTestsBase {
     public static IEnumerable<Func<(HttpMethod Method, string Url)>> MethodAndUrlArguments() {
-        yield return () => (HttpMethod.Post, "api/invite");
-        yield return () => (HttpMethod.Post, "api/invite/AAA/join");
+        yield return () => (HttpMethod.Post, "api/invitations");
+        yield return () => (HttpMethod.Post, "api/invitations/AAA/join");
         yield return () => (HttpMethod.Post, "api/communities");
         yield return () => (HttpMethod.Get, $"api/communities/{Guid.Empty}/details");
         yield return () => (HttpMethod.Get, $"api/communities/{Guid.Empty}/details/channel-categories");

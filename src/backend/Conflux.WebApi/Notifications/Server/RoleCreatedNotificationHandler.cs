@@ -1,5 +1,6 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Features.Server;
+using Conflux.Domain.Enums;
 using Conflux.WebApi.SignalR;
 using Mapster;
 using Mediator;
@@ -17,7 +18,7 @@ internal sealed class RoleCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNames.GetServerViewRolePermissionGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageRole);
 
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)

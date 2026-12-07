@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Amazon.S3;
+using Conflux.Application.Enums;
 using Conflux.Application.Features.Server;
 using Conflux.Application.FileFormats;
 using Conflux.Application.Options;
@@ -180,7 +181,7 @@ builder.Services.AddRateLimiter(options => {
         await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(Errors.TooManyRequests()), cancellationToken);
     };
 
-    options.AddPolicy("CreateServerInvitationPolicy", httpContext => {
+    options.AddPolicy(PolicyNames.CreateServerInvitationLimiter, httpContext => {
         if (httpContext.User.Identity?.IsAuthenticated != true) {
             return RateLimitPartition.GetNoLimiter("Unauthorized");
         }
@@ -576,7 +577,7 @@ builder.Services.AddOpenApi(options => {
 
         var extraEnums = new[] {
             typeof(ServerPermission),
-            typeof(InvitationController.InvitationExpireAfter),
+            typeof(InvitationExpireAfter),
             typeof(ChannelType),
             typeof(PermissionState),
         };
