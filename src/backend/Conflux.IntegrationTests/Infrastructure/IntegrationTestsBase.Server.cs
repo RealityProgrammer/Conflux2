@@ -1,27 +1,13 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Enums;
+using Conflux.Domain;
 using Conflux.WebApi;
+using Conflux.WebApi.Controllers;
 using Conflux.WebApi.Controllers.Server;
-using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
 partial class IntegrationTestsBase {
-    private async Task<Guid> QuickSetupDirectConversation(HttpClient senderClient, HttpClient recipientClient, int recipientUserIndex) {
-        var recipientUser = GetUser(recipientUserIndex);
-        
-        Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
-        await AcceptFriendRequest(recipientClient, requestId);
-        
-        await using var dbContext = await CreateDbContext();
-        
-        var conversationId = await dbContext.Conversations
-            .Where(c => c.FriendRequestId == requestId)
-            .Select(c => c.Id)
-            .SingleAsync();
-        
-        return conversationId;
-    }
-
     protected static async Task<ServerIdentityDto> QuickSetupServer(HttpClient creatorClient, string serverName, UploadFile? avatar = null) {
         await SetAntiforgeryToken(creatorClient);
         
@@ -48,32 +34,42 @@ partial class IntegrationTestsBase {
         return apiResponse.Data;
     }
     
-    protected async Task<(HttpClient Client1, HttpClient Client2, Guid ConversationId)> QuickSetupDirectConversationScenario() {
-        HttpClient client1 = Factory.CreateClient();
-        await QuickSetupUser(client1, 1);
-        
-        HttpClient client2 = Factory.CreateClient();
-        await QuickSetupUser(client2, 2);
-            
-        Guid conversationId = await QuickSetupDirectConversation(client1, client2, 2);
-        
-        return (client1, client2, conversationId);
-    }
-    
     protected async Task<(HttpClient[] Clients, ServerIdentityDto Server)> QuickSetupServerScenario(int clientCount, int ownerClientIndex, string serverName) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(clientCount);
 
         HttpClient[] clients = new HttpClient[clientCount];
+        
+        for (int i = 0; i < clientCount; i++) {
+            HttpClient client = Factory.CreateClient();
+            clients[i] = client;
+        }
 
         await Parallel.ForAsync(0, clientCount, async (index, _) => {
-            HttpClient client = Factory.CreateClient();
-            await QuickSetupUser(client, index + 1);
-
-            clients[index] = client;
+            await QuickSetupUser(clients[index], index + 1);
         });
-
+        
         ServerIdentityDto serverDto = await QuickSetupServer(clients[ownerClientIndex], serverName);
 
         return (clients, serverDto);
+    }
+
+    protected static async Task<string> CreateServerInvitation(HttpClient client, Guid serverId, Optional<int?> maxUses = default, Optional<InvitationExpireAfter> expireAfter = default) {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
+        SetIdempotencyKey(request);
+        request.Content = JsonContent.Create(new InvitationController.CreateInvitationRequest(
+            serverId,
+            maxUses,
+            expireAfter
+        ));
+        
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<string>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+
+        return apiResponse.Data;
     }
 }

@@ -1,14 +1,16 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Conflux.Application.Features.Server;
 
-public sealed record JoinServerCommand(string InvitationId) : ICommand<Result>;
+public sealed record JoinServerCommand(string InvitationId) : ICommand<Result<ServerIdentityDto>>;
 
 public sealed record UserJoinedServerNotification(Guid ServerId, Guid MemberUserId, Guid MemberId) : INotification;
 
@@ -21,10 +23,10 @@ public sealed class JoinServerHandler(
     TimeProvider timeProvider,
     IPublisher publisher,
     ILogger<JoinServerHandler> logger
-) : ICommandHandler<JoinServerCommand, Result> {
+) : ICommandHandler<JoinServerCommand, Result<ServerIdentityDto>> {
     private const int MaxRetries = 5;
     
-    public async ValueTask<Result> Handle(JoinServerCommand command, CancellationToken cancellationToken) {
+    public async ValueTask<Result<ServerIdentityDto>> Handle(JoinServerCommand command, CancellationToken cancellationToken) {
         if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }
@@ -36,6 +38,7 @@ public sealed class JoinServerHandler(
                 // access invitation normally
                 Invitation? invitation = await invitationRepository
                     .AsQueryable()
+                    .Include(i => i.CommunityServer)
                     .Where(i => i.Id == command.InvitationId)
                     .FirstOrDefaultAsync(cancellationToken);
 
@@ -106,7 +109,7 @@ public sealed class JoinServerHandler(
 
                 await publisher.Publish(new UserJoinedServerNotification(serverId, userId, member.Id), CancellationToken.None);
                 
-                return Result.Success();
+                return Result<ServerIdentityDto>.Success(invitation.CommunityServer.Adapt<ServerIdentityDto>());
             } catch (DbUpdateConcurrencyException) {
                 await unitOfWork.RollbackAsync(cancellationToken);
                 
@@ -116,6 +119,7 @@ public sealed class JoinServerHandler(
                 }
             } catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) {
                 await unitOfWork.RollbackAsync(cancellationToken);
+                
                 return Errors.AlreadyJoinedServer();
             } catch (OperationCanceledException) {
                 await unitOfWork.RollbackAsync(cancellationToken);

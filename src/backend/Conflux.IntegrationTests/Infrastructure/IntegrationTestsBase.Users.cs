@@ -3,11 +3,12 @@ using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
 using Microsoft.IdentityModel.Tokens;
 using NSubstitute;
+using System.Collections.Concurrent;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
 partial class IntegrationTestsBase {
-    private readonly Dictionary<int, TestUser> _users = new();
+    private readonly ConcurrentDictionary<int, TestUser> _users = new();
     
     private static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
     

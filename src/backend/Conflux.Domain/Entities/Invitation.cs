@@ -8,7 +8,7 @@ public class Invitation : IHasCreatedAt {
     public string Id { get; set; } = string.Empty;
     
     public Guid CommunityServerId { get; set; }
-    public CommunityServer? CommunityServer { get; set; }
+    public CommunityServer CommunityServer { get; set; } = null!;
     
     public int? MaxUses { get; set; }
     public int CurrentUses { get; set; }

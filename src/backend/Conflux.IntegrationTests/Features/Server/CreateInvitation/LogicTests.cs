@@ -1,21 +1,45 @@
 using Conflux.Application.Enums;
+using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
+using Conflux.WebApi.Controllers;
 
 namespace Conflux.IntegrationTests.Features.Server.CreateInvitation;
 
 public sealed class LogicTests : IntegrationTestsBase {
+    [Test]
+    public async Task CreateInvitation_NoServer_Returns400() {
+        var client = Factory.CreateClient();
+        await QuickSetupUser(client, 1);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
+        SetIdempotencyKey(request);
+        request.Content = JsonContent.Create(new InvitationController.CreateInvitationRequest(
+            Guid.Empty,
+            1,
+            InvitationExpireAfter.FiveMinutes
+        ));
+        
+        using var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
+        apiResponse.Error.Message.Should().MatchRegex("[sS]erver");
+    }
+    
     [Test]
     public async Task CreateInvitation_Successful_ReturnsExpectedResponse() {
         (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
-        request.Content = JsonContent.Create(new {
-            serverId = serverDto.Id,
-            maxUses = 1,
-            expireAfter = InvitationExpireAfter.FifteenMinutes,
-        });
+        request.Content = JsonContent.Create(new InvitationController.CreateInvitationRequest(
+            serverDto.Id,
+            1,
+            InvitationExpireAfter.FiveMinutes
+        ));
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);

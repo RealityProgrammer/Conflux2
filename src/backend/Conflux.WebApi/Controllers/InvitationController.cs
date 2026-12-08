@@ -5,7 +5,6 @@ using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Collections.Frozen;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
@@ -47,9 +46,8 @@ public sealed class InvitationController(
 
         return result.Error.Code switch {
             nameof(Errors.ResourceNotFound) => NotFound(errorResponse),
-            nameof(Errors.ResourceExpired) => StatusCode(StatusCodes.Status410Gone, errorResponse),
+            nameof(Errors.ResourceExpired) or 
             nameof(Errors.ResourceMaxUsed) => StatusCode(StatusCodes.Status410Gone, errorResponse),
-            nameof(Errors.ResourceNoLongerValid) => StatusCode(StatusCodes.Status410Gone, errorResponse),
             nameof(Errors.AlreadyJoinedServer) => Conflict(errorResponse),
             _ => StatusCode(StatusCodes.Status500InternalServerError, errorResponse),
         };

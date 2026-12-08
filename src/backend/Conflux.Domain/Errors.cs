@@ -106,9 +106,6 @@ public static class Errors {
     public static Error AlreadyJoinedServer() =>
         new(nameof(AlreadyJoinedServer), "User is already joined server.");
 
-    public static Error ResourceNoLongerValid(string typeOfResource) =>
-        new(nameof(ResourceNoLongerValid), $"{typeOfResource} is no longer valid.");
-    
     public static Error TooManyRequests() =>
         new(nameof(TooManyRequests), "Too many requests.");
     
