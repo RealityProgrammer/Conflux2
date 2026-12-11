@@ -8,7 +8,7 @@ namespace Conflux.Application.Services.Implementations;
 public class ServerConversationAuthorizeStrategy(
     IServerMemberRepository serverMemberRepository,
     IConversationRepository conversationRepository,
-    IServerPermissionsProvider serverPermissionsProvider
+    IServerMemberAuthorizeInfoProvider serverMemberAuthorizeInfoProvider
 ) : IConversationAuthorizeStrategy {
     public ConversationType ConversationType => ConversationType.Server;
 
@@ -18,7 +18,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.ReadMessage);
     }
@@ -29,7 +29,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.SendMessage);
     }
@@ -40,7 +40,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.EditMessage);
     }
@@ -51,7 +51,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.DeleteMessage);
     }
@@ -62,7 +62,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.PinMessage);
     }
@@ -73,7 +73,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.UnpinMessage);
     }

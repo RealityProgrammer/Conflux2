@@ -12,7 +12,7 @@ public sealed record GetServerDetailsQuery(Guid ServerId) : IQuery<Result<Server
 public sealed class GetServerDetailsHandler(
     ICurrentUserService currentUserService,
     ICommunityServerRepository repository,
-    IServerPermissionsProvider permissionsProvider
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider
 ) : IQueryHandler<GetServerDetailsQuery, Result<ServerDetailsDto>> {
     public async ValueTask<Result<ServerDetailsDto>> Handle(
         GetServerDetailsQuery query, 
@@ -24,7 +24,7 @@ public sealed class GetServerDetailsHandler(
 
         var serverId = query.ServerId;
         
-        var userAuthorizeResult = await permissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+        var userAuthorizeResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
         if (!userAuthorizeResult.IsSuccess) {
             return userAuthorizeResult.Error;
         }

@@ -10,8 +10,8 @@ public sealed record GetMembersServerAuthorizationInfoQuery(
 ) : IQuery<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>;
 
 public sealed class GetMembersServerAuthorizationInfoHandler(
-    IServerPermissionsProvider permissionsProvider,
-    IServerPermissionsCacheService cacheService
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider,
+    IServerMemberAuthorizeInfoCacheService cacheService
 ) : IQueryHandler<GetMembersServerAuthorizationInfoQuery, Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>> {
     public async ValueTask<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>> Handle(
         GetMembersServerAuthorizationInfoQuery query, 
@@ -54,7 +54,7 @@ public sealed class GetMembersServerAuthorizationInfoHandler(
             }
 
             Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>> missRead = 
-                await permissionsProvider.GetUsersAuthorizeInfo(serverId, missingUserIds, cancellationToken);
+                await memberAuthorizeInfoProvider.GetUsersAuthorizeInfo(serverId, missingUserIds, cancellationToken);
             
             foreach ((Guid userId, Result<ServerMemberAuthorizeInfoDto> authInfo) in missRead) {
                 var memberId = userIdToMemberId[userId];

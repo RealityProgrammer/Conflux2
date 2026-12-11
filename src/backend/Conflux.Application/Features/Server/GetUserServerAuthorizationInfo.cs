@@ -10,7 +10,7 @@ public sealed record GetUserServerAuthorizationInfoQuery(
 ) : IQuery<Result<ServerMemberAuthorizeInfoDto>>;
 
 public sealed class GetUserServerAuthorizationInfoHandler(
-    IServerPermissionsProvider provider
+    IServerMemberAuthorizeInfoProvider provider
 ) : IQueryHandler<GetUserServerAuthorizationInfoQuery, Result<ServerMemberAuthorizeInfoDto>> {
     public async ValueTask<Result<ServerMemberAuthorizeInfoDto>> Handle(
         GetUserServerAuthorizationInfoQuery query, 

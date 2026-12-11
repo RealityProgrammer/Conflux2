@@ -8,12 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Services.Implementations;
 
-internal sealed class ServerPermissionsProvider(
+internal sealed class ServerMemberAuthorizeInfoProvider(
     IServerMemberRepository memberRepository,
-    IServerPermissionsCacheService cacheService,
+    IServerMemberAuthorizeInfoCacheService cacheService,
     IServerDefaultRoleAuthorizeProvider defaultRoleAuthorizeProvider,
     TimeProvider timeProvider
-) : IServerPermissionsProvider {
+) : IServerMemberAuthorizeInfoProvider {
     private static readonly ServerPermission[] AllPermissions = Enum.GetValues<ServerPermission>();
 
     private static readonly HashSet<ServerPermission> OwnerEffectivePermissions = [..AllPermissions];
@@ -30,8 +30,7 @@ internal sealed class ServerPermissionsProvider(
         CommunityServerMember? member = await memberRepository.AsQueryable()
             .AsNoTracking()
             .Where(m => m.CommunityServerId == serverId && m.UserId == userId && m.Status == MembershipStatus.Active)
-            .Include(m => m.MemberRoles)
-            .ThenInclude(m => m.Role)
+            .Include(m => m.Roles)
             .ThenInclude(r => r.Permissions)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -42,12 +41,12 @@ internal sealed class ServerPermissionsProvider(
             ]);
         }
 
-        if (member.MemberRoles.Any(mr => mr.Role.SpecialRoleType == SpecialRoleType.Owner)) {
+        if (member.Roles.Any(role => role.SpecialRoleType == SpecialRoleType.Owner)) {
             ServerMemberAuthorizeInfoDto ownerDto = new(
                 member.Id,
                 int.MaxValue,
                 OwnerEffectivePermissions,
-                [.. member.MemberRoles.Select(r => new MemberRoleDto(r.Role.Id, r.Role.SpecialRoleType, r.Role.Name))],
+                [.. member.Roles.Select(role => new MemberRoleDto(role.Id, role.SpecialRoleType, role.Name))],
                 false
             );
             

@@ -27,7 +27,7 @@ public sealed record MemberRolesUpdatedNotification(
 
 public sealed class UpdateMemberRolesHandler(
     IServerMemberRepository memberRepository,
-    IServerPermissionsCacheService serverPermissionsCacheService,
+    IServerMemberAuthorizeInfoCacheService serverMemberAuthorizeInfoCacheService,
     IUnitOfWork unitOfWork,
     IMediator mediator,
     ILogger<UpdateMemberRolesHandler> logger
@@ -95,7 +95,7 @@ public sealed class UpdateMemberRolesHandler(
             return Errors.UnexpectedError();
         }
 
-        await serverPermissionsCacheService.DeleteMemberAuthorizeInfo(updatingMemberUserId, CancellationToken.None);
+        await serverMemberAuthorizeInfoCacheService.DeleteMemberAuthorizeInfo(updatingMemberUserId, CancellationToken.None);
         await mediator.Publish(new MemberRolesUpdatedNotification(updatingMember.CommunityServerId, updatingMember.UserId, updatingMember.Id), CancellationToken.None);
             
         return Result.Success();

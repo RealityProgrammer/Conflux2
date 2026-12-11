@@ -26,7 +26,7 @@ public sealed record ServerMemberUnbannedNotification(
 public sealed class UnbanServerMemberHandler(
     ICurrentUserService currentUserService,
     IServerMemberRepository memberRepository,
-    IServerPermissionsCacheService permissionsCacheService,
+    IServerMemberAuthorizeInfoCacheService memberAuthorizeInfoCacheService,
     IServerModerationLogRepository moderationLogRepository,
     IUnitOfWork unitOfWork,
     IMediator mediator,
@@ -78,7 +78,7 @@ public sealed class UnbanServerMemberHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             // delete the permission cache
-            await permissionsCacheService.DeleteUserAuthorizeInfo(serverId, interactMemberUserId, CancellationToken.None);
+            await memberAuthorizeInfoCacheService.DeleteUserAuthorizeInfo(serverId, interactMemberUserId, CancellationToken.None);
             await mediator.Publish(new ServerMemberUnbannedNotification(command.ServerId, interactMemberUserId, affectedMember.Id), CancellationToken.None);
             
             return Result.Success();

@@ -3,7 +3,7 @@ using Conflux.Domain.Dto;
 
 namespace Conflux.Application.Services;
 
-public interface IServerPermissionsProvider {
+public interface IServerMemberAuthorizeInfoProvider {
     Task<Result<ServerMemberAuthorizeInfoDto>> GetUserAuthorizeInfo(
         Guid serverId, 
         Guid userId, 

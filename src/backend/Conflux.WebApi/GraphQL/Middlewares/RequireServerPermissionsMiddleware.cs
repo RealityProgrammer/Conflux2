@@ -37,7 +37,7 @@ internal sealed class RequireServerPermissionsMiddleware(FieldDelegate next, IEn
             throw new GraphQLException(ErrorBuilder.New().SetMessage("Failed to extract server ID.").Build());
         }
 
-        var permissionsProvider = context.Service<IServerPermissionsProvider>();
+        var permissionsProvider = context.Service<IServerMemberAuthorizeInfoProvider>();
 
         var result = await permissionsProvider.GetUserAuthorizeInfo(serverId, userId, context.RequestAborted);
         if (!result.IsSuccess) {

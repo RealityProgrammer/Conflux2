@@ -40,7 +40,7 @@ public sealed record ServerMemberBannedNotification(
 public sealed class BanServerMemberHandler(
     ICurrentUserService currentUserService,
     IServerMemberRepository memberRepository,
-    IServerPermissionsCacheService permissionsCacheService,
+    IServerMemberAuthorizeInfoCacheService memberAuthorizeInfoCacheService,
     IServerModerationLogRepository moderationLogRepository,
     IUnitOfWork unitOfWork,
     IMediator mediator,
@@ -116,7 +116,7 @@ public sealed class BanServerMemberHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             // delete the permission cache
-            await permissionsCacheService.DeleteUserAuthorizeInfo(affectedMember.CommunityServerId, affectedMember.UserId, CancellationToken.None);
+            await memberAuthorizeInfoCacheService.DeleteUserAuthorizeInfo(affectedMember.CommunityServerId, affectedMember.UserId, CancellationToken.None);
             await mediator.Publish(new ServerMemberBannedNotification(serverId, affectedMember.UserId, affectedMember.Id), CancellationToken.None);
             
             return Result.Success();

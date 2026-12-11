@@ -15,13 +15,13 @@ public sealed record GetChannelDetailsQuery(
 
 public sealed class GetChannelDetailsHandler(
     IChannelRepository channelRepository,
-    IServerPermissionsProvider permissionsProvider
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider
 ) : IQueryHandler<GetChannelDetailsQuery, Result<ChannelDetailsDto>> {
     public async ValueTask<Result<ChannelDetailsDto>> Handle(
         GetChannelDetailsQuery query, 
         CancellationToken cancellationToken
     ) {
-        var authorizeResult = await permissionsProvider.GetUserAuthorizeInfo(
+        var authorizeResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(
             query.ServerId,
             query.UserId,
             cancellationToken

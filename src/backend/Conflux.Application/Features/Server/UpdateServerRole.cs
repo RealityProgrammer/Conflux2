@@ -38,7 +38,7 @@ public sealed class UpdateServerRoleHandler(
     ICommunityServerRoleRepository serverRoleRepository,
     IServerMemberRepository serverMemberRepository,
     IUnitOfWork unitOfWork,
-    IServerPermissionsProvider permissionsProvider,
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider,
     IPublisher publisher,
     IServerRoleVersioningService serverRoleVersioningService,
     IServerDefaultRoleAuthorizeProvider defaultRoleAuthorizeProvider,
@@ -75,7 +75,7 @@ public sealed class UpdateServerRoleHandler(
         }
         
         // check the authorize level of the user, restrict from updating role with higher or equal authorize level
-        var result = await permissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+        var result = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         if (!result.IsSuccess) {
             return result.Error;

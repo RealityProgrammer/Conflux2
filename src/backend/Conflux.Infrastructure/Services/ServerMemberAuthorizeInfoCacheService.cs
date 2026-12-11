@@ -6,12 +6,12 @@ using System.Text.Json;
 
 namespace Conflux.Infrastructure.Services;
 
-internal sealed class ServerPermissionsCacheService(
+internal sealed class ServerMemberAuthorizeInfoCacheService(
     IConnectionMultiplexer connectionMultiplexer,
     IServerMemberRepository memberRepository,
     IServerRoleVersioningService roleVersioningService,
-    ILogger<ServerPermissionsCacheService> logger
-) : IServerPermissionsCacheService {
+    ILogger<ServerMemberAuthorizeInfoCacheService> logger
+) : IServerMemberAuthorizeInfoCacheService {
     private readonly IDatabase _database = connectionMultiplexer.GetDatabase();
     
     public async Task<ServerMemberAuthorizeInfoDto?> GetUserAuthorizeInfo(
