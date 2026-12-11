@@ -11,6 +11,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -33,6 +34,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -63,6 +65,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
@@ -90,6 +93,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png");
         stream.Should().NotBeNull();
@@ -112,6 +116,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream1 = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream1.Should().NotBeNull();
@@ -142,6 +147,7 @@ public sealed class MediaTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();

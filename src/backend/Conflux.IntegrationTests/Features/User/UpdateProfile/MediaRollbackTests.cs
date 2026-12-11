@@ -35,6 +35,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var dbContext = await CreateDbContext();
         
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png")!;
@@ -68,6 +69,7 @@ public sealed class MediaRollbackTests : TestsBase {
         var dbContext = await CreateDbContext();
         
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
 
         await using var stream = Assembly.GetExecutingAssembly()
             .GetManifestResourceStream("Conflux.IntegrationTests.Resources.160x90.png")!;

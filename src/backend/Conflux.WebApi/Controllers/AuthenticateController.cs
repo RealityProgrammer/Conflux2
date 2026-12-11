@@ -16,13 +16,13 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/auth")]
+[ApiController, Route("api/auth"), IgnoreAntiforgeryToken]
 public sealed class AuthenticateController(
     ISender sender,
     IUserAgentParser userAgentParser,
     ILogger<AuthenticateController> logger
 ) : ControllerBase {
-    [HttpPost("login", Name = "Login"), IgnoreAntiforgeryToken]
+    [HttpPost("login", Name = "Login")]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Login([FromBody] LoginRequest request) {
         var clientInfo = userAgentParser.ClientInfo;
 
@@ -102,7 +102,7 @@ public sealed class AuthenticateController(
         Response.Cookies.Append("X-Refresh-Token", payload, cookieOptions);
     }
 
-    [HttpPost("register", Name = "Register"), IgnoreAntiforgeryToken]
+    [HttpPost("register", Name = "Register")]
     public async Task<ActionResult<ApiResponse>> Register([FromBody] RegisterRequest request) {
         var response = await sender.Send(new RegisterCommand(request.Email, request.Password));
 
@@ -113,7 +113,7 @@ public sealed class AuthenticateController(
         return BadRequest(new ApiResponse(response.Error));
     }
 
-    [Authorize, HttpPost("refresh"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("refresh")]
     public async Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh() {
         if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
@@ -137,7 +137,7 @@ public sealed class AuthenticateController(
         ));
     }
 
-    [Authorize, HttpPost("logout"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("logout")]
     public async Task<ActionResult> Logout() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId) && Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sid), out Guid sessionId)) {
             await sender.Send(new LogoutCommand(userId, sessionId));
@@ -158,7 +158,7 @@ public sealed class AuthenticateController(
         return Ok();
     }
 
-    [Authorize, HttpPost("logout-all"), IgnoreAntiforgeryToken]
+    [Authorize, HttpPost("logout-all")]
     public async Task<ActionResult> LogoutAll() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId)) {
             await sender.Send(new LogoutAllCommand(userId));

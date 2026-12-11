@@ -12,13 +12,22 @@ namespace Conflux.WebApi.Controllers.Server;
 public class ServerMemberController(
     ISender sender
 ) : ControllerBase {
-    [HttpPatch("{userId:guid}/roles")]
+    [HttpPatch("{userId:guid}/roles"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> UpdateMemberRoles(
         Guid serverId,
         Guid userId,
         [FromBody] UpdateMemberRolesRequest request
     ) {
-        var result = await sender.Send(new UpdateMemberRolesCommand(serverId, userId, request.AddRoleIds, request.RemoveRoleIds));
+        if (request.AddRoleIds is not { Count: > 0 } && request.RemoveRoleIds is not { Count: > 0 }) {
+            return Ok(new ApiResponse(Error.None));
+        }
+        
+        var result = await sender.Send(new UpdateMemberRolesCommand(
+            serverId, 
+            userId, 
+            request.AddRoleIds ?? [], 
+            request.RemoveRoleIds ?? []
+        ));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
@@ -33,7 +42,7 @@ public class ServerMemberController(
     }
 
     public sealed record UpdateMemberRolesRequest(
-        IReadOnlyCollection<Guid> AddRoleIds, 
-        IReadOnlyCollection<Guid> RemoveRoleIds
+        IReadOnlyCollection<Guid>? AddRoleIds, 
+        IReadOnlyCollection<Guid>? RemoveRoleIds
     );
 }

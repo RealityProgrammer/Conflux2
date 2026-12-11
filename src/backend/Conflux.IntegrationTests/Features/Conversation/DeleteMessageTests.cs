@@ -20,12 +20,10 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         
         using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{Guid.Empty}/messages/{Guid.Empty}");
         using var response = await client.SendAsync(request);
-
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>(DefaultSerializerOptions);
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
-
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         apiResponse.Error.Message.Should().Contain("Conversation");
     }
@@ -42,7 +40,7 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<EditedMessageDto>>(DefaultSerializerOptions);
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
 
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));

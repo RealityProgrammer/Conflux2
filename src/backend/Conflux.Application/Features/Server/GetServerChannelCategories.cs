@@ -19,7 +19,7 @@ public sealed class GetServerChannelCategoriesHandler(
         CancellationToken cancellationToken
     ) {
         if (!await serverMemberRepository.IsUserJoined(query.UserId, query.ServerId, cancellationToken)) {
-            return Errors.ResourceNotFound("Server", [
+            return Errors.ResourceNotFound("Community Server", [
                 new(nameof(CommunityServer.Id), query.ServerId.ToString()),
             ]);
         }

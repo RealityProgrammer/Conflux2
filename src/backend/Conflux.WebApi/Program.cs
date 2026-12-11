@@ -399,9 +399,9 @@ builder.Services.AddControllersWithViews(options => {
         if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
 
         foreach (var prop in typeInfo.Properties) {
-            if (prop.PropertyType.IsGenericType && 
-                prop.PropertyType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
-                    
+            Type propType = prop.PropertyType;
+            
+            if (propType.IsGenericType && propType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
                 prop.ShouldSerialize = static (_, value) => value is IOptional { HasValue: true };
             }
         }

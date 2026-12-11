@@ -4,8 +4,6 @@ using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Conflux.Application.Features.Server;
 
@@ -35,15 +33,23 @@ public sealed record ServerRoleCreatedNotification(
 
 public sealed class CreateServerRoleHandler(
     ICurrentUserService currentUserService,
+    ICommunityServerRepository communityServerRepository,
     ICommunityServerRoleRepository serverRoleRepository,
     IUnitOfWork unitOfWork,
     IMediator mediator
 ) : ICommandHandler<CreateServerRoleCommand, Result<ServerRoleDto>> {
     public async ValueTask<Result<ServerRoleDto>> Handle(CreateServerRoleCommand command, CancellationToken cancellationToken) {
         Guid userId = currentUserService.UserId!.Value;
+        Guid serverId = command.ServerId;
+
+        if (!await communityServerRepository.Exists(serverId, cancellationToken)) {
+            return Errors.ResourceNotFound("Community Server", [
+                new(nameof(CommunityServer.Id), serverId.ToString()),
+            ]);
+        }
         
         CommunityServerRole role = new() {
-            CommunityServerId = command.ServerId,
+            CommunityServerId = serverId,
             Name = command.Name,
             CreatorUserId = userId,
             AuthorizeLevel = 1,
@@ -53,12 +59,6 @@ public sealed class CreateServerRoleHandler(
 
         try {
             await unitOfWork.SaveChangesAsync(cancellationToken);
-        } catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } postgresException) {
-            if (postgresException.ConstraintName == "FK_CommunityServerRoles_CommunityServers_CommunityServerId") {
-                return Errors.ResourceNotFound("Community server");
-            }
-
-            return Errors.UnexpectedError();
         } catch (OperationCanceledException) {
             throw;
         } catch {
@@ -72,7 +72,7 @@ public sealed class CreateServerRoleHandler(
             role.AuthorizeLevel
         );
 
-        await mediator.Publish(new ServerRoleCreatedNotification(command.ServerId, dto), CancellationToken.None);
+        await mediator.Publish(new ServerRoleCreatedNotification(serverId, dto), CancellationToken.None);
         
         return Result<ServerRoleDto>.Success(dto);
     }

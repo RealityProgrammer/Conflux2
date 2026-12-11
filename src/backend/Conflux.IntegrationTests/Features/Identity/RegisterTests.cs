@@ -14,7 +14,7 @@ public class RegisterTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             password = "Password1!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -38,7 +38,7 @@ public class RegisterTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -63,7 +63,7 @@ public class RegisterTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Abc123!",   // 7 characters
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -88,7 +88,7 @@ public class RegisterTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email = $"{GetIsolatedName("user")}@example.com",
             password = "Abcdefgh!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 

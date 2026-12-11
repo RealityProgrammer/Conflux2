@@ -40,7 +40,7 @@ public sealed class GetServerDetailsHandler(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (serverInfo == null) {
-            return Errors.ResourceNotFound("Server", [
+            return Errors.ResourceNotFound("Community Server", [
                 new(nameof(CommunityServer.Id), serverId.ToString()),
             ]);
         }

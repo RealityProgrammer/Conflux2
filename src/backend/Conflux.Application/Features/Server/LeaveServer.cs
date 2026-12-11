@@ -32,7 +32,7 @@ public sealed class LeaveServerHandler(
             .FirstOrDefaultAsync(cancellationToken);
         
         if (member == null) {
-            return Errors.ResourceNotFound("Server member", [
+            return Errors.ResourceNotFound("Member", [
                 new(nameof(CommunityServerMember.CommunityServerId), serverId.ToString()),
                 new(nameof(CommunityServerMember.UserId), userId.ToString()),
             ]);
@@ -60,7 +60,7 @@ public sealed class LeaveServerHandler(
             return Errors.UnexpectedError();
         }
 
-	await publisher.Publish(new UserLeftServerNotification(serverId, userId, member.Id), CancellationToken.None);
+	    await publisher.Publish(new UserLeftServerNotification(serverId, userId, member.Id), CancellationToken.None);
 
         return Result.Success();
     }

@@ -16,7 +16,8 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync(
             "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest("", "")
+            new AuthenticateController.ConfirmEmailRequest("", ""), 
+            DefaultSerializerOptions
         );
         
         response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
@@ -28,7 +29,8 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync(
             "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest("a@e", "")
+            new AuthenticateController.ConfirmEmailRequest("a@e", ""), 
+            DefaultSerializerOptions
         );
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -46,7 +48,8 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync(
             "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest(user.Email, "")
+            new AuthenticateController.ConfirmEmailRequest(user.Email, ""), 
+            DefaultSerializerOptions
         );
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -73,7 +76,8 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync(
             "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest(user.Email, Base64UrlEncoder.Encode(token))
+            new AuthenticateController.ConfirmEmailRequest(user.Email, Base64UrlEncoder.Encode(token)), 
+            DefaultSerializerOptions
         );
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -105,7 +109,8 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync(
             "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest(user.Email, Base64UrlEncoder.Encode(token))
+            new AuthenticateController.ConfirmEmailRequest(user.Email, Base64UrlEncoder.Encode(token)), 
+            DefaultSerializerOptions
         );
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);

@@ -8,7 +8,8 @@ namespace Conflux.IntegrationTests.Features.Server.CreateRole;
 public sealed class RequestTests : IntegrationTestsBase {
     [Test]
     public async Task CreateRole_MissingName_Returns400() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
         request.Content = JsonContent.Create(new { });

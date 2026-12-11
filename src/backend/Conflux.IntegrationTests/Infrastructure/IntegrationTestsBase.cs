@@ -1,3 +1,4 @@
+using Conflux.Domain;
 using Conflux.Domain.Converters;
 using Conflux.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -12,6 +13,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TUnit.AspNetCore;
 using Microsoft.Extensions.Time.Testing;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
@@ -26,6 +28,19 @@ public abstract partial class IntegrationTestsBase : WebApplicationTest<WebAppli
         DefaultSerializerOptions = new(JsonSerializerDefaults.Web);
         DefaultSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         DefaultSerializerOptions.Converters.Add(new OptionalConverterFactory());
+        
+        var existingResolver = DefaultSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+        DefaultSerializerOptions.TypeInfoResolver = existingResolver.WithAddedModifier(static typeInfo => {
+            if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
+
+            foreach (var prop in typeInfo.Properties) {
+                Type propType = prop.PropertyType;
+                
+                if (propType.IsGenericType && propType.GetGenericTypeDefinition() == typeof(Optional<>)) {
+                    prop.ShouldSerialize = static (_, value) => value is IOptional { HasValue: true };
+                }
+            }
+        });
     }
 
     protected override void ConfigureTestConfiguration(IConfigurationBuilder config) {

@@ -11,6 +11,7 @@ public sealed class FieldsTests : TestsBase {
         var client = Factory.CreateClient();
 
         var user = await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using MultipartFormDataContent formContent = new MultipartFormDataContent();
         formContent.Add(new StringContent("TestUser"), "displayName");

@@ -11,19 +11,14 @@ internal sealed class AntiforgeryValidationFilter(IAntiforgery antiforgery) : IA
         if (context.ActionDescriptor.EndpointMetadata.OfType<IgnoreAntiforgeryTokenAttribute>().Any()) {
             return;
         }
-        
-        bool explicitlyRequiresValidation = 
-            context.ActionDescriptor.EndpointMetadata.OfType<ValidateAntiForgeryTokenAttribute>().Any() || 
-            context.ActionDescriptor.EndpointMetadata.OfType<AutoValidateAntiforgeryTokenAttribute>().Any();
-        
+
         var request = context.HttpContext.Request;
 
         // allow safe HTTP methods or any endpoint that explicitly require validation
         if (HttpMethods.IsGet(request.Method) ||
             HttpMethods.IsHead(request.Method) ||
             HttpMethods.IsOptions(request.Method) ||
-            HttpMethods.IsTrace(request.Method) ||
-            !explicitlyRequiresValidation
+            HttpMethods.IsTrace(request.Method)
         ) {
             return;
         }

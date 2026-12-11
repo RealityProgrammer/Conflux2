@@ -36,7 +36,7 @@ internal sealed class ServerPermissionsProvider(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (member == null) {
-            return Errors.ResourceNotFound("Community server member", [
+            return Errors.ResourceNotFound("Community Server Member", [
                 new(nameof(CommunityServerMember.CommunityServerId), serverId.ToString()),
                 new(nameof(CommunityServerMember.UserId), userId.ToString()),
             ]);
@@ -86,7 +86,7 @@ internal sealed class ServerPermissionsProvider(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (ids == null) {
-            return Errors.ResourceNotFound("Community server member", [
+            return Errors.ResourceNotFound("Community Server Member", [
                 new(nameof(CommunityServerMember.CommunityServerId), serverId.ToString()),
                 new(nameof(CommunityServerMember.Id), memberId.ToString()),
             ]);

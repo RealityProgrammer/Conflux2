@@ -66,12 +66,8 @@ public sealed class CreateServerInvitationHandler(
             }
         }
         
-        bool hasServer = await communityServerRepository
-            .AsQueryable()
-            .AnyAsync(i => i.Id == command.ServerId, cancellationToken);
-
-        if (!hasServer) {
-            return Errors.ResourceNotFound("Community server", [
+        if (!await communityServerRepository.Exists(command.ServerId, cancellationToken)) {
+            return Errors.ResourceNotFound("Community Server", [
                 new(nameof(CommunityServer.Id), command.ServerId.ToString()),
             ]);
         }

@@ -17,10 +17,11 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateRole_NoIdempotencyKey_ReturnsExpectedResponse() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
-        request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"));
+        request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"), options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -32,13 +33,14 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
 
     [Test]
     public async Task CreateRole_Idempotency_OnlyStoresOnce() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         string idempotencyKey = Guid.NewGuid().ToString();
 
         try {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
-            request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"));
+            request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"), options: DefaultSerializerOptions);
             request.Headers.Add(ResponseDropSimulatingMiddleware.HeaderName, "1");
             SetIdempotencyKey(request, idempotencyKey);
             
@@ -49,7 +51,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
         // resend
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
-            request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"));
+            request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"), options: DefaultSerializerOptions);
             SetIdempotencyKey(request, idempotencyKey);
             
             using var response = await clients[0].SendAsync(request);

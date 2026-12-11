@@ -37,7 +37,7 @@ partial class IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/register", new {
             email,
             password,
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -50,7 +50,7 @@ partial class IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/login", new {
             email = user.Email,
             password = user.Password,
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -85,7 +85,7 @@ partial class IntegrationTestsBase {
         return await client.PostAsJsonAsync("api/auth/login", new {
             email = user.Email,
             password = password ?? user.Password,
-        });
+        }, DefaultSerializerOptions);
     }
     
     protected async Task VerifyUserAccount(HttpClient client, int index) {
@@ -101,20 +101,30 @@ partial class IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/confirm-email", new AuthenticateController.ConfirmEmailRequest(
             user.Email,
             Base64UrlEncoder.Encode(token)
-        ));
+        ), DefaultSerializerOptions);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     protected async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
+        bool hasAntiforgeryToken = client.DefaultRequestHeaders.Contains("X-CSRF-TOKEN");
+
+        if (!hasAntiforgeryToken) {
+            await SetAntiforgeryToken(client);
+        }
+        
         using var setNamesResponse = await client.PostAsJsonAsync("api/users/me/names", new {
             userName = GetIsolatedName(userName),
             displayName = displayName ?? userName,
-        });
+        }, DefaultSerializerOptions);
         setNamesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         
         using var lockResponse = await client.PostAsync("api/users/me/lock-name", null);
         lockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        if (!hasAntiforgeryToken) {
+            RemoveAntiforgeryToken(client);
+        }
     }
 
     protected async Task<TestUser> QuickSetupUser(HttpClient client, int index, string? userName = null, string? displayName = null) {
@@ -124,5 +134,29 @@ partial class IntegrationTestsBase {
         await SetUserInitialProfile(client, userName ?? $"TestUser{index}", displayName);
 
         return user;
+    }
+    
+    protected async Task<IReadOnlyList<HttpClient>> QuickSetupUserClients(params IReadOnlyList<int> userIndices) {
+        if (userIndices.Count == 0) {
+            return [];
+        }
+        
+        HttpClient?[] clients = new HttpClient?[userIndices.Count];
+        HashSet<int> initializedUsers = [];
+
+        for (int i = 0; i < userIndices.Count; i++) {
+            int userIndex = userIndices[i];
+            var client = Factory.CreateClient();
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            clients[i] = client;
+
+            if (initializedUsers.Add(userIndex)) {
+                await QuickSetupUser(client, userIndex);
+            } else {
+                await LoginUser(client, userIndex);
+            }
+        }
+
+        return clients!;
     }
 }

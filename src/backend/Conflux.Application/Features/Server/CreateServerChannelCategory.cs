@@ -51,7 +51,7 @@ public sealed class CreateServerChannelCategoryHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
         } catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } postgresException) {
             if (postgresException.ConstraintName == "FK_ChannelCategories_CommunityServers_CommunityServerId") {
-                return Errors.ResourceNotFound("Community server");
+                return Errors.ResourceNotFound("Community Server");
             }
 
             return Errors.UnexpectedError();

@@ -15,7 +15,7 @@ public sealed record UpdateMemberRolesCommand(
 ) : ICommand<Result>, IServerMemberInteractCommand {
     public IEnumerable<ServerPermission> RequiredPermissions => [
         ServerPermission.ManageMembers, 
-        ServerPermission.UpdateMemberRoles
+        ServerPermission.UpdateMemberRoles,
     ];
 }
 
@@ -50,8 +50,6 @@ public sealed class UpdateMemberRolesHandler(
             ]);
         }
         
-        var defaultRole = updatingMember.CommunityServer.Roles.First(r => r.SpecialRoleType == SpecialRoleType.Default);
-        
         // apply removal
         if (command.RemoveRoleIds is { Count: > 0 } removeRoleIds) {
             foreach (var roleId in removeRoleIds) {
@@ -75,8 +73,10 @@ public sealed class UpdateMemberRolesHandler(
             }
         }
         
-        // recalculate highest authorization role
+        // recalculate the highest authorization role
         if (updatingMember.Roles.Count == 0) {
+            var defaultRole = updatingMember.CommunityServer.Roles.First(r => r.SpecialRoleType == SpecialRoleType.Default);
+
             updatingMember.HighestAuthorizeRole = defaultRole;
             updatingMember.HighestAuthorizeLevel = defaultRole.AuthorizeLevel;
         } else {

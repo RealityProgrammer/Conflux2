@@ -10,7 +10,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
     public async Task SetNames_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync("api/users/me/names", new object());
+        using var response = await client.PostAsJsonAsync<object?>("api/users/me/names", null);
         
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -21,7 +21,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
 
         await CreateAndAuthenticateUser(client, 1);
 
-        using var response = await client.PostAsJsonAsync("api/users/me/names", new object());
+        using var response = await client.PostAsJsonAsync<object?>("api/users/me/names", null);
         
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -33,10 +33,11 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         await CreateUser(client, 1);
         await VerifyUserAccount(client, 1);
         await LoginUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
             displayName = "TestUser",
-        });
+        }, DefaultSerializerOptions);
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -52,10 +53,11 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         await CreateUser(client, 1);
         await VerifyUserAccount(client, 1);
         await LoginUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
             userName = "TestUser",
-        });
+        }, DefaultSerializerOptions);
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -71,11 +73,12 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         await CreateUser(client, 1);
         await VerifyUserAccount(client, 1);
         var user = await LoginUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var response = await client.PostAsJsonAsync("api/users/me/names", new {
             userName = "TestUser",
             displayName = "TestUser",
-        });
+        }, DefaultSerializerOptions);
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -92,8 +95,9 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
     [Test]
     public async Task LockInitialProfile_Unauthorized_Returns401() {
         var client = Factory.CreateClient();
+        await SetAntiforgeryToken(client);
         
-        using var response = await client.PostAsJsonAsync("api/users/me/lock-name", new object());
+        using var response = await client.PostAsJsonAsync<object?>("api/users/me/lock-name", null);
         
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -103,6 +107,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         await CreateAndAuthenticateUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var response = await client.PostAsync("api/users/me/lock-name", null);
         
@@ -116,6 +121,7 @@ public sealed class SetupInitialProfileTests : IntegrationTestsBase {
         await CreateUser(client, 1);
         await VerifyUserAccount(client, 1);
         var user = await LoginUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var response = await client.PostAsync("api/users/me/lock-name", null);
         

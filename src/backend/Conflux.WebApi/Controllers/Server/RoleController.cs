@@ -6,6 +6,7 @@ using Conflux.WebApi.Attributes;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Frozen;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
@@ -37,14 +38,14 @@ public sealed class RoleController(
     public async Task<ActionResult<ApiResponse<ServerRoleDto>>> UpdateRole(
         Guid serverId, 
         Guid roleId, 
-        [FromBody] PatchRoleRequest request
+        [FromBody] UpdateRoleRequest request
     ) {
         var result = await sender.Send(new UpdateServerRoleCommand(
             serverId, 
             roleId,
             request.Name,
             request.AuthorizeLevel,
-            request.PermissionStates
+            request.PermissionStates ?? FrozenDictionary<ServerPermission, PermissionState>.Empty
         ));
 
         if (result.IsSuccess) {
@@ -53,6 +54,7 @@ public sealed class RoleController(
         
         return result.Error.Code switch {
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
@@ -75,9 +77,9 @@ public sealed class RoleController(
     
     public sealed record CreateRoleRequest(string Name);
 
-    public sealed record PatchRoleRequest(
+    public sealed record UpdateRoleRequest(
         Domain.Optional<string> Name,
         Domain.Optional<int> AuthorizeLevel,
-        IReadOnlyDictionary<ServerPermission, PermissionState> PermissionStates
+        IReadOnlyDictionary<ServerPermission, PermissionState>? PermissionStates
     );
 }

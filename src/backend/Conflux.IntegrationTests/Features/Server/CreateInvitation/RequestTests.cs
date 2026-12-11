@@ -9,14 +9,15 @@ namespace Conflux.IntegrationTests.Features.Server.CreateInvitation;
 public sealed class RequestTests : IntegrationTestsBase {
     [Test]
     public async Task CreateInvitation_MissingServerId_Returns400() {
-        (var clients, _) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        await SetAntiforgeryToken(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
         request.Content = JsonContent.Create(new {
             maxUses = 1,
             expireAfter = InvitationExpireAfter.FifteenMinutes,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -37,14 +38,15 @@ public sealed class RequestTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateInvitation_MissingMaxUses_Returns200() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
         request.Content = JsonContent.Create(new {
             serverId = serverDto.Id,
             expireAfter = InvitationExpireAfter.FifteenMinutes,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -52,7 +54,8 @@ public sealed class RequestTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateInvitation_NullMaxUses_Returns200() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
@@ -60,7 +63,7 @@ public sealed class RequestTests : IntegrationTestsBase {
             serverId = serverDto.Id,
             maxUses = (int?)null,
             expireAfter = InvitationExpireAfter.FifteenMinutes,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -68,14 +71,15 @@ public sealed class RequestTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateInvitation_MissingExpireAfter_Returns200() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
         request.Content = JsonContent.Create(new {
             serverId = serverDto.Id,
             maxUses = 1,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -83,7 +87,8 @@ public sealed class RequestTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateInvitation_UndefinedExpireAfter_Returns400() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
@@ -91,7 +96,7 @@ public sealed class RequestTests : IntegrationTestsBase {
             serverId = serverDto.Id,
             maxUses = 1,
             expireAfter = (InvitationExpireAfter)int.MaxValue,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);

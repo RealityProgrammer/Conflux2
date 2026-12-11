@@ -11,6 +11,7 @@ public sealed class LogicTests : IntegrationTestsBase {
     public async Task CreateInvitation_NoServer_Returns400() {
         var client = Factory.CreateClient();
         await QuickSetupUser(client, 1);
+        await SetAntiforgeryToken(client);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
@@ -18,7 +19,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             Guid.Empty,
             1,
             InvitationExpireAfter.FiveMinutes
-        ));
+        ), options: DefaultSerializerOptions);
         
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -26,12 +27,13 @@ public sealed class LogicTests : IntegrationTestsBase {
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
-        apiResponse.Error.Message.Should().MatchRegex("[sS]erver");
+        apiResponse.Error.Message.Should().Contain("Server");
     }
     
     [Test]
     public async Task CreateInvitation_Successful_ReturnsExpectedResponse() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request);
@@ -39,7 +41,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             serverDto.Id,
             1,
             InvitationExpireAfter.FiveMinutes
-        ));
+        ), options: DefaultSerializerOptions);
         
         using var response = await clients[0].SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -52,7 +54,8 @@ public sealed class LogicTests : IntegrationTestsBase {
 
     [Test]
     public async Task CreateInvitation_MultipleInfiniteInvitation_ReturnsSameInvitation() {
-        (var clients, var serverDto) = await QuickSetupServerScenario(1, 0, "TestServer");
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
 
         using var request1 = new HttpRequestMessage(HttpMethod.Post, "api/invitations");
         SetIdempotencyKey(request1);
@@ -60,7 +63,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             serverId = serverDto.Id,
             maxUses = (int?)null,
             expireAfter = InvitationExpireAfter.Infinite,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response1 = await clients[0].SendAsync(request1);
         response1.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -78,7 +81,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             serverId = serverDto.Id,
             maxUses = (int?)null,
             expireAfter = InvitationExpireAfter.Infinite,
-        });
+        }, options: DefaultSerializerOptions);
         
         using var response2 = await clients[0].SendAsync(request2);
         response2.StatusCode.Should().Be(HttpStatusCode.Created);

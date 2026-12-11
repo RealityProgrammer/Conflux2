@@ -80,7 +80,9 @@ public sealed class ServerController(
     }
     
     [HttpGet("{serverId:guid}/details/authorize")]
-    public async Task<ActionResult<ApiResponse<ServerMemberAuthorizeInfoDto>>> GetServerMemberAuthorizeInfo(Guid serverId) {
+    public async Task<ActionResult<ApiResponse<ServerMemberAuthorizeInfoDto>>> GetServerMemberAuthorizeInfo(
+        Guid serverId
+    ) {
         var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
         if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out Guid userId)) {
@@ -99,7 +101,7 @@ public sealed class ServerController(
         };
     }
 
-    [HttpDelete("{serverId:guid}")]
+    [HttpDelete("{serverId:guid}"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> LeaveServer(Guid serverId) {
         var result = await mediator.Send(new LeaveServerCommand(serverId));
         

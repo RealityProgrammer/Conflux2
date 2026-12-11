@@ -28,8 +28,7 @@ internal sealed class RequireServerPermissionsMiddleware(FieldDelegate next, IEn
         // extract the server id from the parent server 
         if (context.Parent<CommunityServerMember>() is { } member) {
             serverId = member.CommunityServerId;    // if Guid.Empty is 0
-        }
-        else if (context.ArgumentValue<Guid?>("serverId") is { } serverIdArgument) {
+        } else if (context.ArgumentValue<Guid?>("serverId") is { } serverIdArgument) {
             // hope the argument exists
             serverId = serverIdArgument;
         }

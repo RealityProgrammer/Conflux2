@@ -15,7 +15,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
             newPassword = "Password2!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -28,7 +28,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             newPassword = "Password2!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -54,7 +54,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
 
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "Password1!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -81,7 +81,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = "abcdef123456",
             newPassword = "Password2!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -108,7 +108,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = user.Password,
             newPassword = "Abc123!",    // 7 characters
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -135,7 +135,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = user.Password,
             newPassword = "Abcdefgh!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -161,7 +161,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = user.Password,
             newPassword = "Abcd1234",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -188,7 +188,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = user.Password,
             newPassword = "abcd1234!",
-        });
+        }, DefaultSerializerOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -215,7 +215,7 @@ public class ChangePasswordTests : IntegrationTestsBase {
         using var response = await client.PostAsJsonAsync("api/auth/change-password", new {
             oldPassword = testUser.Password,
             newPassword = "Password2!",
-        });
+        }, DefaultSerializerOptions);
     
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     

@@ -36,7 +36,7 @@ public sealed class LogicTests : IntegrationTestsBase {
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
         
-        ServerIdentityDto serverDto = await QuickSetupServer(client1, "TestServer", new("avatar.png", stream));
+        ServerIdentityDto serverDto = await CreateServer(client1, "TestServer", new("avatar.png", stream));
         
         serverDto.Name.Should().Be("TestServer");
         serverDto.AvatarVersion.Should().Be(1);
