@@ -49,10 +49,7 @@ public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProf
     }
 }
 
-public sealed class UpdateProfileResult {
-    public Optional<int?> AvatarVersion { get; set; }
-    public Optional<int?> BannerVersion { get; set; }
-}
+public sealed record UpdateProfileResult(Optional<int?> AvatarVersion, Optional<int?> BannerVersion);
 
 public sealed class UpdateProfileHandler(
     ICurrentUserService currentUserService,
@@ -172,9 +169,6 @@ public sealed class UpdateProfileHandler(
             }
         }
 
-        return Result<UpdateProfileResult>.Success(new() {
-            AvatarVersion = avatarVersion,
-            BannerVersion = bannerVersion,
-        });
+        return Result<UpdateProfileResult>.Success(new(avatarVersion, bannerVersion));
     }
 }

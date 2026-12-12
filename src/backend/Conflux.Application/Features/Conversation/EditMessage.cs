@@ -216,7 +216,7 @@ public sealed class EditMessageHandler(
         EditedMessageDto dto = new(
             body.HasValue ? body.Value : Optional<string?>.Undefined, 
             addAttachments.Count == 0 && removeAttachmentIds.Count == 0 ? 
-                Optional<IReadOnlyCollection<MessageAttachmentDto>>.Undefined : 
+                Optional<IReadOnlyList<MessageAttachmentDto>>.Undefined : 
                 message.Attachments.Adapt<List<MessageAttachmentDto>>()
         );
 

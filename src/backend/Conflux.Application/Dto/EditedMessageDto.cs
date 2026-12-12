@@ -5,5 +5,5 @@ namespace Conflux.Application.Dto;
 
 public sealed record EditedMessageDto(
     Optional<string?> Body, 
-    Optional<IReadOnlyCollection<MessageAttachmentDto>> Attachments
+    Optional<IReadOnlyList<MessageAttachmentDto>> Attachments
 );
