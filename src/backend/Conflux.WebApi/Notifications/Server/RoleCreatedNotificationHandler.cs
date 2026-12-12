@@ -18,7 +18,7 @@ internal sealed class RoleCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageRole);
+        string groupName = SignalRGroupNames.GetServerPermissionGroupName(notification.ServerId, ServerPermission.ManageRoles);
 
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)

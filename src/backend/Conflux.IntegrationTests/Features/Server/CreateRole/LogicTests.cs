@@ -29,6 +29,67 @@ public sealed class LogicTests : IntegrationTestsBase {
         apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
         apiResponse.Error.Message.Should().Contain("Server");
     }
+
+    [Test]
+    [Arguments(PermissionState.Disable, PermissionState.Disable)]
+    [Arguments(PermissionState.Enable, PermissionState.Disable)]
+    [Arguments(PermissionState.Disable, PermissionState.Enable)]
+    public async Task CreateRole_InsufficientPermissions_Returns403(PermissionState manageRole, PermissionState createRole) {
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role = await CreateServerRole(clients[0], serverDto.Id, "Role01");
+        await UpdateServerRole(clients[0], serverDto.Id, role.Id, new(
+            Optional<string>.Undefined,
+            Optional<int>.Undefined, 
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRoles] = manageRole,
+                [ServerPermission.CreateRole] = createRole,
+            }
+        ));
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
+        request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role02"), options: DefaultSerializerOptions);
+        SetIdempotencyKey(request);
+            
+        using var response = await clients[1].SendAsync(request);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<ServerRoleDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("permission");
+    }
+    
+    [Test]
+    public async Task CreateRole_SufficientPermissions_Returns201() {
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role = await CreateServerRole(clients[0], serverDto.Id, "Role01");
+        await UpdateServerRole(clients[0], serverDto.Id, role.Id, new(
+            Optional<string>.Undefined,
+            Optional<int>.Undefined, 
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRoles] = PermissionState.Enable,
+                [ServerPermission.CreateRole] = PermissionState.Enable,
+            }
+        ));
+
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role.Id]);
+        
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
+        request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role02"), options: DefaultSerializerOptions);
+        SetIdempotencyKey(request);
+            
+        using var response = await clients[1].SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
     
     [Test]
     public async Task CreateRole_Successful_ExecutesExpectedWorkflow() {

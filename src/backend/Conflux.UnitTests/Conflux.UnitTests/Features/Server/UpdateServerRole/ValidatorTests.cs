@@ -1,4 +1,5 @@
 using Conflux.Application.Features.Server;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 
 namespace Conflux.UnitTests.Features.Server.UpdateServerRole;
@@ -51,7 +52,7 @@ public sealed class ValidatorTests {
     }
     
     [Test]
-    [Arguments(-1, false), Arguments(0, true), Arguments(1, true), Arguments(499_999, true), Arguments(500_000, true), Arguments(500_001, false)]
+    [Arguments(-1, false), Arguments(0, true), Arguments(1, true), Arguments(CommunityServerRole.MaxAuthorizeLevel - 1, true), Arguments(CommunityServerRole.MaxAuthorizeLevel, true), Arguments(CommunityServerRole.MaxAuthorizeLevel + 1, false)]
     public void Validator_AuthorizeLevel_MatchesExpectedValidity(int value, bool expectedValid) {
         var command = new UpdateServerRoleCommand(Guid.Empty, Guid.Empty, "test", value, new Dictionary<ServerPermission, PermissionState>());
         

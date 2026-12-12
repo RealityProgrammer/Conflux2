@@ -15,7 +15,10 @@ public sealed record UpdateServerRoleCommand(
     Optional<int> AuthorizeLevel,
     IReadOnlyDictionary<ServerPermission, PermissionState> PermissionStates
 ) : ICommand<Result<ServerRoleDto>>, IServerCommand {
-    public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.UpdateRole];
+    public IEnumerable<ServerPermission> RequiredPermissions => [
+        ServerPermission.ManageRoles, 
+        ServerPermission.UpdateRole
+    ];
 }
 
 public sealed class UpdateServerRoleCommandValidator : AbstractValidator<UpdateServerRoleCommand> {
@@ -25,8 +28,8 @@ public sealed class UpdateServerRoleCommandValidator : AbstractValidator<UpdateS
             .WithMessage(string.Format(ValidationMessages.StringLengthBetween_Format, 1, 32));
         
         RuleFor(c => c.AuthorizeLevel)
-            .Must(level => !level.HasValue || level.Value is >= 0 and <= 500_000)
-            .WithMessage(string.Format(ValidationMessages.NumericalValueBetweenInclusive_Format, 0, 500_000));
+            .Must(level => !level.HasValue || level.Value is >= 0 and <= CommunityServerRole.MaxAuthorizeLevel)
+            .WithMessage(string.Format(ValidationMessages.NumericalValueBetweenInclusive_Format, 0, CommunityServerRole.MaxAuthorizeLevel));
     }
 }
 
@@ -91,6 +94,10 @@ public sealed class UpdateServerRoleHandler(
         if (updatingRole.AuthorizeLevel >= executorPermissionsResult.Value!.AuthorizeLevel) {
             return Errors.Forbidden("Updating role with authorize level higher or equals to yours is not allowed.");
         }
+
+        if (command.AuthorizeLevel.HasValue && command.AuthorizeLevel.Value >= executorPermissionsResult.Value!.AuthorizeLevel) {
+            return Errors.Forbidden("Updating role to authorize level value higher or equals to yours is not allowed.");
+        }
         
         if (command.Name.HasValue) {
             updatingRole.Name = command.Name.Value!;
@@ -130,8 +137,7 @@ public sealed class UpdateServerRoleHandler(
                     if (existingRecord != null) {
                         updatingRole.Permissions.Remove(existingRecord);
                     }
-                } 
-                else {
+                } else {
                     // overwrite or add new record depend on the existing record exist
                     if (existingRecord != null) {
                         existingRecord.State = newState;

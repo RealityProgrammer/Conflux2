@@ -1,5 +1,6 @@
 using Conflux.Application.Enums;
 using Conflux.Application.Features.Server;
+using Conflux.Domain.Entities;
 
 namespace Conflux.UnitTests.Features.Server.CreateServerInvitation;
 

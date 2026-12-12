@@ -44,7 +44,7 @@ public sealed class DeleteRoleTests : IntegrationTestsBase {
             Optional<string>.Undefined, 
             50,
             new Dictionary<ServerPermission, PermissionState> {
-                [ServerPermission.ManageRole] = PermissionState.Enable,
+                [ServerPermission.ManageRoles] = PermissionState.Enable,
                 [ServerPermission.DeleteRole] = PermissionState.Enable,
             }
         ));
@@ -67,6 +67,84 @@ public sealed class DeleteRoleTests : IntegrationTestsBase {
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
         apiResponse.Error.Message.Should().MatchRegex("[Aa]uthorize [Ll]evel");
+    }
+    
+    [Test]
+    [Arguments(PermissionState.Disable, PermissionState.Disable)]
+    [Arguments(PermissionState.Enable, PermissionState.Disable)]
+    [Arguments(PermissionState.Disable, PermissionState.Enable)]
+    public async Task DeleteRole_InsufficientPermissions_Returns403(PermissionState manageRole, PermissionState deleteRole) {
+        // setup owner, updater, roles and configurations.
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role1");
+        var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role2");
+
+        await UpdateServerRole(clients[0], serverDto.Id, role1.Id, new(
+            Optional<string>.Undefined, 
+            100,
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRoles] = manageRole,
+                [ServerPermission.DeleteRole] = deleteRole,
+            }
+        ));
+        
+        await UpdateServerRole(clients[0], serverDto.Id, role2.Id, new(
+            Optional<string>.Undefined, 
+            50,
+            null
+        ));
+
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role1.Id]);
+        
+        // act
+        using var response = await clients[1].DeleteAsync( $"api/communities/{serverDto.Id}/roles/{role2.Id}");
+        
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("permission");
+    }
+    
+    [Test]
+    public async Task DeleteRole_SufficientPermissions_Returns403() {
+        // setup owner, updater, roles and configurations.
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role1");
+        var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role2");
+
+        await UpdateServerRole(clients[0], serverDto.Id, role1.Id, new(
+            Optional<string>.Undefined, 
+            100,
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRoles] = PermissionState.Enable,
+                [ServerPermission.DeleteRole] = PermissionState.Enable,
+            }
+        ));
+        
+        await UpdateServerRole(clients[0], serverDto.Id, role2.Id, new(
+            Optional<string>.Undefined, 
+            50,
+            null
+        ));
+
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role1.Id]);
+        
+        // act
+        using var response = await clients[1].DeleteAsync( $"api/communities/{serverDto.Id}/roles/{role2.Id}");
+        
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
     
     [Test]

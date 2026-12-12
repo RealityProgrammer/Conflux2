@@ -11,7 +11,7 @@ public sealed record CreateServerRoleCommand(
     Guid ServerId,
     string Name
 ) : ICommand<Result<ServerRoleDto>>, IServerCommand {
-    public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.CreateRole];
+    public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.ManageRoles, ServerPermission.CreateRole];
 }
 
 public sealed class CreateServerRoleCommandValidator : AbstractValidator<CreateServerRoleCommand> {

@@ -1,7 +1,7 @@
 namespace Conflux.Domain.Enums;
 
 public enum ServerPermission {
-    ManageRole,
+    ManageRoles,
     CreateRole,
     UpdateRole,
     DeleteRole,

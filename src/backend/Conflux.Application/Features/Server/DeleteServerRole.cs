@@ -11,7 +11,10 @@ public sealed record DeleteServerRoleCommand(
     Guid ServerId,
     Guid RoleId
 ) : ICommand<Result>, IServerCommand {
-    public IEnumerable<ServerPermission> RequiredPermissions => [ServerPermission.DeleteRole];
+    public IEnumerable<ServerPermission> RequiredPermissions => [
+        ServerPermission.ManageRoles,
+        ServerPermission.DeleteRole,
+    ];
 }
 
 public sealed record ServerRoleDeletedNotification(

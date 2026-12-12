@@ -133,7 +133,7 @@ public sealed class LogicTests : IntegrationTestsBase {
     [Arguments(PermissionState.Disable, PermissionState.Disable)]
     [Arguments(PermissionState.Enable, PermissionState.Disable)]
     [Arguments(PermissionState.Enable, PermissionState.Enable)]
-    public async Task UpdateRole_InsufficientPermission_Returns403(PermissionState manageRole, PermissionState updateRole) {
+    public async Task UpdateRole_InsufficientPermissions_Returns403(PermissionState manageRole, PermissionState updateRole) {
         // owner and updater
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
@@ -157,7 +157,7 @@ public sealed class LogicTests : IntegrationTestsBase {
                 Optional<string>.Undefined,
                 Optional<int>.Undefined, 
                 new Dictionary<ServerPermission, PermissionState> {
-                    [ServerPermission.ManageRole] = manageRole,
+                    [ServerPermission.ManageRoles] = manageRole,
                     [ServerPermission.UpdateRole] = updateRole,
                 }
             ),
@@ -170,6 +170,50 @@ public sealed class LogicTests : IntegrationTestsBase {
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
         apiResponse.Error.Message.Should().Contain("permission");
+    }
+    
+    [Test]
+    public async Task UpdateRole_SufficientPermission_Returns403() {
+        // owner and updater
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role1");
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role1.Id]);
+        
+        var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role2");
+
+        await UpdateServerRole(clients[0], serverDto.Id, role1.Id, new(
+            Optional<string>.Undefined,
+            50,
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRoles] = PermissionState.Enable,
+                [ServerPermission.UpdateRole] = PermissionState.Enable,
+            }
+        ));
+        
+        await UpdateServerRole(clients[0], serverDto.Id, role2.Id, new(
+            Optional<string>.Undefined,
+            25,
+            null
+        ));
+        
+        using var response = await clients[1].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{role2.Id}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined,
+                Optional<int>.Undefined, 
+                new Dictionary<ServerPermission, PermissionState> {
+                    [ServerPermission.ManageRoles] = PermissionState.Enable,
+                    [ServerPermission.UpdateRole] = PermissionState.Enable,
+                }
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
     
     [Test]
@@ -348,7 +392,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             Optional<string>.Undefined, 
             50,
             new Dictionary<ServerPermission, PermissionState> {
-                [ServerPermission.ManageRole] = PermissionState.Enable,
+                [ServerPermission.ManageRoles] = PermissionState.Enable,
                 [ServerPermission.UpdateRole] = PermissionState.Enable,
             }
         ));
@@ -379,5 +423,66 @@ public sealed class LogicTests : IntegrationTestsBase {
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
         apiResponse.Error.Message.Should().MatchRegex("[Aa]uthorize [Ll]evel");
+    }
+    
+    [Test]
+    public async Task UpdateRole_UpdateHigherAuthorizeLevelValue_Returns403() {
+        // simulating the scenario that can cause privilege escalation.
+        
+        // setup owner, updater, roles and configurations.
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role1");
+        var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role2");
+        
+        // role 1 disable (mostly) everything, role 2 enable everything, so effective permissions of user
+        // is nothing beside role update, UpdateRole should prevent user to update role 2 to higher authorize
+        // value, which overwrite the disable everything
+
+        var perms = Enum.GetValues<ServerPermission>()
+            .ToDictionary(p => p, _ => PermissionState.Disable);
+        
+        perms[ServerPermission.ManageRoles] = PermissionState.Enable;
+        perms[ServerPermission.UpdateRole] = PermissionState.Enable;
+
+        await UpdateServerRole(clients[0], serverDto.Id, role1.Id, new(
+            Optional<string>.Undefined, 
+            50,
+            perms
+        ));
+        
+        await UpdateServerRole(clients[0], serverDto.Id, role2.Id, new(
+            Optional<string>.Undefined, 
+            40,
+            Enum.GetValues<ServerPermission>().ToDictionary(p => p, _ => PermissionState.Enable)
+        ));
+
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role1.Id, role2.Id]);
+        
+        // act
+        using var response = await clients[1].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{role2.Id}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined,
+                25, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().MatchRegex("[Aa]uthorize [Ll]evel");
+
+        var authorizeInfo = await GetServerMemberAuthorizeInfo(clients[1], serverDto.Id);
+        authorizeInfo.EffectivePermissions.Should().BeEmpty();
+        authorizeInfo.AuthorizeLevel.Should().Be(50);
     }
 }
