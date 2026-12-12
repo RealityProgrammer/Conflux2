@@ -13,6 +13,29 @@ namespace Conflux.IntegrationTests.Features.Server.UpdateRole;
 
 public sealed class LogicTests : IntegrationTestsBase {
     [Test]
+    public async Task UpdateRole_NonExistingRole_Returns400() {
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
+        
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{Guid.Empty}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined, 
+                Optional<int>.Undefined, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
+        apiResponse.Error.Message.Should().MatchRegex("[Rr]ole");
+    }
+    
+    [Test]
     [Arguments(SpecialRoleType.Default)]
     public async Task UpdateRole_RenameSpecialRole_Returns403(SpecialRoleType type) {
         var clients = await QuickSetupUserClients(0);
@@ -308,5 +331,53 @@ public sealed class LogicTests : IntegrationTestsBase {
 
         authorizeData.AuthorizeLevel.Should().Be(-1);
         authorizeData.EffectivePermissions.Should().Contain(ServerPermission.SendMessage);
+    }
+    
+    [Test]
+    public async Task UpdateRole_RoleWithHigherAuthorizeLevel_Returns403() {
+        // setup owner, updater, roles and configurations.
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role1");
+        var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role2");
+
+        await UpdateServerRole(clients[0], serverDto.Id, role1.Id, new(
+            Optional<string>.Undefined, 
+            50,
+            new Dictionary<ServerPermission, PermissionState> {
+                [ServerPermission.ManageRole] = PermissionState.Enable,
+                [ServerPermission.UpdateRole] = PermissionState.Enable,
+            }
+        ));
+        
+        await UpdateServerRole(clients[0], serverDto.Id, role2.Id, new(
+            Optional<string>.Undefined, 
+            100,
+            null
+        ));
+
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role1.Id]);
+        
+        // act
+        using var response = await clients[1].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{role2.Id}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined,
+                25, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().MatchRegex("[Aa]uthorize [Ll]evel");
     }
 }

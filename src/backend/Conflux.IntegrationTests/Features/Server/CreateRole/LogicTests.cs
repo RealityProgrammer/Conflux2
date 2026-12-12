@@ -35,6 +35,8 @@ public sealed class LogicTests : IntegrationTestsBase {
         // owner, member without ManageRoles permission, setup listener connection
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
         
         await using var ownerHub = BuildHubConnection(clients[0]);
         

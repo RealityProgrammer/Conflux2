@@ -13,14 +13,9 @@ internal sealed class RoleDeletedNotificationHandler(
     IHttpContextAccessor httpContextAccessor
 ) : INotificationHandler<ServerRoleDeletedNotification> {
     public async ValueTask Handle(ServerRoleDeletedNotification notification, CancellationToken cancellationToken) {
-        string? connectionId = 
-            httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
-
         string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
-        var target = string.IsNullOrEmpty(connectionId)
-            ? hubContext.Clients.Group(groupName)
-            : hubContext.Clients.GroupExcept(groupName, connectionId);
+        var target = hubContext.Clients.Group(groupName);
 
         ServerRoleDeletedEvent @event = new(notification.ServerId, notification.RoleId);
         await target.ServerRoleDeleted(@event, cancellationToken);

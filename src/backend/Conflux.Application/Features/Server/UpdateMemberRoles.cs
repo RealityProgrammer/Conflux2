@@ -34,58 +34,56 @@ public sealed class UpdateMemberRolesHandler(
 ) : ICommandHandler<UpdateMemberRolesCommand, Result> {
     public async ValueTask<Result> Handle(UpdateMemberRolesCommand command, CancellationToken cancellationToken) {
         var serverId = command.ServerId;
-        var updatingMemberUserId = command.InteractMemberUserId;
+        var updatedMemberUserId = command.InteractMemberUserId;
         
-        var updatingMember = await memberRepository.AsQueryable()
-            .Where(m => m.CommunityServerId == serverId && m.UserId == updatingMemberUserId)
+        var updatedMember = await memberRepository.AsQueryable()
+            .Where(m => m.CommunityServerId == serverId && m.UserId == updatedMemberUserId)
             .Include(m => m.Roles)
             .Include(m => m.CommunityServer)
             .ThenInclude(m => m.Roles)
             .FirstOrDefaultAsync(cancellationToken);
         
-        if (updatingMember == null) {
+        if (updatedMember == null) {
             return Errors.ResourceNotFound("Server member", [
                 new(nameof(CommunityServerMember.CommunityServerId), serverId.ToString()),
-                new(nameof(CommunityServerMember.UserId), updatingMemberUserId.ToString()),
+                new(nameof(CommunityServerMember.UserId), updatedMemberUserId.ToString()),
             ]);
         }
         
         // apply removal
         if (command.RemoveRoleIds is { Count: > 0 } removeRoleIds) {
-            
-            
             foreach (var roleId in removeRoleIds) {
-                var roleToRemove = updatingMember.Roles.FirstOrDefault(r => r.Id == roleId);
+                var roleToRemove = updatedMember.Roles.FirstOrDefault(r => r.Id == roleId);
                 
                 // only allow removal non-special roles
                 if (roleToRemove is { SpecialRoleType: SpecialRoleType.None }) {
-                    updatingMember.Roles.Remove(roleToRemove);
+                    updatedMember.Roles.Remove(roleToRemove);
                 }
             }
         }
         
         // apply add
         if (command.AddRoleIds is { Count: > 0 } addRoleIds) {
-            var rolesToAdd = updatingMember.CommunityServer.Roles
-                .Where(r => r.SpecialRoleType == SpecialRoleType.None && addRoleIds.Contains(r.Id) && updatingMember.Roles.All(mr => mr.Id != r.Id))
+            var rolesToAdd = updatedMember.CommunityServer.Roles
+                .Where(r => r.SpecialRoleType == SpecialRoleType.None && addRoleIds.Contains(r.Id) && updatedMember.Roles.All(mr => mr.Id != r.Id))
                 .ToList();
 
             foreach (var roleToAdd in rolesToAdd) {
-                updatingMember.Roles.Add(roleToAdd);
+                updatedMember.Roles.Add(roleToAdd);
             }
         }
         
         // recalculate the highest authorization role
-        if (updatingMember.Roles.Count == 0) {
-            var defaultRole = updatingMember.CommunityServer.Roles.First(r => r.SpecialRoleType == SpecialRoleType.Default);
+        if (updatedMember.Roles.Count == 0) {
+            var defaultRole = updatedMember.CommunityServer.Roles.First(r => r.SpecialRoleType == SpecialRoleType.Default);
 
-            updatingMember.HighestAuthorizeRole = defaultRole;
-            updatingMember.HighestAuthorizeLevel = defaultRole.AuthorizeLevel;
+            updatedMember.HighestAuthorizeRole = defaultRole;
+            updatedMember.HighestAuthorizeLevel = defaultRole.AuthorizeLevel;
         } else {
-            var highest = updatingMember.Roles.OrderByDescending(r => r.AuthorizeLevel).First();
+            var highest = updatedMember.Roles.OrderByDescending(r => r.AuthorizeLevel).First();
             
-            updatingMember.HighestAuthorizeRole = highest;
-            updatingMember.HighestAuthorizeLevel = highest.AuthorizeLevel;
+            updatedMember.HighestAuthorizeRole = highest;
+            updatedMember.HighestAuthorizeLevel = highest.AuthorizeLevel;
         }
 
         try {
@@ -97,8 +95,8 @@ public sealed class UpdateMemberRolesHandler(
             return Errors.UnexpectedError();
         }
 
-        await serverMemberAuthorizeInfoCacheService.DeleteUserAuthorizeInfo(serverId, updatingMemberUserId, CancellationToken.None);
-        await mediator.Publish(new MemberRolesUpdatedNotification(updatingMember.CommunityServerId, updatingMember.UserId, updatingMember.Id), CancellationToken.None);
+        await serverMemberAuthorizeInfoCacheService.DeleteUserAuthorizeInfo(serverId, updatedMemberUserId, CancellationToken.None);
+        await mediator.Publish(new MemberRolesUpdatedNotification(updatedMember.CommunityServerId, updatedMember.UserId, updatedMember.Id), CancellationToken.None);
             
         return Result.Success();
     }

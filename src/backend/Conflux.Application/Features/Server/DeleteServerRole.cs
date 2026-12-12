@@ -20,35 +20,56 @@ public sealed record ServerRoleDeletedNotification(
 ) : INotification;
 
 public sealed class DeleteServerRoleHandler(
+    ICurrentUserService currentUserService,
     ICommunityServerRoleRepository serverRoleRepository,
     IServerRoleVersioningService serverRoleVersioningService,
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider,
     IServerMemberRepository serverMemberRepository,
     IUnitOfWork unitOfWork,
     IPublisher publisher,
     ILogger<DeleteServerRoleHandler> logger
 ) : ICommandHandler<DeleteServerRoleCommand, Result> {
     public async ValueTask<Result> Handle(DeleteServerRoleCommand command, CancellationToken cancellationToken) {
+        if (currentUserService.UserId is not { } userId) {
+            return Errors.InvalidIdentifier();
+        }
+        
+        var serverId = command.ServerId;
         var roleId = command.RoleId;
+        
+        // assert member authorize level is lower than the authorize level of the role
+        var executorPermissionsResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(
+            serverId, 
+            userId, 
+            cancellationToken
+        );
+
+        if (!executorPermissionsResult.IsSuccess) {
+            return executorPermissionsResult.Error;
+        }
+        
+        var deletingRole = await serverRoleRepository
+            .AsQueryable()
+            .Include(r => r.CommunityServer)
+            .ThenInclude(s => s.Roles)
+            .FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken);
+
+        if (deletingRole == null) {
+            return Errors.ResourceNotFound("Server role", [
+                new(nameof(CommunityServerRole.Id), roleId.ToString()),
+            ]);
+        }
+
+        if (deletingRole.AuthorizeLevel >= executorPermissionsResult.Value!.AuthorizeLevel) {
+            return Errors.Forbidden("Deleting role with authorize level higher or equals to yours is not allowed.");
+        }
+        
+        if (deletingRole.SpecialRoleType != SpecialRoleType.None) {
+            return Errors.Forbidden("Deleting special role is not allowed.");
+        }
         
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try {
-            // get deleting role and server default role
-            var deletingRole = await serverRoleRepository
-                .AsQueryable()
-                .Include(r => r.CommunityServer)
-                .ThenInclude(s => s.Roles)
-                .FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken);
-
-            if (deletingRole == null) {
-                return Errors.ResourceNotFound("Server role", [
-                    new(nameof(CommunityServerRole.Id), roleId.ToString()),
-                ]);
-            }
-
-            if (deletingRole.SpecialRoleType != SpecialRoleType.None) {
-                return Errors.Forbidden("Deleting special role is not allowed.");
-            }
-            
             var defaultRole = deletingRole.CommunityServer.Roles.First(r => r.SpecialRoleType == SpecialRoleType.Default);
             
             // get all members who have the deleting role to recalculate highest authorize level role.
@@ -94,9 +115,9 @@ public sealed class DeleteServerRoleHandler(
         }
 
         // after all that, increment the server role versioning and publish notification
-        await serverRoleVersioningService.Increment(command.ServerId);
+        await serverRoleVersioningService.Increment(serverId);
         await publisher.Publish(
-            new ServerRoleDeletedNotification(command.ServerId, roleId),
+            new ServerRoleDeletedNotification(serverId, roleId),
             CancellationToken.None
         );
         

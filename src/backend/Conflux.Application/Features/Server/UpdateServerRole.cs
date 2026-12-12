@@ -78,13 +78,17 @@ public sealed class UpdateServerRoleHandler(
         }
         
         // check the authorize level of the user, restrict from updating role with higher or equal authorize level
-        var result = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+        var executorPermissionsResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(
+            serverId, 
+            userId, 
+            cancellationToken
+        );
 
-        if (!result.IsSuccess) {
-            return result.Error;
+        if (!executorPermissionsResult.IsSuccess) {
+            return executorPermissionsResult.Error;
         }
 
-        if (updatingRole.AuthorizeLevel >= result.Value!.AuthorizeLevel) {
+        if (updatingRole.AuthorizeLevel >= executorPermissionsResult.Value!.AuthorizeLevel) {
             return Errors.Forbidden("Updating role with authorize level higher or equals to yours is not allowed.");
         }
         
