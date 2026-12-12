@@ -1,8 +1,8 @@
 using Conflux.Application.Services;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Repositories;
+using MemoryPack;
 using StackExchange.Redis;
-using System.Text.Json;
 
 namespace Conflux.Infrastructure.Services;
 
@@ -29,7 +29,7 @@ internal sealed class ServerMemberAuthorizeInfoCacheService(
         }
 
         try {
-            return JsonSerializer.Deserialize<ServerMemberAuthorizeInfoDto>(cached);
+            return MemoryPackSerializer.Deserialize<ServerMemberAuthorizeInfoDto>(cached);
         } catch (Exception e) {
             logger.LogError(e, "Failed to deserialize cached member authorize info. Null will be returned.");
             await _database.KeyDeleteAsync(cacheKey);
@@ -49,7 +49,7 @@ internal sealed class ServerMemberAuthorizeInfoCacheService(
         
         await _database.StringSetAsync(
             cacheKey, 
-            JsonSerializer.SerializeToUtf8Bytes(value), 
+            MemoryPackSerializer.Serialize(value), 
             TimeSpan.FromHours(1)
         );
     }
@@ -59,23 +59,6 @@ internal sealed class ServerMemberAuthorizeInfoCacheService(
         
         string cacheKey = GetRedisKeyForUserPermissions(serverId, userId, version);
         await _database.StringDeleteAsync(cacheKey, ValueCondition.Exists);
-    }
-
-    public async Task DeleteMemberAuthorizeInfo(Guid memberId, CancellationToken cancellationToken = default) {
-        var ids = await memberRepository.AsQueryable()
-            .AsNoTracking()
-            .Where(m => m.Id == memberId)
-            .Select(m => new {
-                m.CommunityServerId,
-                m.UserId,
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (ids == null) {
-            return;
-        }
-
-        await DeleteUserAuthorizeInfo(ids.CommunityServerId, ids.UserId, cancellationToken);
     }
 
     public async Task<Dictionary<Guid, ServerMemberAuthorizeInfoDto>> GetUsersAuthorizeInfo(

@@ -1,11 +1,13 @@
 using Conflux.Application.Dto;
 using Conflux.Domain;
+using Conflux.Domain.Enums;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers.Server;
 using Conflux.WebApi.Notifications.Server;
 using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.IntegrationTests.Features.Server.CreateRole;
 
@@ -30,7 +32,8 @@ public sealed class LogicTests : IntegrationTestsBase {
     
     [Test]
     public async Task CreateRole_Successful_ExecutesExpectedWorkflow() {
-        var clients = await QuickSetupUserClients(0, 1, 2);
+        // owner, member without ManageRoles permission, setup listener connection
+        var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         
         TaskCompletionSource<ServerRoleCreatedEvent> creatorTcs = new(Task.CompletedTask);
@@ -40,22 +43,43 @@ public sealed class LogicTests : IntegrationTestsBase {
         });
         
         TaskCompletionSource<ServerRoleCreatedEvent> plebEventTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var plebHub = await CreateHubConnection(clients[2]);
+        await using var plebHub = await CreateHubConnection(clients[1]);
         plebHub.On<ServerRoleCreatedEvent>(nameof(IConfluxClient.ServerRoleCreated), @event => {
             plebEventTcs.TrySetResult(@event);
         });
         
+        // act
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
         request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"), options: DefaultSerializerOptions);
         SetIdempotencyKey(request);
             
         using var response = await clients[0].SendAsync(request);
+        
+        // assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<ServerRoleDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
 
-        Func<Task> task1 = () => plebEventTcs.Task;
+        var roleResponse = apiResponse.Data;
+        roleResponse.Name.Should().Be("Role01");
+        roleResponse.AuthorizeLevel.Should().Be(1);
+
+        Func<Task> task1 = () => creatorTcs.Task;
         await task1.Should().NotCompleteWithinAsync(3.Seconds(), "CreateRole should not publish ServerRoleCreated to creator");
         
         Func<Task> task2 = () => plebEventTcs.Task;
         await task2.Should().NotCompleteWithinAsync(3.Seconds(), "CreateRole should not publish ServerRoleCreated to members without ManageRoles permission");
+
+        await using var dbContext = await CreateDbContext();
+        var roleEntity = await dbContext.CommunityServerRoles
+            .Where(r => r.Id == roleResponse.Id)
+            .SingleAsync();
+
+        roleEntity.AuthorizeLevel.Should().Be(1);
+        roleEntity.Name.Should().Be("Role01");
+        roleEntity.SpecialRoleType.Should().Be(SpecialRoleType.None);
     }
 }

@@ -21,11 +21,6 @@ public interface IServerMemberAuthorizeInfoCacheService {
         Guid userId, 
         CancellationToken cancellationToken = default
     );
-
-    Task DeleteMemberAuthorizeInfo(
-        Guid memberId,
-        CancellationToken cancellationToken = default
-    );
     
     Task<Dictionary<Guid, ServerMemberAuthorizeInfoDto>> GetUsersAuthorizeInfo(
         Guid serverId, 

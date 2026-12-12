@@ -5,6 +5,7 @@ using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Specialized;
 
 namespace Conflux.Application.Services.Implementations;
 
@@ -55,16 +56,15 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
             return Result<ServerMemberAuthorizeInfoDto>.Success(ownerDto);
         }
 
-        RoleAuthorizeInfo? defaultRoleAuthorizeInfo =
-            await defaultRoleAuthorizeProvider.Get(serverId, cancellationToken);
+        ServerRoleDto? defaultRoleDto = await defaultRoleAuthorizeProvider.Get(serverId, cancellationToken);
         
-        if (defaultRoleAuthorizeInfo == null) {
+        if (defaultRoleDto == null) {
             return Errors.ResourceNotFound("Default server role", [
                 new(nameof(CommunityServerRole.CommunityServerId), serverId.ToString()),
             ]);
         }
 
-        ServerMemberAuthorizeInfoDto dto = CreateMemberAuthorizationInfoDto(member, defaultRoleAuthorizeInfo, timeProvider.GetUtcNow());
+        ServerMemberAuthorizeInfoDto dto = CreateMemberAuthorizationInfoDto(member, defaultRoleDto, timeProvider.GetUtcNow());
         await cacheService.SetUserAuthorizeInfo(serverId, userId, dto, CancellationToken.None);
         
         return Result<ServerMemberAuthorizeInfoDto>.Success(dto);
@@ -94,19 +94,29 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
         return await GetUserAuthorizeInfo(ids.CommunityServerId, ids.UserId, cancellationToken);
     }
 
-    public async Task<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>> GetUsersAuthorizeInfo(
+    public async Task<Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>> GetUsersAuthorizeInfo(
         Guid serverId,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default
     ) {
+        if (userIds.Count == 0) return Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>.Success([]);
+        
+        ServerRoleDto? defaultServerRoleAuthorizeDto =
+            await defaultRoleAuthorizeProvider.Get(serverId, cancellationToken);
+        
+        if (defaultServerRoleAuthorizeDto == null) {
+            return Errors.ResourceNotFound("Default server role", [
+                new(nameof(CommunityServerRole.CommunityServerId), serverId.ToString()),
+            ]);
+        }
+        
         Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>> results = new(userIds.Count);
-        Dictionary<Guid, ServerMemberAuthorizeInfoDto> dtosToCache = new(userIds.Count);
+        Dictionary<Guid, ServerMemberAuthorizeInfoDto> cacheBackfills = new(userIds.Count);
 
         List<CommunityServerMember> members = await memberRepository.AsQueryable()
             .AsNoTracking()
             .Where(m => m.CommunityServerId == serverId && userIds.Contains(m.UserId))
-            .Include(m => m.MemberRoles)
-            .ThenInclude(m => m.Role)
+            .Include(r => r.Roles)
             .ThenInclude(r => r.Permissions)
             .ToListAsync(cancellationToken);
         
@@ -114,7 +124,7 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
 
         foreach (var userId in userIds) {
             if (await cacheService.GetUserAuthorizeInfo(serverId, userId, cancellationToken) is { } cached) {
-                dtosToCache[userId] = cached;
+                cacheBackfills[userId] = cached;
                 results[userId] = Result<ServerMemberAuthorizeInfoDto>.Success(cached);
 
                 continue;
@@ -126,60 +136,49 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
             }
 
             // Handle Owner
-            if (member.MemberRoles.Any(mr => mr.Role.SpecialRoleType == SpecialRoleType.Owner)) {
+            if (member.Roles.Any(mr => mr.SpecialRoleType == SpecialRoleType.Owner)) {
                 ServerMemberAuthorizeInfoDto ownerDto = new(
                     member.Id,
                     int.MaxValue,
                     OwnerEffectivePermissions,
-                    [.. member.MemberRoles.Select(r => new MemberRoleDto(r.Role.Id, r.Role.SpecialRoleType, r.Role.Name))],
+                    [.. member.Roles.Select(r => new MemberRoleDto(r.Id, r.SpecialRoleType, r.Name))],
                     false
                 );
 
-                dtosToCache[userId] = ownerDto;
+                cacheBackfills[userId] = ownerDto;
                 results[userId] = Result<ServerMemberAuthorizeInfoDto>.Success(ownerDto);
                 continue;
             }
-            
-            RoleAuthorizeInfo? defaultRoleAuthorizeInfo =
-                await defaultRoleAuthorizeProvider.Get(serverId, cancellationToken);
 
-            if (defaultRoleAuthorizeInfo == null) {
-                results[userId] = Errors.ResourceNotFound("Default server role", [
-                    new(nameof(CommunityServerRole.CommunityServerId), serverId.ToString()),
-                ]);
-                continue;
-            }
+            ServerMemberAuthorizeInfoDto dto = CreateMemberAuthorizationInfoDto(member, defaultServerRoleAuthorizeDto, timeProvider.GetUtcNow());
 
-            ServerMemberAuthorizeInfoDto dto = CreateMemberAuthorizationInfoDto(member, defaultRoleAuthorizeInfo, timeProvider.GetUtcNow());
-
-            dtosToCache[userId] = dto;
+            cacheBackfills[userId] = dto;
             results[userId] = Result<ServerMemberAuthorizeInfoDto>.Success(dto);
         }
 
-        if (dtosToCache.Count > 0) {
-            await cacheService.SetUsersAuthorizeInfo(serverId, dtosToCache, CancellationToken.None);
+        if (cacheBackfills.Count > 0) {
+            await cacheService.SetUsersAuthorizeInfo(serverId, cacheBackfills, CancellationToken.None);
         }
 
-        return results;
-    }
-
-    private static List<RoleAuthorizeInfo> ExtractRolesAuthorizationInfo(CommunityServerMember member, RoleAuthorizeInfo defaultRole) {
-        return [..member.MemberRoles
-            .Select(mr => new RoleAuthorizeInfo(
-                mr.Role.AuthorizeLevel,
-                mr.Role.Permissions.ToDictionary(p => p.Permission, p => p.State))
-            )
-            .Append(defaultRole)
-            .OrderByDescending(r => r.AuthorizeLevel),
-        ];
+        return Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>.Success(results);
     }
 
     private static ServerMemberAuthorizeInfoDto CreateMemberAuthorizationInfoDto(
         CommunityServerMember member, 
-        RoleAuthorizeInfo defaultRole,
+        ServerRoleDto defaultRole,
         DateTimeOffset currentTime
     ) {
-        List<RoleAuthorizeInfo> roleAuthInfo = ExtractRolesAuthorizationInfo(member, defaultRole);
+        // ordering by descending the authorize level to make calculate effective permissions hit with Enable
+        // state as soon as possible
+        List<ServerRoleAuthorizeDto> roleAuthInfo = [
+            ..member.Roles.Select(role => new ServerRoleAuthorizeDto(
+                role.SpecialRoleType,
+                role.AuthorizeLevel,
+                role.Permissions.ToDictionary(p => p.Permission, p => p.State))
+            )
+            .Append(new(SpecialRoleType.Default, defaultRole.AuthorizeLevel, defaultRole.Permissions))
+            .OrderByDescending(r => r.AuthorizeLevel),
+        ];
 
         HashSet<ServerPermission> effectivePermissions =
             member.BanExpireAt == null || currentTime >= member.BanExpireAt ?
@@ -188,11 +187,11 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
 
         ServerMemberAuthorizeInfoDto dto = new(
             member.Id,
-            roleAuthInfo[0].AuthorizeLevel,
+            roleAuthInfo[0].AuthorizeLevel, // highest value
             effectivePermissions,
-            [..member.MemberRoles
-                .OrderByDescending(mr => mr.Role.AuthorizeLevel)
-                .Select(mr => new MemberRoleDto(mr.Role.Id, mr.Role.SpecialRoleType, mr.Role.Name))
+            [..member.Roles
+                .OrderByDescending(role => role.AuthorizeLevel)
+                .Select(role => new MemberRoleDto(role.Id, role.SpecialRoleType, role.Name)),
             ],
             member.BanExpireAt != null && member.BanExpireAt <= currentTime
         );
@@ -201,8 +200,11 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
     }
     
     private static HashSet<ServerPermission> CalculateEffectivePermissions(
-        List<RoleAuthorizeInfo> rolesAuthorizationInfo
+        List<ServerRoleAuthorizeDto> rolesAuthorizationInfo
     ) {
+        // rolesAuthorizationInfo is ordered descending by authorize level, so any state that is not Inherit
+        // will be the final value, so we can use break to escape as soon as possible.
+        
         HashSet<ServerPermission> effectivePermissions = [];
 
         foreach (var permission in AllPermissions) {

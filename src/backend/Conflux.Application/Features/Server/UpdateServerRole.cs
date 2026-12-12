@@ -70,6 +70,9 @@ public sealed class UpdateServerRoleHandler(
             case var _ when updatingRole.SpecialRoleType == SpecialRoleType.Owner:
                 return Errors.Forbidden("Updating Owner role is not allowed.");
             
+            case var _ when updatingRole.SpecialRoleType != SpecialRoleType.None && command.Name.HasValue:
+                return Errors.Forbidden("Updating name of special role is not allowed.");
+            
             case var _ when updatingRole.SpecialRoleType == SpecialRoleType.Default && command.AuthorizeLevel.HasValue:
                 return Errors.Forbidden("Updating authorize level of Default role is not allowed.");
         }

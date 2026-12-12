@@ -83,13 +83,7 @@ public sealed class ServerController(
     public async Task<ActionResult<ApiResponse<ServerMemberAuthorizeInfoDto>>> GetServerMemberAuthorizeInfo(
         Guid serverId
     ) {
-        var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-
-        if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out Guid userId)) {
-            return BadRequest(new ApiResponse(Errors.InvalidIdentifier()));
-        }
-        
-        var result = await mediator.Send(new GetServerMemberAuthorizeInfoQuery(serverId, userId));
+        var result = await mediator.Send(new GetServerMemberAuthorizeInfoQuery(serverId));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse<ServerMemberAuthorizeInfoDto>(result.Value!, Error.None));

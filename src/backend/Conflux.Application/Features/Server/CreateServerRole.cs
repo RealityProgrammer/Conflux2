@@ -53,6 +53,7 @@ public sealed class CreateServerRoleHandler(
             Name = command.Name,
             CreatorUserId = userId,
             AuthorizeLevel = 1,
+            SpecialRoleType = SpecialRoleType.None,
         };
 
         serverRoleRepository.Add(role);

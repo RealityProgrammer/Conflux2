@@ -16,7 +16,7 @@ public interface IServerMemberAuthorizeInfoProvider {
         CancellationToken cancellationToken = default
     );
 
-    Task<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>> GetUsersAuthorizeInfo(
+    Task<Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>> GetUsersAuthorizeInfo(
         Guid serverId,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default

@@ -95,7 +95,7 @@ public sealed class UpdateMemberRolesHandler(
             return Errors.UnexpectedError();
         }
 
-        await serverMemberAuthorizeInfoCacheService.DeleteMemberAuthorizeInfo(updatingMemberUserId, CancellationToken.None);
+        await serverMemberAuthorizeInfoCacheService.DeleteUserAuthorizeInfo(serverId, updatingMemberUserId, CancellationToken.None);
         await mediator.Publish(new MemberRolesUpdatedNotification(updatingMember.CommunityServerId, updatingMember.UserId, updatingMember.Id), CancellationToken.None);
             
         return Result.Success();

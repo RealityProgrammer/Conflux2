@@ -53,12 +53,14 @@ public sealed class GetMembersServerAuthorizationInfoHandler(
                 }
             }
 
-            Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>> missRead = 
+            Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>> missRead = 
                 await memberAuthorizeInfoProvider.GetUsersAuthorizeInfo(serverId, missingUserIds, cancellationToken);
-            
-            foreach ((Guid userId, Result<ServerMemberAuthorizeInfoDto> authInfo) in missRead) {
-                var memberId = userIdToMemberId[userId];
-                finalResults.Add(memberId, authInfo);
+
+            if (missRead is { IsSuccess: true, Value: { } reads }) {
+                foreach ((Guid userId, Result<ServerMemberAuthorizeInfoDto> authInfo) in reads) {
+                    var memberId = userIdToMemberId[userId];
+                    finalResults.Add(memberId, authInfo);
+                }
             }
         }
         
