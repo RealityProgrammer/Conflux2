@@ -37,26 +37,32 @@ public sealed class LeaveServerTests : IntegrationTestsBase {
         await SetAntiforgeryToken(clients[1]);
         await JoinServer(clients[1], invitationId);
         
-        var ownerHub = await CreateHubConnection(clients[0]);
+        await using var ownerHub = BuildHubConnection(clients[0]);
         
         TaskCompletionSource<UserLeftServerEvent> userLeftTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ownerHub.On<UserLeftServerEvent>(nameof(IConfluxClient.UserLeftServer), @event => {
             userLeftTcs.TrySetResult(@event);
         });
+        
+        await StartHubConnection(ownerHub, clients[0]);
 
-        var participantHub = await CreateHubConnection(clients[1]);
+        await using var participantHub = BuildHubConnection(clients[1]);
 
         TaskCompletionSource<LeftServerEvent> leftTcs1 = new(TaskCreationOptions.RunContinuationsAsynchronously);
         participantHub.On<LeftServerEvent>(nameof(IConfluxClient.LeftServer), @event => {
             leftTcs1.TrySetResult(@event);
         });
         
-        var participantHub2 = await CreateHubConnection(clients[2]);
+        await StartHubConnection(participantHub, clients[1]);
+        
+        await using var participantHub2 = BuildHubConnection(clients[2]);
 
         TaskCompletionSource<LeftServerEvent> leftTcs2 = new(TaskCreationOptions.RunContinuationsAsynchronously);
         participantHub2.On<LeftServerEvent>(nameof(IConfluxClient.LeftServer), @event => {
             leftTcs2.TrySetResult(@event);
         });
+        
+        await StartHubConnection(participantHub2, clients[2]);
         
         using var response = await clients[1].DeleteAsync($"api/communities/{serverDto.Id}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);

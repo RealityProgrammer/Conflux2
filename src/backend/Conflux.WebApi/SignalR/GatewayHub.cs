@@ -47,6 +47,8 @@ public sealed partial class GatewayHub(
         }
 
         await base.OnConnectedAsync();
+        
+        await Clients.Caller.Connected(Context.ConnectionAborted);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception) {

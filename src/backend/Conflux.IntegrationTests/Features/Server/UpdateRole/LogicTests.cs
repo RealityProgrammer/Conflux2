@@ -13,6 +13,143 @@ namespace Conflux.IntegrationTests.Features.Server.UpdateRole;
 
 public sealed class LogicTests : IntegrationTestsBase {
     [Test]
+    [Arguments(SpecialRoleType.Default)]
+    public async Task UpdateRole_RenameSpecialRole_Returns403(SpecialRoleType type) {
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get default role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == type)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{roleId}", 
+            new RoleController.UpdateRoleRequest(
+                "OverwriteName",
+                Optional<int>.Undefined, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("name").And.Contain("special");
+    }
+    
+    [Test]
+    public async Task UpdateRole_UpdateOwnerRole_Returns403() {
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get default role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == SpecialRoleType.Owner)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{roleId}", 
+            new RoleController.UpdateRoleRequest(
+                "OverwriteName",
+                1, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("Owner");
+    }
+    
+    [Test]
+    public async Task UpdateRole_UpdateAuthorizeLevelOfDefaultRole_Returns403() {
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get default role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == SpecialRoleType.Default)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{roleId}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined,
+                1_000, 
+                null
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("Default").And.Contain("level");
+    }
+
+    [Test]
+    [Arguments(PermissionState.Disable, PermissionState.Disable)]
+    [Arguments(PermissionState.Enable, PermissionState.Disable)]
+    [Arguments(PermissionState.Enable, PermissionState.Enable)]
+    public async Task UpdateRole_InsufficientPermission_Returns403(PermissionState manageRole, PermissionState updateRole) {
+        // owner and updater
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        var role = await CreateServerRole(clients[0], serverDto.Id, "Role");
+        await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role.Id]);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get default role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == SpecialRoleType.Default)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        using var response = await clients[1].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/roles/{roleId}", 
+            new RoleController.UpdateRoleRequest(
+                Optional<string>.Undefined,
+                Optional<int>.Undefined, 
+                new Dictionary<ServerPermission, PermissionState> {
+                    [ServerPermission.ManageRole] = manageRole,
+                    [ServerPermission.UpdateRole] = updateRole,
+                }
+            ),
+            DefaultSerializerOptions
+        );
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
+        apiResponse.Error.Message.Should().Contain("permission");
+    }
+    
+    [Test]
     public async Task UpdateRole_UpdateCreatedRoleSuccessful_ExecutesExpectedWorkflow() {
         // setup owner and event listener, server and role
         var clients = await QuickSetupUserClients(0, 1);
@@ -20,12 +157,14 @@ public sealed class LogicTests : IntegrationTestsBase {
         var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
         await JoinServer(clients[1], invitationId);
 
-        var user1Hub = await CreateHubConnection(clients[1]);
+        await using var user1Hub = BuildHubConnection(clients[1]);
 
         TaskCompletionSource<ServerRoleUpdatedEvent> updateEventTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user1Hub.On<ServerRoleUpdatedEvent>(nameof(IConfluxClient.ServerRoleUpdated), @event => {
             updateEventTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user1Hub, clients[1]);
         
         var role = await CreateServerRole(clients[0], serverDto.Id, "Role");
         await UpdateServerMemberRoles(clients[0], serverDto.Id, GetUserId(1), [role.Id]);
@@ -97,13 +236,15 @@ public sealed class LogicTests : IntegrationTestsBase {
         var serverDto = await CreateServer(clients[0]);
         var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
         await JoinServer(clients[1], invitationId);
-
-        var user1Hub = await CreateHubConnection(clients[1]);
-
+        
+        await using var user1Hub = BuildHubConnection(clients[1]);
+        
         TaskCompletionSource<ServerDefaultRoleUpdatedEvent> updateEventTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user1Hub.On<ServerDefaultRoleUpdatedEvent>(nameof(IConfluxClient.ServerDefaultRoleUpdated), @event => {
             updateEventTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user1Hub, clients[1]);
         
         // act
         await using var dbContext = await CreateDbContext();
@@ -148,7 +289,7 @@ public sealed class LogicTests : IntegrationTestsBase {
 
         // event listening
         Func<Task> task = () => updateEventTcs.Task;
-        await task.Should().CompleteWithinAsync(3.Seconds(), "UpdateServerRole should publish ServerRoleUpdated");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "UpdateServerRole with default role should publish ServerDefaultRoleUpdated");
         
         // database value
         var roleEntity = await dbContext.CommunityServerRoles

@@ -105,13 +105,15 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1);
-        await using var hub = await CreateHubConnection(recipientClient);
+        
+        await using var hub = BuildHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         hub.On<FriendRequestReceivedEvent>(nameof(IConfluxClient.FriendRequestReceived), @event => {
             eventReceived.TrySetResult(@event);
         });
+
+        await StartHubConnection(hub, recipientClient);
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
@@ -138,10 +140,10 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1);
-        await using var hub = await CreateHubConnection(recipientClient);
+        
+        await using var hub = BuildHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         var duplicateEventCount = 0;
         
         hub.On<FriendRequestReceivedEvent>(nameof(IConfluxClient.FriendRequestReceived), @event => {
@@ -152,6 +154,8 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
             
             Interlocked.Increment(ref duplicateEventCount);
         });
+
+        await StartHubConnection(hub, recipientClient);
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
@@ -196,19 +200,20 @@ public sealed class SendFriendRequestTests : IntegrationTestsBase {
         // setup user 1, the initial recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1);
-        await using var user1Hub = await CreateHubConnection(recipientClient);
-
+        
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
         var senderUser = await QuickSetupUser(senderClient, 2);
-        await using var user2Hub = await CreateHubConnection(senderClient);
+        
+        await using var user2Hub = BuildHubConnection(senderClient);
         
         // user2 would listen to accepted event
         TaskCompletionSource<FriendRequestAcceptedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        
         user2Hub.On<FriendRequestAcceptedEvent>(nameof(IConfluxClient.FriendRequestAccepted), @event => {
             eventReceived.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, senderClient);
         
         // user 2 send request to user 1
         _ = await SendFriendRequest(senderClient, recipientUser.Id!.Value);

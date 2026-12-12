@@ -133,7 +133,93 @@ public sealed class LogicTests : IntegrationTestsBase {
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
-        apiResponse.Error.Message.Should().MatchRegex("authorize level.+greater");
+        apiResponse.Error.Message.Should().Contain("authorize level").And.Contain("greater");
+    }
+
+    [Test]
+    public async Task UpdateMemberRoles_RemoveOwnerRole_Ignore() {
+        // owner and updater
+        var clients = await QuickSetupUserClients(0);
+        var serverDto = await CreateServer(clients[0]);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get owner role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == SpecialRoleType.Owner)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        // act
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/members/{GetUserId(0)}/roles",
+            new ServerMemberController.UpdateMemberRolesRequest(
+                [],
+                [roleId]
+            ),
+            DefaultSerializerOptions
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var authorizeInfo = await GetServerMemberAuthorizeInfo(clients[0], serverDto.Id);
+        authorizeInfo.Roles.Should().Contain(r => r.SpecialRoleType == SpecialRoleType.Owner);
+    }
+    
+    [Test]
+    [Arguments(SpecialRoleType.Default), Arguments(SpecialRoleType.Owner)]
+    public async Task UpdateMemberRoles_AddSpecialRole_Ignore(SpecialRoleType specialRoleType) {
+        // owner and updater
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        var invitationId = await CreateServerInvitation(clients[0], serverDto.Id);
+        await JoinServer(clients[1], invitationId);
+        
+        await using var dbContext = await CreateDbContext();
+        
+        // get owner role id
+        Guid roleId = await dbContext.CommunityServerRoles
+            .Where(r => r.CommunityServerId == serverDto.Id && r.SpecialRoleType == specialRoleType)
+            .Select(r => r.Id)
+            .SingleAsync();
+        
+        // act
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/members/{GetUserId(1)}/roles",
+            new ServerMemberController.UpdateMemberRolesRequest(
+                [roleId],
+                []
+            ),
+            DefaultSerializerOptions
+        );
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var authorizeInfo = await GetServerMemberAuthorizeInfo(clients[1], serverDto.Id);
+        authorizeInfo.Roles.Should().NotContain(r => r.SpecialRoleType == specialRoleType);
+    }
+
+    [Test]
+    public async Task UpdateMemberRoles_NonMember_Returns400() {
+        var clients = await QuickSetupUserClients(0, 1);
+        var serverDto = await CreateServer(clients[0]);
+        
+        var role = await CreateServerRole(clients[0], serverDto.Id, "Role01");
+        
+        using var response = await clients[0].PatchAsJsonAsync(
+            $"api/communities/{serverDto.Id}/members/{GetUserId(1)}/roles",
+            new ServerMemberController.UpdateMemberRolesRequest(
+                [role.Id],
+                []
+            ),
+            DefaultSerializerOptions
+        );
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.ResourceNotFound));
+        apiResponse.Error.Message.Should().MatchRegex("[Mm]ember");
     }
 
     [Test]
@@ -146,12 +232,14 @@ public sealed class LogicTests : IntegrationTestsBase {
         var role1 = await CreateServerRole(clients[0], serverDto.Id, "Role01");
         var role2 = await CreateServerRole(clients[0], serverDto.Id, "Role02");
 
-        await using var user1Hub = await CreateHubConnection(clients[1]);
+        await using var user1Hub = BuildHubConnection(clients[1]);
 
         TaskCompletionSource<MemberRolesUpdatedNotification> eventTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user1Hub.On<MemberRolesUpdatedNotification>(nameof(IConfluxClient.MemberRolesUpdated), @event => {
             eventTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user1Hub, clients[1]);
         
         var testUser1Id = GetUserId(1);
 

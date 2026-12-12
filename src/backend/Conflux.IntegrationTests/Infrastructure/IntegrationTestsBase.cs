@@ -1,6 +1,7 @@
 using Conflux.Domain;
 using Conflux.Domain.Converters;
 using Conflux.Infrastructure;
+using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
@@ -86,10 +87,10 @@ public abstract partial class IntegrationTestsBase : WebApplicationTest<WebAppli
             $"({string.Join(" -> ", chain)}).");
     }
 
-    protected async Task<HubConnection> CreateHubConnection(
+    protected HubConnection BuildHubConnection(
         HttpClient? authenticatedClient = null
     ) {
-        var connection = new HubConnectionBuilder()
+        return new HubConnectionBuilder()
             .WithUrl(new Uri(Factory.Server.BaseAddress, "/hub"), options => {
                 options.HttpMessageHandlerFactory = _ => Factory.Server.CreateHandler();
 
@@ -114,15 +115,23 @@ public abstract partial class IntegrationTestsBase : WebApplicationTest<WebAppli
                 builder.SetMinimumLevel(LogLevel.Trace);
             })
             .Build();
+    }
 
+    protected static async Task StartHubConnection(HubConnection connection, HttpClient? authenticatedClient = null) {
+        var readyTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On(nameof(IConfluxClient.Connected), () => {
+            readyTcs.TrySetResult();
+        });
+        
         await connection.StartAsync();
         
         connection.State.Should().Be(HubConnectionState.Connected);
         connection.ConnectionId.Should().NotBeNullOrWhiteSpace();
 
-        authenticatedClient?.DefaultRequestHeaders.Add("X-SignalR-Connection-Id", connection.ConnectionId);
+        Func<Task> task = () => readyTcs.Task;
+        await task.Should().CompleteWithinAsync(3.Seconds(), "successful connection should publish Connected");
 
-        return connection;
+        authenticatedClient?.DefaultRequestHeaders.Add("X-SignalR-Connection-Id", connection.ConnectionId);
     }
 
     protected async Task<ApplicationDbContext> CreateDbContext() {

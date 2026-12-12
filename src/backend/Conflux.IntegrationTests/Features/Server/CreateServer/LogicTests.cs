@@ -19,19 +19,23 @@ public sealed class LogicTests : IntegrationTestsBase {
 
         var testUser = await LoginUser(client2, 1);
 
-        var hub1 = await CreateHubConnection(client1);
+        await using var hub1 = BuildHubConnection(client1);
         
         TaskCompletionSource<CreatedServerEvent> eventReceived1 = new(TaskCreationOptions.RunContinuationsAsynchronously);
         hub1.On<CreatedServerEvent>(nameof(IConfluxClient.CreatedServer), @event => {
             eventReceived1.TrySetResult(@event);
         });
         
-        var hub2 = await CreateHubConnection(client2);
+        await StartHubConnection(hub1, client1);
+        
+        await using var hub2 = BuildHubConnection(client2);
         
         TaskCompletionSource<CreatedServerEvent> eventReceived2 = new(TaskCreationOptions.RunContinuationsAsynchronously);
         hub2.On<CreatedServerEvent>(nameof(IConfluxClient.CreatedServer), @event => {
             eventReceived2.TrySetResult(@event);
         });
+        
+        await StartHubConnection(hub2, client2);
         
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();

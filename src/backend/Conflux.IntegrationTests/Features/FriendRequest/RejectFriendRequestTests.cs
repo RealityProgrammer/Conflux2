@@ -32,13 +32,15 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
         var senderUser = await QuickSetupUser(senderClient, 2);
-        await using var hub = await CreateHubConnection(senderClient);
+        
+        await using var hub = BuildHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestRejectedEvent> requestRejectedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        
         hub.On<FriendRequestRejectedEvent>(nameof(IConfluxClient.FriendRequestRejected), @event => {
             requestRejectedTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(hub, senderClient);
 
         // user 2 send request to user 1
         Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
@@ -69,7 +71,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
         await QuickSetupUser(senderClient, 2);
-        await using var hub = await CreateHubConnection(senderClient);
+        
+        await using var hub = BuildHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestRejectedEvent> requestRejectedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -82,6 +85,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
             
             Interlocked.Increment(ref duplicateEventCount);
         });
+
+        await StartHubConnection(hub, senderClient);
 
         // user 2 send request to user 1
         Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
@@ -101,7 +106,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1);
-        await using var hub = await CreateHubConnection(recipientClient);
+        
+        await using var hub = BuildHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -114,6 +120,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
 
             Interlocked.Increment(ref duplicateEventCount);
         });
+
+        await StartHubConnection(hub, recipientClient);
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
@@ -140,7 +148,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
         // setup user 1, the recipient
         var recipientClient = Factory.CreateClient();
         var recipientUser = await QuickSetupUser(recipientClient, 1);
-        await using var hub = await CreateHubConnection(recipientClient);
+        
+        await using var hub = BuildHubConnection(recipientClient);
         
         TaskCompletionSource<FriendRequestCanceledEvent> requestCanceledTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -153,6 +162,8 @@ public sealed class RejectFriendRequestTests : IntegrationTestsBase {
 
             Interlocked.Increment(ref duplicateEventCount);
         });
+
+        await StartHubConnection(hub, recipientClient);
         
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();

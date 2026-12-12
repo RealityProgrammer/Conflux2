@@ -31,13 +31,15 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
         
         var senderClient = Factory.CreateClient();
         var senderUser = await QuickSetupUser(senderClient, 2);
-        await using var hub = await CreateHubConnection(senderClient);
+        
+        await using var hub = BuildHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestAcceptedEvent> requestAcceptedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        
         hub.On<FriendRequestAcceptedEvent>(nameof(IConfluxClient.FriendRequestAccepted), @event => {
             requestAcceptedTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(hub, senderClient);
         
         // user 2 send request to user 1
         Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);
@@ -144,7 +146,8 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
         // setup user 2, the sender
         var senderClient = Factory.CreateClient();
         await QuickSetupUser(senderClient, 2);
-        await using var hub = await CreateHubConnection(senderClient);
+        
+        await using var hub = BuildHubConnection(senderClient);
         
         TaskCompletionSource<FriendRequestAcceptedEvent> requestAcceptedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int duplicateEventCount = 0;
@@ -157,6 +160,8 @@ public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
 
             Interlocked.Increment(ref duplicateEventCount);
         });
+
+        await StartHubConnection(hub, senderClient);
 
         // user 2 send request to user 1
         Guid requestId = await SendFriendRequest(senderClient, recipientUser.Id!.Value);

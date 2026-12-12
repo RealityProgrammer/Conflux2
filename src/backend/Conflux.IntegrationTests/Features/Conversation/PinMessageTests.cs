@@ -62,8 +62,7 @@ public sealed class PinMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageReceivedEvent> messageReceivedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user2Hub.On<MessageReceivedEvent>(nameof(IConfluxClient.MessageReceived), @event => {
@@ -76,6 +75,9 @@ public sealed class PinMessageTests : IntegrationTestsBase {
         user2Hub.On<MessagePinnedEvent>(nameof(IConfluxClient.MessagePinned), @event => {
             messagePinnedTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         var sentMessage = await SendMessage(client1, conversationId, body: "message content");
         var pinnedMessage = await PinMessage(client1, conversationId, sentMessage.Id);
@@ -104,8 +106,7 @@ public sealed class PinMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageReceivedEvent> messageReceivedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user2Hub.On<MessageReceivedEvent>(nameof(IConfluxClient.MessageReceived), @event => {
@@ -118,6 +119,9 @@ public sealed class PinMessageTests : IntegrationTestsBase {
         user2Hub.On<MessageUnpinnedEvent>(nameof(IConfluxClient.MessagePinned), @event => {
             messagePinnedTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         var sentMessage = await SendMessage(client1, conversationId, body: "message content");
         await PinMessage(client1, conversationId, sentMessage.Id);

@@ -70,16 +70,20 @@ public sealed class LogicTests : IntegrationTestsBase {
         // setup 2 users, and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user1Hub = await CreateHubConnection(client1);
-        await using var user2Hub = await CreateHubConnection(client2);
+        await using var user1Hub = BuildHubConnection(client1);
+        await StartHubConnection(user1Hub, client1);
         
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageReceivedEvent> messageReceivedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user2Hub.On<MessageReceivedEvent>(nameof(IConfluxClient.MessageReceived), @event => {
             messageReceivedTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         // user 1 send message to the conversation
         // clients should already have antiforgery tokens at this point
@@ -108,16 +112,19 @@ public sealed class LogicTests : IntegrationTestsBase {
         // setup 2 users, and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user1Hub = await CreateHubConnection(client1);
-        await using var user2Hub = await CreateHubConnection(client2);
-        
+        await using var user1Hub = BuildHubConnection(client1);
+        await StartHubConnection(user1Hub, client1);
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user2Hub.On<MentioningNotification>(nameof(IConfluxClient.MessageMentionReceived), @event => {
             mentionTcs.TrySetResult(@event);
         });
+        
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         // user 1 send message to the conversation
         // clients should already have antiforgery tokens at this point
@@ -141,16 +148,18 @@ public sealed class LogicTests : IntegrationTestsBase {
         // setup 2 users, and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user1Hub = await CreateHubConnection(client1);
-        await using var user2Hub = await CreateHubConnection(client2);
-        
+        await using var user1Hub = BuildHubConnection(client1);
+        await StartHubConnection(user1Hub, client1);
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MentioningNotification> mentionTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user1Hub.On<MentioningNotification>(nameof(IConfluxClient.MessageMentionReceived), @event => {
             mentionTcs.TrySetResult(@event);
         });
-        
+
+        await StartHubConnection(user2Hub, client2);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
         
         // user 1 send message to the conversation
@@ -178,7 +187,8 @@ public sealed class LogicTests : IntegrationTestsBase {
         var client3 = Factory.CreateClient();
         var testUser3 = await QuickSetupUser(client3, 3);
         
-        await using var user3Hub = await CreateHubConnection(client3);
+        await using var user3Hub = BuildHubConnection(client3);
+        await StartHubConnection(user3Hub, client3);
         
         // shouldn't happen but only for testing purpose
         await user3Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
@@ -227,10 +237,12 @@ public sealed class LogicTests : IntegrationTestsBase {
         // setup 2 users, and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user1Hub = await CreateHubConnection(client1);
-        await using var user2Hub = await CreateHubConnection(client2);
-        
+        await using var user1Hub = BuildHubConnection(client1);
+        await StartHubConnection(user1Hub, client1);
         await user1Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
+        await using var user2Hub = BuildHubConnection(client2);
+        await StartHubConnection(user2Hub, client2);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         // user 1 send message to the conversation

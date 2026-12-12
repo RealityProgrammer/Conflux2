@@ -34,20 +34,24 @@ public sealed class JoinServerWithInvitationTests : IntegrationTestsBase {
         
         var invitationId = await CreateServerInvitation(clients[0], serverDto.Id, maxUses: maxUses);
 
-        var ownerHub = await CreateHubConnection(clients[0]);
+        var ownerHub = BuildHubConnection(clients[0]);
         
         TaskCompletionSource<UserJoinedServerEvent> userJoinedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ownerHub.On<UserJoinedServerEvent>(nameof(IConfluxClient.UserJoinedServer), @event => {
             userJoinedTcs.TrySetResult(@event);
         });
+        
+        await StartHubConnection(ownerHub, clients[0]);
 
         await SetAntiforgeryToken(clients[1]);
-        var participantHub = await CreateHubConnection(clients[1]);
+        var participantHub = BuildHubConnection(clients[1]);
 
         TaskCompletionSource<JoinedServerEvent> joinedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
         participantHub.On<JoinedServerEvent>(nameof(IConfluxClient.JoinedServer), @event => {
             joinedTcs.TrySetResult(@event);
         });
+        
+        await StartHubConnection(participantHub, clients[1]);
         
         using var response = await clients[1].PostAsync($"api/invitations/{invitationId}/join", null);
         response.StatusCode.Should().Be(HttpStatusCode.OK);

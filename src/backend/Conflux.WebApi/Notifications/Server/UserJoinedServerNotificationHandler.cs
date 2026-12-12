@@ -26,8 +26,10 @@ internal sealed class UserJoinedServerNotificationHandler(
             .Group(serverGroupName)
             .UserJoinedServer(new(notification.ServerId, notification.MemberUserId, notification.MemberId), cancellationToken);
 
+        var userConnectionIds = await connectionTracker.GetConnections(notification.MemberUserId);
+        
         // register all connections of this user to join the server group
-        foreach (var connectionId in await connectionTracker.GetConnections(notification.MemberUserId)) {
+        foreach (var connectionId in userConnectionIds) {
             await hubContext
                 .Groups
                 .AddToGroupAsync(connectionId, serverGroupName, cancellationToken);

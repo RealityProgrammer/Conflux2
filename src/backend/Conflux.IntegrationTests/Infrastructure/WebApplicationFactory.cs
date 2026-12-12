@@ -44,6 +44,7 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
         builder.AddInMemoryCollection(new Dictionary<string, string?> {
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Warning",
             ["Logging:LogLevel:Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"] = "Information",
+            ["Microsoft.AspNetCore.SignalR"] = "Debug",
             
             ["ConnectionStrings:Database"] = Postgres.Container.GetConnectionString(),
             ["ConnectionStrings:Valkey"] = Valkey.Container.GetConnectionString(),

@@ -71,14 +71,15 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageEditedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "Hello world");
         
@@ -102,14 +103,15 @@ public sealed class EditMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageMentionReceivedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageMentionReceivedEvent>(nameof(IConfluxClient.MessageMentionReceived), @event => {
             eventReceived.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "Hello world");
         
@@ -132,14 +134,15 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     public async Task EditMessage_ReplaceBody_ExecutesExpectedWorkflow() {
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
-        
-        TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var user2Hub = BuildHubConnection(client2);
 
+        TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
         user2Hub.On<MessageEditedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
+        
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "initial content");
         
@@ -182,14 +185,15 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     public async Task EditMessage_AddAttachments_ExecutesExpectedWorkflow() {
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageEditedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
+        
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "initial content");
         
@@ -238,15 +242,16 @@ public sealed class EditMessageTests : IntegrationTestsBase {
     public async Task EditMessage_RemoveAttachments_ExecutesExpectedWorkflow() {
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageEditedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageEditedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
 
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
         stream.Should().NotBeNull();
         

@@ -7,6 +7,8 @@ using Conflux.WebApi.Notifications.Users;
 namespace Conflux.WebApi.SignalR;
 
 public interface IConfluxClient {
+    Task Connected(CancellationToken cancellationToken = default);
+    
     Task FriendRequestReceived(FriendRequestReceivedEvent data, CancellationToken cancellationToken = default);
     Task FriendRequestCanceled(FriendRequestCanceledEvent data, CancellationToken cancellationToken = default);
     Task FriendRequestAccepted(FriendRequestAcceptedEvent data, CancellationToken cancellationToken = default);

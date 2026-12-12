@@ -52,14 +52,15 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageDeletedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
+
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "Hello world");
         
@@ -77,14 +78,15 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         // setup 2 users and friendship between them
         (HttpClient client1, HttpClient client2, Guid conversationId) = await QuickSetupDirectConversationScenario();
 
-        await using var user2Hub = await CreateHubConnection(client2);
-        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
+        await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageDeletedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
         user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
             eventReceived.TrySetResult(@event);
         });
+        
+        await StartHubConnection(user2Hub, client2);
+        await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
         var message = await SendMessage(client1, conversationId, body: "Hello world");
         

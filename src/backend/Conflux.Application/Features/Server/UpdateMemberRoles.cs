@@ -52,6 +52,8 @@ public sealed class UpdateMemberRolesHandler(
         
         // apply removal
         if (command.RemoveRoleIds is { Count: > 0 } removeRoleIds) {
+            
+            
             foreach (var roleId in removeRoleIds) {
                 var roleToRemove = updatingMember.Roles.FirstOrDefault(r => r.Id == roleId);
                 
@@ -65,7 +67,7 @@ public sealed class UpdateMemberRolesHandler(
         // apply add
         if (command.AddRoleIds is { Count: > 0 } addRoleIds) {
             var rolesToAdd = updatingMember.CommunityServer.Roles
-                .Where(r => addRoleIds.Contains(r.Id) && updatingMember.Roles.All(mr => mr.Id != r.Id))
+                .Where(r => r.SpecialRoleType == SpecialRoleType.None && addRoleIds.Contains(r.Id) && updatingMember.Roles.All(mr => mr.Id != r.Id))
                 .ToList();
 
             foreach (var roleToAdd in rolesToAdd) {

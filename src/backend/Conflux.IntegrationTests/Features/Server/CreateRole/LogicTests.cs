@@ -36,17 +36,23 @@ public sealed class LogicTests : IntegrationTestsBase {
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         
+        await using var ownerHub = BuildHubConnection(clients[0]);
+        
         TaskCompletionSource<ServerRoleCreatedEvent> creatorTcs = new(Task.CompletedTask);
-        await using var ownerHub = await CreateHubConnection(clients[0]);
         ownerHub.On<ServerRoleCreatedEvent>(nameof(IConfluxClient.ServerRoleCreated), @event => {
             creatorTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(ownerHub, clients[0]);
+        
+        await using var plebHub = BuildHubConnection(clients[1]);
         
         TaskCompletionSource<ServerRoleCreatedEvent> plebEventTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var plebHub = await CreateHubConnection(clients[1]);
         plebHub.On<ServerRoleCreatedEvent>(nameof(IConfluxClient.ServerRoleCreated), @event => {
             plebEventTcs.TrySetResult(@event);
         });
+
+        await StartHubConnection(plebHub, clients[1]);
         
         // act
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
