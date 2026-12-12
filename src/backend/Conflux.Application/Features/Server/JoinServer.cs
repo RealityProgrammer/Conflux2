@@ -18,7 +18,7 @@ public sealed class JoinServerHandler(
     ICurrentUserService currentUserService,
     IInvitationRepository invitationRepository,
     IServerMemberRepository memberRepository,
-    ICommunityServerRoleRepository serverRoleRepository,
+    IServerDefaultRoleAuthorizeProvider defaultRoleAuthorizeProvider,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IPublisher publisher,
@@ -48,8 +48,6 @@ public sealed class JoinServerHandler(
                         new(nameof(Invitation.Id), command.InvitationId),
                     ]);
                 }
-                
-                var serverId = invitation.CommunityServerId;
 
                 // check invitation expire and max used
                 var now = timeProvider.GetUtcNow();
@@ -62,6 +60,14 @@ public sealed class JoinServerHandler(
                 if (invitation.MaxUses.HasValue && invitation.CurrentUses >= invitation.MaxUses.Value) {
                     await unitOfWork.RollbackAsync(cancellationToken);
                     return Errors.ResourceMaxUsed("Invitation");
+                }
+                
+                var serverId = invitation.CommunityServerId;
+
+                var defaultRoleInfo = await defaultRoleAuthorizeProvider.Get(serverId, cancellationToken);
+
+                if (defaultRoleInfo == null) {
+                    return Errors.OperationFailure("Failed to get default role authorize info.");
                 }
 
                 // check member status
@@ -77,14 +83,6 @@ public sealed class JoinServerHandler(
                 // mutate
                 invitation.CurrentUses++;
                 invitation.LastUsedAt = now;
-
-                // assign the highest authorize role info to the default role, no need to create a n-n join row because
-                // all member always have default role (implicitly).
-                var defaultRoleInfo = await serverRoleRepository
-                    .AsQueryable()
-                    .Where(r => r.CommunityServerId == serverId && r.SpecialRoleType == SpecialRoleType.Default)
-                    .Select(r => new { r.Id, r.AuthorizeLevel })
-                    .SingleAsync(cancellationToken);
 
                 if (member != null) {
                     member.Status = MembershipStatus.Active;

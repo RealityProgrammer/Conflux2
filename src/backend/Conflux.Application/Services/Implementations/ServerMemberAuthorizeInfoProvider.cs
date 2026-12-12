@@ -70,30 +70,6 @@ internal sealed class ServerMemberAuthorizeInfoProvider(
         return Result<ServerMemberAuthorizeInfoDto>.Success(dto);
     }
 
-    public async Task<Result<ServerMemberAuthorizeInfoDto>> GetMemberAuthorizeInfo(
-        Guid serverId,
-        Guid memberId, 
-        CancellationToken cancellationToken = default
-    ) {
-        // fetch server and user id from member and call GetUserPermissions, should be fast enough
-        var ids = await memberRepository.AsQueryable().AsNoTracking()
-            .Where(r => r.CommunityServerId == serverId && r.Id == memberId)
-            .Select(r => new {
-                r.CommunityServerId,
-                r.UserId,
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (ids == null) {
-            return Errors.ResourceNotFound("Community Server Member", [
-                new(nameof(CommunityServerMember.CommunityServerId), serverId.ToString()),
-                new(nameof(CommunityServerMember.Id), memberId.ToString()),
-            ]);
-        }
-
-        return await GetUserAuthorizeInfo(ids.CommunityServerId, ids.UserId, cancellationToken);
-    }
-
     public async Task<Result<Dictionary<Guid, Result<ServerMemberAuthorizeInfoDto>>>> GetUsersAuthorizeInfo(
         Guid serverId,
         IReadOnlyCollection<Guid> userIds,

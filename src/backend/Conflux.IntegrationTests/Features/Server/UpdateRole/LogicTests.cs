@@ -467,7 +467,7 @@ public sealed class LogicTests : IntegrationTestsBase {
             $"api/communities/{serverDto.Id}/roles/{role2.Id}", 
             new RoleController.UpdateRoleRequest(
                 Optional<string>.Undefined,
-                25, 
+                100, 
                 null
             ),
             DefaultSerializerOptions
@@ -482,7 +482,10 @@ public sealed class LogicTests : IntegrationTestsBase {
         apiResponse.Error.Message.Should().MatchRegex("[Aa]uthorize [Ll]evel");
 
         var authorizeInfo = await GetServerMemberAuthorizeInfo(clients[1], serverDto.Id);
-        authorizeInfo.EffectivePermissions.Should().BeEmpty();
+        authorizeInfo.EffectivePermissions.Should().BeEquivalentTo([
+            ServerPermission.ManageRoles,
+            ServerPermission.UpdateRole,
+        ]);
         authorizeInfo.AuthorizeLevel.Should().Be(50);
     }
 }
