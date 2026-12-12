@@ -75,4 +75,15 @@ public class LoginTests : IntegrationTestsBase {
         using var healthcheck = await client.GetAsync("api/auth-healthcheck");
         healthcheck.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+    
+    [Test]
+    public async Task Login_AccessTokenExpired_ReturnsExpectedResponse() {
+        var client = Factory.CreateClient();
+        await QuickSetupUser(client, 0);
+        
+        FakeTimeProvider.Advance(TimeSpan.FromHours(3));
+        
+        using var authHealthcheck = await client.GetAsync("api/auth-healthcheck");
+        authHealthcheck.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

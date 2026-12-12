@@ -113,13 +113,13 @@ public sealed class AuthenticateController(
         return BadRequest(new ApiResponse(response.Error));
     }
 
-    [Authorize, HttpPost("refresh")]
+    [HttpPost("refresh")]
     public async Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh() {
         if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
         }
 
-        var result = await sender.Send(new RefreshCommand(refreshToken));
+        var result = await sender.Send(new RefreshCommand(refreshToken, userId, sessionId));
 
         if (!result.IsSuccess) {
             // we could return BadRequest user is not found, but it could be abused as a user query mechanism.
@@ -235,7 +235,7 @@ public sealed class AuthenticateController(
             };
         }
 
-        var refreshResult = await sender.Send(new RefreshCommand(refreshToken));
+        var refreshResult = await sender.Send(new RefreshCommand(refreshToken, userId, sessionId));
 
         if (!refreshResult.IsSuccess) {
             // we could return BadRequest user is not found, but it could be abused as a user query mechanism.

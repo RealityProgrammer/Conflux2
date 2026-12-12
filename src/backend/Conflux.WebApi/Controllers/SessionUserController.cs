@@ -78,7 +78,7 @@ public sealed class SessionUserController(
             };
         }
 
-        var refreshResult = await sender.Send(new RefreshCommand(refreshToken));
+        var refreshResult = await sender.Send(new RefreshCommand(refreshToken, userId, sessionId));
 
         if (!refreshResult.IsSuccess) {
             // we could return BadRequest user is not found, but it could be abused as a user query mechanism.

@@ -108,7 +108,7 @@ var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.Authentic
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret."))),
         ClockSkew = TimeSpan.FromSeconds(30),
     };
-
+    
     options.MapInboundClaims = false;
 
     options.Events = new() {
@@ -134,6 +134,29 @@ var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.Authentic
         },
     };
 });
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .PostConfigure<TimeProvider>((options, timeProvider) => {
+        options.TimeProvider = timeProvider;
+
+        options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, token, parameters) => {
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var skew = parameters.ClockSkew;
+
+            // not yet valid
+            if (notBefore.HasValue && notBefore.Value > now + skew) {
+                return false;
+            }
+
+            // expired
+            if (expires.HasValue && expires.Value < now - skew) {
+                return false;
+            }
+
+            // valid
+            return true;
+        };
+    });
 
 authBuilder.AddIdentityCookies(config => {
     config.ApplicationCookie!.Configure(configOptions => {

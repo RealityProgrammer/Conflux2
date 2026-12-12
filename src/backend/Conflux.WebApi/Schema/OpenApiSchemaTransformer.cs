@@ -88,7 +88,7 @@ internal sealed class OpenApiSchemaTransformer : IOpenApiSchemaTransformer {
             }
         }
         
-        if (targetType == typeof(Error)) {
+        if (targetType == typeof(Conflux.Domain.Error)) {
             schema.Type = JsonSchemaType.Object;
 
             schema.Properties = new Dictionary<string, IOpenApiSchema> {
