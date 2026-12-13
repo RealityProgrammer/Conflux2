@@ -43,7 +43,7 @@ public sealed record ServerChannelCreatedNotification(
 public sealed class CreateServerChannelHandler(
     IChannelRepository channelRepository,
     IUnitOfWork unitOfWork,
-    IMediator mediator
+    IPublisher publisher
 ) : ICommandHandler<CreateServerChannelCommand, Result<ServerChannelIdentityDto>> {
     public async ValueTask<Result<ServerChannelIdentityDto>> Handle(
         CreateServerChannelCommand command, 
@@ -85,7 +85,7 @@ public sealed class CreateServerChannelHandler(
 
         ServerChannelIdentityDto dto = channel.Adapt<ServerChannelIdentityDto>();
 
-        await mediator.Publish(new ServerChannelCreatedNotification(command.ServerId, dto), CancellationToken.None);
+        await publisher.Publish(new ServerChannelCreatedNotification(command.ServerId, dto), CancellationToken.None);
         return Result<ServerChannelIdentityDto>.Success(dto);
     }
 }

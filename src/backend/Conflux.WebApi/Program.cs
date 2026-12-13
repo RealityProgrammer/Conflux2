@@ -40,6 +40,7 @@ using FileSignatures;
 using FileSignatures.Formats;
 using HotChocolate.Execution;
 using HotChocolate.Types.Descriptors;
+using Mapster;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -47,6 +48,7 @@ using RedLockNet;
 using RedLockNet.SERedis;
 using RedLockNet.SERedis.Configuration;
 using StackExchange.Redis;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -273,6 +275,12 @@ builder.Services
     });
 
 // general services needed
+TypeAdapterConfig.GlobalSettings.Scan(
+    Assembly.GetAssembly(typeof(Conflux.Domain.MappingConfiguration))!,
+    Assembly.GetAssembly(typeof(Conflux.Application.MappingConfiguration))!,
+    Assembly.GetAssembly(typeof(Conflux.WebApi.MappingConfiguration))!
+);
+
 builder.Services.AddUserAgentParser();
 builder.Services.AddSingleton<IFileFormatInspector>(new FileFormatInspector(
     [

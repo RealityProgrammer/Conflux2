@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit(onSubmit)} onChange={() => clearErrors("root")}>
             <main className="panel-padding space-y-3">
               <div>
-                <Label.Root className="label mb-1 block">New Password</Label.Root>
+                <Label.Root className="label">New Password</Label.Root>
 
                 <PasswordToggleField.Root>
                   <div className="flex w-full flex-nowrap">
@@ -147,7 +147,7 @@ export default function ResetPasswordPage() {
               </div>
 
               <div>
-                <Label.Root className="label mb-1 block">Confirm Password</Label.Root>
+                <Label.Root className="label">Confirm Password</Label.Root>
 
                 <PasswordToggleField.Root>
                   <div className="flex w-full flex-nowrap">

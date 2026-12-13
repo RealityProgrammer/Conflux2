@@ -304,7 +304,7 @@
   }
 
   .label {
-    @apply text-sm text-gray-300;
+    @apply text-xs text-gray-300 font-semibold uppercase mb-1.5 block;
   }
 
   .horizontal-separator {

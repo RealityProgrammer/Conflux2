@@ -200,7 +200,7 @@ function FormFields({
   return (
     <div className="grid grid-cols-2 gap-2">
       <div>
-        <Label.Root className="label mb-1 block">Avatar</Label.Root>
+        <Label.Root className="label">Avatar</Label.Root>
 
         <div className="flex w-full flex-row items-center justify-center">
           <Controller
@@ -251,7 +251,7 @@ function FormFields({
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Banner</Label.Root>
+        <Label.Root className="label">Banner</Label.Root>
 
         <div className="flex w-full flex-row items-center justify-center">
           <Controller
@@ -311,7 +311,7 @@ function FormFields({
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Display Name</Label.Root>
+        <Label.Root className="label">Display Name</Label.Root>
 
         <Controller
           control={control}
@@ -325,7 +325,7 @@ function FormFields({
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Username</Label.Root>
+        <Label.Root className="label">Username</Label.Root>
 
         <input
           type="text"
@@ -338,7 +338,7 @@ function FormFields({
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Pronouns</Label.Root>
+        <Label.Root className="label">Pronouns</Label.Root>
 
         <Controller
           control={control}
@@ -352,7 +352,7 @@ function FormFields({
       </div>
 
       <div className="col-span-2">
-        <Label.Root className="label mb-1 block">Biography</Label.Root>
+        <Label.Root className="label">Biography</Label.Root>
 
         <Controller
           control={control}
@@ -366,7 +366,7 @@ function FormFields({
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Presence</Label.Root>
+        <Label.Root className="label">Presence</Label.Root>
 
         <Controller
           control={control}

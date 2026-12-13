@@ -120,7 +120,7 @@ export default function CreateInvitationDialog({ open, onOpenChange }: CreateInv
       onSubmit={handleGetInvitation}
     >
       <div className="w-full">
-        <Label.Root className="label mb-1 block">Expire after</Label.Root>
+        <Label.Root className="label">Expire after</Label.Root>
 
         <Controller
           control={formMethods.control}

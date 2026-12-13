@@ -871,7 +871,7 @@ export type ListUuidOperationFilterInput = {
 
 export type MediaItem = {
   __typename?: 'MediaItem';
-  contentType: Scalars['String']['output'];
+  contentType?: Maybe<Scalars['String']['output']>;
   fileName?: Maybe<Scalars['String']['output']>;
   id: Scalars['UUID']['output'];
   version: Scalars['Short']['output'];
@@ -1451,15 +1451,19 @@ export enum ServerPermission {
   CreateRole = 'CreateRole',
   DeleteChannel = 'DeleteChannel',
   DeleteEmoji = 'DeleteEmoji',
-  DeleteMessages = 'DeleteMessages',
+  DeleteMessage = 'DeleteMessage',
   DeleteRole = 'DeleteRole',
-  EditMessages = 'EditMessages',
+  EditMessage = 'EditMessage',
   KickMembers = 'KickMembers',
   ManageEmojis = 'ManageEmojis',
   ManageMembers = 'ManageMembers',
+  ManageRoles = 'ManageRoles',
+  PinMessage = 'PinMessage',
+  ReadMessage = 'ReadMessage',
   ReadModerationLogs = 'ReadModerationLogs',
   SendMessage = 'SendMessage',
   UnbanMembers = 'UnbanMembers',
+  UnpinMessage = 'UnpinMessage',
   UpdateMemberRoles = 'UpdateMemberRoles',
   UpdateRole = 'UpdateRole',
   WarnMembers = 'WarnMembers'

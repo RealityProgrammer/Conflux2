@@ -347,7 +347,7 @@ function CreateEmojiButton({ disabled = false }: { disabled?: boolean }) {
       contentClassName="centered-dialog w-xl rounded-md text-white"
     >
       <div className="mb-2">
-        <Label.Root className="label mb-1 block">Short code</Label.Root>
+        <Label.Root className="label">Short code</Label.Root>
 
         <ErrorPopover open={!!errors.shortCode} content={errors.shortCode?.message}>
           <input
@@ -360,7 +360,7 @@ function CreateEmojiButton({ disabled = false }: { disabled?: boolean }) {
       </div>
 
       <div>
-        <Label.Root className="label mb-1 block">Emoji File</Label.Root>
+        <Label.Root className="label">Emoji File</Label.Root>
 
         <div className="flex w-full flex-col items-center justify-center">
           <Controller

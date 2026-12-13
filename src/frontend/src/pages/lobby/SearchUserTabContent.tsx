@@ -4,7 +4,7 @@ import { type FriendSearchResponse } from "../../api/types.ts";
 import { UserNameplate } from "../../components/UserNameplate.tsx";
 import { FriendActionButtons } from "../../components/FriendActionButtons.tsx";
 import { FriendSearchStatus, UserRelationshipStatus } from "../../api/schema.ts";
-import { BsExclamationTriangle, BsQuestion } from "react-icons/bs";
+import { BsEmojiSmileFill, BsExclamationTriangle, BsQuestion } from "react-icons/bs";
 import useDiscoverFriend from "../../hooks/useDiscoverFriend.ts";
 import { toast } from "react-toastify";
 import useSignalREvent from "../../hooks/useSignalREvent.ts";
@@ -97,27 +97,27 @@ export default function SearchUserTabContent() {
         />
       </section>
 
-      <div className="mx-auto mt-4 flex flex-col items-center justify-center rounded-md border-2 border-gray-600">
+      <div className="mx-auto h-18 mt-4 flex flex-col items-center justify-center rounded-md border-2 border-gray-600">
         {!isEnabled ? (
-          <p className="p-3 text-center text-sm text-gray-500 select-none">
+          <p className="text-center text-sm text-gray-400 select-none">
             Enter at least 8 characters to search user.
           </p>
         ) : isLoading ? (
           <UserNameplate.Skeleton className="w-full p-1" />
         ) : isError || !data ? (
-          <div className="flex flex-col items-center justify-center gap-1 py-2 text-center text-sm select-none">
+          <div className="flex flex-col items-center justify-center gap-1 text-center text-sm select-none">
             <BsExclamationTriangle className="block size-8 fill-white" />
             <p>An error occurred while discovering user...</p>
           </div>
         ) : data.status === FriendSearchStatus.NoUser ? (
-          <div className="flex flex-col items-center justify-center gap-1 py-2 text-center text-sm select-none">
+          <div className="flex flex-col items-center justify-center gap-1 text-center text-sm select-none">
             <BsQuestion className="block size-8 fill-white" />
             <p>Seems like nobody answered...</p>
           </div>
         ) : data.status === FriendSearchStatus.DisallowSelf ? (
-          <div className="flex flex-col items-center justify-center gap-1 py-2 text-center text-sm select-none">
-            <BsExclamationTriangle className="block size-8 fill-white" />
-            <p>Searching for yourself is not allowed.</p>
+          <div className="flex flex-col items-center justify-center gap-1 text-center text-sm select-none">
+            <BsEmojiSmileFill className="block size-8 fill-white" />
+            <p>Oh hey it is you...</p>
           </div>
         ) : (
           <UserNameplate.Root
@@ -125,7 +125,7 @@ export default function SearchUserTabContent() {
             displayName={data.result!.userProfile.displayName ?? "???"}
             userName={data.result!.userProfile.userName ?? undefined}
             avatarVersion={data.result!.userProfile.avatarVersion}
-            className="w-full p-2"
+            className="w-full px-2"
           >
             {data.result!.relationshipStatus === "Stranger" ? (
               <FriendActionButtons.Send

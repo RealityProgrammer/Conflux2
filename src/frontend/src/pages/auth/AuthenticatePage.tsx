@@ -111,7 +111,7 @@ function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) 
           onChange={() => clearErrors("root")}
         >
           <div>
-            <Label.Root className="label mb-1 block">Email</Label.Root>
+            <Label.Root className="label">Email</Label.Root>
 
             <input
               type="email"
@@ -124,7 +124,7 @@ function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) 
           </div>
 
           <div>
-            <Label.Root className="label mb-1 block">Password</Label.Root>
+            <Label.Root className="label">Password</Label.Root>
 
             <PasswordToggleField.Root>
               <div className="flex w-full flex-nowrap">
@@ -291,7 +291,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
           onChange={() => clearErrors("root")}
         >
           <div>
-            <Label.Root className="label mb-1 block">Email</Label.Root>
+            <Label.Root className="label">Email</Label.Root>
 
             <input
               type="text"
@@ -304,7 +304,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
           </div>
 
           <div>
-            <Label.Root className="label mb-1 block">Password</Label.Root>
+            <Label.Root className="label">Password</Label.Root>
 
             <PasswordToggleField.Root>
               <div className="flex w-full flex-nowrap">
@@ -359,7 +359,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
           </div>
 
           <div>
-            <Label.Root className="label mb-1 block">Confirm Password</Label.Root>
+            <Label.Root className="label">Confirm Password</Label.Root>
 
             <PasswordToggleField.Root>
               <div className="flex w-full flex-nowrap">

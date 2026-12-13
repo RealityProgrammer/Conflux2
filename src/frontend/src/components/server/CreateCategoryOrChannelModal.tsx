@@ -136,7 +136,7 @@ export default function CreateCategoryOrChannelModal({
       }
     >
       <div className="mb-2 w-full">
-        <Label.Root className="label mb-1 block" htmlFor="name">
+        <Label.Root className="label" htmlFor="name">
           Name
         </Label.Root>
 
@@ -151,7 +151,7 @@ export default function CreateCategoryOrChannelModal({
       </div>
 
       <div className="w-full">
-        <Label.Root className="label mb-1 block">Type</Label.Root>
+        <Label.Root className="label">Type</Label.Root>
 
         <Controller
           control={control}

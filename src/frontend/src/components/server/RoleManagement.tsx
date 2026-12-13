@@ -4,7 +4,7 @@ import {
   useInfiniteGetAssignableServerRolesQuery,
   useInfiniteGetServerRolesByServerIdQuery,
 } from "../../graphql/infiniteQueries.ts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { BsCircleFill, BsPlusLg, BsTrashFill } from "react-icons/bs";
 import VirtualizedScrollList from "../VirtualizedScrollList.tsx";
 import DateTimeText from "../DateTimeText.tsx";
@@ -369,7 +369,10 @@ function RoleList({
               <BsCircleFill className="size-2.5 flex-none fill-blue-500" />
 
               <span className="flex-1 truncate text-sm">{role.name}</span>
-              <span className="flex-none truncate text-xs text-gray-500">{role.numMembers}</span>
+
+              {role.specialRoleType === SpecialRoleType.None && (
+                <span className="flex-none truncate text-xs text-gray-500 align-middle">{role.numMembers}</span>
+              )}
             </button>
           );
         }}
@@ -625,7 +628,28 @@ function RoleDetails({
 
         <Accordion.Root type="multiple">
           <PermissionGroupAccordion header="Role">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
+              <li className="flex flex-row items-center gap-2 text-sm">
+                <span className="flex-1">Manage Role</span>
+
+                <Controller
+                  control={control}
+                  name="permissions.ManageRoles"
+                  render={({ field }) => (
+                    <ErrorPopover
+                      open={!!errors.permissions?.ManageRoles}
+                      content={errors.permissions?.ManageRoles?.message}
+                    >
+                      <PermissionStatesPill
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!isEditingRole}
+                      />
+                    </ErrorPopover>
+                  )}
+                />
+              </li>
+
               <li className="flex flex-row items-center gap-2 text-sm">
                 <span className="flex-1">Create Role</span>
 
@@ -692,7 +716,7 @@ function RoleDetails({
           </PermissionGroupAccordion>
 
           <PermissionGroupAccordion header="Channel">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
               <li className="flex flex-row items-center gap-2 text-sm">
                 <span className="flex-1">Create Channel</span>
 
@@ -738,7 +762,28 @@ function RoleDetails({
           </PermissionGroupAccordion>
 
           <PermissionGroupAccordion header="Conversation">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
+              <li className="flex flex-row items-center gap-2 text-sm">
+                <span className="flex-1">Read Messages</span>
+
+                <Controller
+                  control={control}
+                  name="permissions.ReadMessage"
+                  render={({ field }) => (
+                    <ErrorPopover
+                      open={!!errors.permissions?.ReadMessage}
+                      content={errors.permissions?.ReadMessage?.message}
+                    >
+                      <PermissionStatesPill
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!isEditingRole}
+                      />
+                    </ErrorPopover>
+                  )}
+                />
+              </li>
+
               <li className="flex flex-row items-center gap-2 text-sm">
                 <span className="flex-1">Send Messages</span>
 
@@ -765,11 +810,11 @@ function RoleDetails({
 
                 <Controller
                   control={control}
-                  name="permissions.EditMessages"
+                  name="permissions.EditMessage"
                   render={({ field }) => (
                     <ErrorPopover
-                      open={!!errors.permissions?.EditMessages}
-                      content={errors.permissions?.EditMessages?.message}
+                      open={!!errors.permissions?.EditMessage}
+                      content={errors.permissions?.EditMessage?.message}
                     >
                       <PermissionStatesPill
                         value={field.value}
@@ -786,11 +831,53 @@ function RoleDetails({
 
                 <Controller
                   control={control}
-                  name="permissions.DeleteMessages"
+                  name="permissions.DeleteMessage"
                   render={({ field }) => (
                     <ErrorPopover
-                      open={!!errors.permissions?.DeleteMessages}
-                      content={errors.permissions?.DeleteMessages?.message}
+                      open={!!errors.permissions?.DeleteMessage}
+                      content={errors.permissions?.DeleteMessage?.message}
+                    >
+                      <PermissionStatesPill
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!isEditingRole}
+                      />
+                    </ErrorPopover>
+                  )}
+                />
+              </li>
+
+              <li className="flex flex-row items-center gap-2 text-sm">
+                <span className="flex-1">Pin Messages</span>
+
+                <Controller
+                  control={control}
+                  name="permissions.PinMessage"
+                  render={({ field }) => (
+                    <ErrorPopover
+                      open={!!errors.permissions?.PinMessage}
+                      content={errors.permissions?.PinMessage?.message}
+                    >
+                      <PermissionStatesPill
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!isEditingRole}
+                      />
+                    </ErrorPopover>
+                  )}
+                />
+              </li>
+
+              <li className="flex flex-row items-center gap-2 text-sm">
+                <span className="flex-1">Unpin Messages</span>
+
+                <Controller
+                  control={control}
+                  name="permissions.UnpinMessage"
+                  render={({ field }) => (
+                    <ErrorPopover
+                      open={!!errors.permissions?.UnpinMessage}
+                      content={errors.permissions?.UnpinMessage?.message}
                     >
                       <PermissionStatesPill
                         value={field.value}
@@ -805,7 +892,7 @@ function RoleDetails({
           </PermissionGroupAccordion>
 
           <PermissionGroupAccordion header="Member">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
               <li className="flex flex-row items-center gap-2 text-sm">
                 <span className="flex-1">Manage Members</span>
 
@@ -935,7 +1022,7 @@ function RoleDetails({
           </PermissionGroupAccordion>
 
           <PermissionGroupAccordion header="Emoji">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
               <li className="flex flex-row items-center gap-2 text-sm">
                 <span className="flex-1">Manage Emojis</span>
 
@@ -1002,9 +1089,30 @@ function RoleDetails({
           </PermissionGroupAccordion>
 
           <PermissionGroupAccordion header="Miscellaneous">
-            <ul className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-2 p-2 sm:grid-cols-2 xl:grid-cols-3">
               <li className="flex flex-row items-center gap-2 text-sm">
-                <span className="flex-1">Read Log</span>
+                <span className="flex-1">Create Invitation</span>
+
+                <Controller
+                  control={control}
+                  name="permissions.CreateInvitation"
+                  render={({ field }) => (
+                    <ErrorPopover
+                      open={!!errors.permissions?.CreateInvitation}
+                      content={errors.permissions?.CreateInvitation?.message}
+                    >
+                      <PermissionStatesPill
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!isEditingRole}
+                      />
+                    </ErrorPopover>
+                  )}
+                />
+              </li>
+
+              <li className="flex flex-row items-center gap-2 text-sm">
+                <span className="flex-1">Read Moderate Log</span>
 
                 <Controller
                   control={control}

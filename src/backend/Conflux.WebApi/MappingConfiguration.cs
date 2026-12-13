@@ -6,6 +6,7 @@ using Mapster;
 
 namespace Conflux.WebApi;
 
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
 public sealed class MappingConfiguration : IRegister {
     public void Register(TypeAdapterConfig config) {
         config.NewConfig<ServerMemberAuthorizeInfoDto, MemberAuthorizeInfoDto>()

@@ -13,11 +13,11 @@ export default function usePinMessageMutation(
   options?: Omit<
     UseMutationOptions<TimelineMessageDto, Error, UsePinMessageVariables>,
     "mutationFn" | "mutationKey"
-  >,
+  >
 ) {
   return useMutation<TimelineMessageDto, Error, UsePinMessageVariables, unknown>({
     mutationKey: usePinMessageMutation.key,
-    mutationFn: async (variables: UsePinMessageVariables, _context: MutationFunctionContext) => {
+    mutationFn: async (variables: UsePinMessageVariables) => {
       return conversationService.pinMessage(
         variables.idempotencyKey,
         variables.conversationId,

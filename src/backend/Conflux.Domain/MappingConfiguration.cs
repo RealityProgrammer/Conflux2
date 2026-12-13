@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Conflux.Domain;
 
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
-internal sealed class MappingConfiguration : IRegister {
+public sealed class MappingConfiguration : IRegister {
     public void Register(TypeAdapterConfig config) {
         config.NewConfig<ChannelCategory, ChannelCategoryIdentityDto>();
         

@@ -704,11 +704,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -732,6 +728,10 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/calls/{callId}/accept": {
@@ -743,11 +743,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
+        post: {
             parameters: {
                 query?: never;
                 header: {
@@ -773,6 +769,10 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/calls/{callId}/reject": {
@@ -784,11 +784,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -812,6 +808,10 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/calls/{callId}/end": {
@@ -823,11 +823,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -851,6 +847,10 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/calls/direct": {
@@ -1256,7 +1256,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invite": {
+    "/api/invitations": {
         parameters: {
             query?: never;
             header?: never;
@@ -1299,7 +1299,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invite/{invitationId}/join": {
+    "/api/invitations/{invitationId}/join": {
         parameters: {
             query?: never;
             header?: never;
@@ -2058,9 +2058,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PatchRoleRequest"];
-                    "text/json": components["schemas"]["PatchRoleRequest"];
-                    "application/*+json": components["schemas"]["PatchRoleRequest"];
+                    "application/json": components["schemas"]["UpdateRoleRequest"];
+                    "text/json": components["schemas"]["UpdateRoleRequest"];
+                    "application/*+json": components["schemas"]["UpdateRoleRequest"];
                 };
             };
             responses: {
@@ -2734,8 +2734,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    cursor?: string;
                     direction?: components["schemas"]["MessageLoadDirection"];
+                    cursor?: string;
+                    count?: number;
                 };
                 header?: never;
                 path: {
@@ -2772,7 +2773,7 @@ export interface paths {
                 content: {
                     "application/x-www-form-urlencoded": {
                         Body?: string;
-                        Attachments?: components["schemas"]["IFormFile"][];
+                        Attachments?: components["schemas"]["IFormFileCollection"];
                         /** Format: uuid */
                         ReplyToId?: string;
                     };
@@ -2846,8 +2847,10 @@ export interface paths {
                     "application/x-www-form-urlencoded": {
                         "Body.HasValue"?: boolean;
                         "Body.Value"?: string;
-                        RemoveAttachmentIds?: string[];
-                        AddAttachments?: components["schemas"]["IFormFileCollection"];
+                        "AddAttachments.HasValue"?: boolean;
+                        "AddAttachments.Value"?: components["schemas"]["IFormFileCollection"];
+                        "RemoveAttachmentIds.HasValue"?: boolean;
+                        "RemoveAttachmentIds.Value"?: string[];
                     };
                 };
             };
@@ -3006,8 +3009,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    messageId: string;
                     conversationId: string;
+                    messageId: string;
                 };
                 cookie?: never;
             };
@@ -3236,10 +3239,10 @@ export interface components {
         };
         CreateInvitationRequest: {
             /** Format: uuid */
-            serverId: string;
-            /** Format: int32 */
-            maxUses: null | number;
-            expireAfter: components["schemas"]["InvitationExpireAfter"];
+            serverId: null | string;
+            maxUses?: null | number;
+            /** @enum {string} */
+            expireAfter?: CreateInvitationRequestExpireAfter;
         };
         CreateRoleRequest: {
             name: string;
@@ -3256,8 +3259,8 @@ export interface components {
             isFriended: boolean;
         };
         EditedMessageDto: {
-            newBody: null | string;
-            attachments: components["schemas"]["MessageAttachmentDto"][];
+            body?: string;
+            attachments?: components["schemas"]["MessageAttachmentDto"][];
         };
         EmojiDto: {
             /** Format: uuid */
@@ -3372,7 +3375,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             fileName: string;
-            contentType: string;
+            contentType: null | string;
         };
         /** @enum {string} */
         MessageLoadDirection: MessageLoadDirection;
@@ -3401,33 +3404,6 @@ export interface components {
         };
         /** @enum {string} */
         MessageType: MessageType;
-        OptionalOfint: null | number;
-        OptionalOfstring: string;
-        PatchRoleRequest: {
-            name: components["schemas"]["OptionalOfstring"];
-            authorizeLevel: components["schemas"]["OptionalOfint"];
-            permissionStates: {
-                CreateRole?: components["schemas"]["PermissionState"];
-                UpdateRole?: components["schemas"]["PermissionState"];
-                DeleteRole?: components["schemas"]["PermissionState"];
-                CreateChannel?: components["schemas"]["PermissionState"];
-                DeleteChannel?: components["schemas"]["PermissionState"];
-                UpdateMemberRoles?: components["schemas"]["PermissionState"];
-                ManageMembers?: components["schemas"]["PermissionState"];
-                KickMembers?: components["schemas"]["PermissionState"];
-                WarnMembers?: components["schemas"]["PermissionState"];
-                BanMembers?: components["schemas"]["PermissionState"];
-                UnbanMembers?: components["schemas"]["PermissionState"];
-                ReadModerationLogs?: components["schemas"]["PermissionState"];
-                CreateInvitation?: components["schemas"]["PermissionState"];
-                SendMessage?: components["schemas"]["PermissionState"];
-                EditMessages?: components["schemas"]["PermissionState"];
-                DeleteMessages?: components["schemas"]["PermissionState"];
-                ManageEmojis?: components["schemas"]["PermissionState"];
-                CreateEmoji?: components["schemas"]["PermissionState"];
-                DeleteEmoji?: components["schemas"]["PermissionState"];
-            };
-        };
         /** @enum {string} */
         PermissionState: PermissionState;
         PinnedMessageDto: {
@@ -3561,6 +3537,7 @@ export interface components {
             id: string;
             name: string;
             permissions: {
+                ManageRoles?: components["schemas"]["PermissionState"];
                 CreateRole?: components["schemas"]["PermissionState"];
                 UpdateRole?: components["schemas"]["PermissionState"];
                 DeleteRole?: components["schemas"]["PermissionState"];
@@ -3574,9 +3551,12 @@ export interface components {
                 UnbanMembers?: components["schemas"]["PermissionState"];
                 ReadModerationLogs?: components["schemas"]["PermissionState"];
                 CreateInvitation?: components["schemas"]["PermissionState"];
+                ReadMessage?: components["schemas"]["PermissionState"];
                 SendMessage?: components["schemas"]["PermissionState"];
-                EditMessages?: components["schemas"]["PermissionState"];
-                DeleteMessages?: components["schemas"]["PermissionState"];
+                EditMessage?: components["schemas"]["PermissionState"];
+                DeleteMessage?: components["schemas"]["PermissionState"];
+                PinMessage?: components["schemas"]["PermissionState"];
+                UnpinMessage?: components["schemas"]["PermissionState"];
                 ManageEmojis?: components["schemas"]["PermissionState"];
                 CreateEmoji?: components["schemas"]["PermissionState"];
                 DeleteEmoji?: components["schemas"]["PermissionState"];
@@ -3659,12 +3639,41 @@ export interface components {
             };
         };
         UpdateMemberRolesRequest: {
-            addRoleIds: string[];
-            removeRoleIds: string[];
+            addRoleIds: null | string[];
+            removeRoleIds: null | string[];
         };
         UpdateProfileResult: {
-            avatarVersion?: components["schemas"]["OptionalOfint"];
-            bannerVersion?: components["schemas"]["OptionalOfint"];
+            avatarVersion?: null | number;
+            bannerVersion?: null | number;
+        };
+        UpdateRoleRequest: {
+            name?: string;
+            authorizeLevel?: number;
+            permissionStates: {
+                ManageRoles?: components["schemas"]["PermissionState"];
+                CreateRole?: components["schemas"]["PermissionState"];
+                UpdateRole?: components["schemas"]["PermissionState"];
+                DeleteRole?: components["schemas"]["PermissionState"];
+                CreateChannel?: components["schemas"]["PermissionState"];
+                DeleteChannel?: components["schemas"]["PermissionState"];
+                UpdateMemberRoles?: components["schemas"]["PermissionState"];
+                ManageMembers?: components["schemas"]["PermissionState"];
+                KickMembers?: components["schemas"]["PermissionState"];
+                WarnMembers?: components["schemas"]["PermissionState"];
+                BanMembers?: components["schemas"]["PermissionState"];
+                UnbanMembers?: components["schemas"]["PermissionState"];
+                ReadModerationLogs?: components["schemas"]["PermissionState"];
+                CreateInvitation?: components["schemas"]["PermissionState"];
+                ReadMessage?: components["schemas"]["PermissionState"];
+                SendMessage?: components["schemas"]["PermissionState"];
+                EditMessage?: components["schemas"]["PermissionState"];
+                DeleteMessage?: components["schemas"]["PermissionState"];
+                PinMessage?: components["schemas"]["PermissionState"];
+                UnpinMessage?: components["schemas"]["PermissionState"];
+                ManageEmojis?: components["schemas"]["PermissionState"];
+                CreateEmoji?: components["schemas"]["PermissionState"];
+                DeleteEmoji?: components["schemas"]["PermissionState"];
+            };
         };
         /** @enum {string} */
         UserAccountDeleteReason: UserAccountDeleteReason;
@@ -3757,6 +3766,21 @@ export enum ChannelType {
     Text = "Text",
     Voice = "Voice"
 }
+export enum CreateInvitationRequestExpireAfter {
+    FiveMinutes = "FiveMinutes",
+    FifteenMinutes = "FifteenMinutes",
+    ThirtyMinutes = "ThirtyMinutes",
+    OneHour = "OneHour",
+    TwoHours = "TwoHours",
+    ThreeHours = "ThreeHours",
+    SixHours = "SixHours",
+    TwelveHours = "TwelveHours",
+    OneDay = "OneDay",
+    OneWeek = "OneWeek",
+    TwoWeeks = "TwoWeeks",
+    FourWeeks = "FourWeeks",
+    Infinite = "Infinite"
+}
 export enum FileOperationType {
     Set = "Set",
     NoMod = "NoMod",
@@ -3828,6 +3852,7 @@ export enum ReactionAction {
     Remove = "Remove"
 }
 export enum ServerPermission {
+    ManageRoles = "ManageRoles",
     CreateRole = "CreateRole",
     UpdateRole = "UpdateRole",
     DeleteRole = "DeleteRole",
@@ -3841,9 +3866,12 @@ export enum ServerPermission {
     UnbanMembers = "UnbanMembers",
     ReadModerationLogs = "ReadModerationLogs",
     CreateInvitation = "CreateInvitation",
+    ReadMessage = "ReadMessage",
     SendMessage = "SendMessage",
-    EditMessages = "EditMessages",
-    DeleteMessages = "DeleteMessages",
+    EditMessage = "EditMessage",
+    DeleteMessage = "DeleteMessage",
+    PinMessage = "PinMessage",
+    UnpinMessage = "UnpinMessage",
     ManageEmojis = "ManageEmojis",
     CreateEmoji = "CreateEmoji",
     DeleteEmoji = "DeleteEmoji"

@@ -126,7 +126,7 @@ export default function EditMessageModal({
         ...originalMessage.attachments.map((a): MediaGalleryElement => ({
           id: a.id,
           fileName: a.fileName,
-          mediaType: a.contentType,
+          mediaType: a.contentType ?? "application/octet-stream",
           src: conversationService.getAttachmentViewUrl(a.id),
         })),
       );
@@ -180,7 +180,7 @@ export default function EditMessageModal({
       title="Edit Message"
       subtitle="Should have gave it a thought first..."
       headerIcon={<BsWrenchAdjustable className="size-10 fill-white" />}
-      contentClassName="centered-dialog w-4xl rounded-xl text-white bg-gray-650 outline-none"
+      contentClassName="centered-dialog max-w-2xl rounded-xl text-white bg-gray-650 outline-none"
       footerContent={
         <div className="flex w-full flex-row justify-end gap-3 p-3">
           <RadixDialog.Close type="button" className="basis-20 cursor-pointer outline-none">
@@ -198,7 +198,7 @@ export default function EditMessageModal({
     >
       {originalMessage && (
         <div className="px-3 py-2">
-          <Label.Root className="label mb-1 block">Body</Label.Root>
+          <Label.Root className="label">Body</Label.Root>
 
           <div className="relative">
             <MessageEditorSuggestions.Default
@@ -237,7 +237,7 @@ export default function EditMessageModal({
                           key={index}
                           file={{
                             src: viewUrl,
-                            type: attachment.contentType,
+                            type: attachment.contentType ?? "application/octet-stream",
                             fileName: attachment.fileName,
                           }}
                           className={`h-full max-w-64 cursor-pointer overflow-hidden rounded-md border-2 pr-4 ${isBeingRemoved ? "border-red-600 bg-red-500/30" : "border-gray-600 bg-none"}`}

@@ -175,7 +175,7 @@ export default function ChatContainerContextProvider({
     onSuccess: async (result: EditedMessageDto, variables: UseEditMessageMutationVariables) => {
       removeEditOperation(conversationId, variables.messageId);
       updateMessage(variables.messageId, {
-        newBody: result.newBody,
+        body: result.body,
         attachments: result.attachments,
       });
     },

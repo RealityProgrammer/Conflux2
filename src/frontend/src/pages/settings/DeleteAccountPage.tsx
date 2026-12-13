@@ -108,7 +108,7 @@ export default function DeleteAccountPage() {
       <div className="container mt-2 max-w-2xl rounded-lg border-2 border-gray-600 bg-black/10">
         <form onSubmit={handleSubmit(onSubmit)} className="p-4">
           <div>
-            <Label.Root className="label mb-1 block">
+            <Label.Root className="label">
               ...the reason you want to delete your account?
             </Label.Root>
 
@@ -151,7 +151,7 @@ export default function DeleteAccountPage() {
           </div>
 
           <div className="mt-4">
-            <Label.Root className="label mb-1 block">...more details about the reason?</Label.Root>
+            <Label.Root className="label">...more details about the reason?</Label.Root>
 
             <ErrorPopover open={!!errors.extraMessage} content={errors.extraMessage?.message}>
               <textarea
@@ -165,7 +165,7 @@ export default function DeleteAccountPage() {
           </div>
 
           <div className="mt-4">
-            <Label.Root className="label mb-1 block">...the password to restore the account?</Label.Root>
+            <Label.Root className="label">...the password to restore the account?</Label.Root>
 
             <ErrorPopover open={!!errors.restorationPassword} content={errors.restorationPassword?.message}>
               <input
@@ -178,7 +178,7 @@ export default function DeleteAccountPage() {
           </div>
 
           <div className="mt-4">
-            <Label.Root className="label mb-1 block">
+            <Label.Root className="label">
               For confirmation purpose, please enter your username into this field:
             </Label.Root>
 

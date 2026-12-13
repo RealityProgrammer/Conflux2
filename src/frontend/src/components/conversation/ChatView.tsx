@@ -19,7 +19,7 @@ import { MessageItem } from "./MessageItem.tsx";
 import DeleteMessageConfirmationDialog from "./DeleteMessageConfirmationDialog.tsx";
 import useTimelineMessageMutations from "../../hooks/useTimelineMessageMutations.ts";
 import { DateSeparator } from "./DateSeparator.tsx";
-import { useMediaGalleryStore } from "../../store/useMediaGalleryStore.ts";
+import { type MediaGalleryElement, useMediaGalleryStore } from "../../store/useMediaGalleryStore.ts";
 import Spinner from "../Spinner.tsx";
 import { FaArrowDown } from "react-icons/fa6";
 import IconButton from "../IconButton.tsx";
@@ -35,7 +35,7 @@ const BOTTOM_THRESHOLD = 150;
 type EmojiPanelSide = "top" | "bottom" | "left" | "right";
 
 interface EmojiPanelRequest {
-  getRect: () => DOMRect;
+  rect: DOMRect;
   side: EmojiPanelSide;
   onSelect: (emoji: SelectedEmoji) => void;
   onOpenChange?: (open: boolean) => void;
@@ -44,11 +44,6 @@ interface EmojiPanelRequest {
 interface ChatViewProps {
   allowDeleteMessage?: boolean;
   allowEditMessage?: boolean;
-}
-
-function createRectGetter(element: HTMLElement): () => DOMRect {
-  const fallbackRect = element.getBoundingClientRect();
-  return () => (element.isConnected ? element.getBoundingClientRect() : fallbackRect);
 }
 
 export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }: ChatViewProps) {
@@ -394,7 +389,7 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
   };
 
   // shared emoji panel, one emoji standard popover instance for the whole conversation view.
-  const [emojiPanel, setEmojiPanelState] = useState<EmojiPanelRequest | null>(null);
+  const [emojiPanelState, setEmojiPanelState] = useState<EmojiPanelRequest | null>(null);
   const emojiPanelRequestRef = useRef<EmojiPanelRequest | null>(null);
   const emojiPanelTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pendingEmojiOpenRef = useRef<{
@@ -410,14 +405,16 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
     setEmojiPanelState(next);
   };
 
-  const handleEmojiPanelOpen = (
-    anchor: HTMLElement,
+  const handleOpenEmojiPanel = (
+    point: { x: number; y: number },
     side: EmojiPanelSide,
     onSelect: (emoji: SelectedEmoji) => void,
     onOpenChange?: (open: boolean) => void,
   ) => {
+    const rect = new DOMRect(point.x, point.y, 0, 0);
+
     const request: EmojiPanelRequest = {
-      getRect: createRectGetter(anchor),
+      rect,
       side,
       onSelect,
       onOpenChange,
@@ -446,13 +443,13 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
 
   // keep the emoji panel glue to the trigger when resize or scroll
   useEffect(() => {
-    if (!emojiPanel) return;
+    if (!emojiPanelState) return;
 
     const updateTriggerPosition = () => {
       const trigger = emojiPanelTriggerRef.current;
       if (!trigger) return;
 
-      const rect = emojiPanel.getRect();
+      const rect = emojiPanelState.rect;
       trigger.style.left = `${rect.left}px`;
       trigger.style.top = `${rect.top}px`;
       trigger.style.width = `${rect.width}px`;
@@ -468,9 +465,9 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
       window.removeEventListener("scroll", updateTriggerPosition, true);
       window.removeEventListener("resize", updateTriggerPosition);
     };
-  }, [emojiPanel]);
+  }, [emojiPanelState]);
 
-  const emojiPanelRect = emojiPanel?.getRect();
+  const emojiPanelRect = emojiPanelState?.rect;
 
   // signalr events
   useSignalREvent("MessageReceived", async (event: MessageReceivedEvent) => {
@@ -527,11 +524,11 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
       },
       onAttachmentClick: (messageAttachments: MessageAttachmentDto[], clickedIndex: number) => {
         setMediaElements(
-          messageAttachments.map((attachment) => ({
+          messageAttachments.map((attachment): MediaGalleryElement => ({
             id: attachment.id,
             src: conversationService.getAttachmentViewUrl(attachment.id),
             fileName: attachment.fileName,
-            mediaType: attachment.contentType,
+            mediaType: attachment.contentType ?? "application/octet-stream",
           })),
           clickedIndex,
           {
@@ -547,7 +544,7 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
       removeEditOperation,
       updateMessagePin: (messageId: string, isPinned: boolean) => updatePinStatus(messageId, isPinned),
 
-      onEmojiPanelOpen: handleEmojiPanelOpen,
+      onEmojiPanelOpen: handleOpenEmojiPanel,
     },
     states: {
       // editingMessageDraft: editingMessageDraft,
@@ -715,8 +712,8 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
       />
 
       <EmojiPanel.StandardPopover
-        open={!!emojiPanel}
-        side={emojiPanel?.side ?? "right"}
+        open={!!emojiPanelState}
+        side={emojiPanelState?.side ?? "right"}
         contentClassName="emoji-standard-panel"
         trigger={
           <button
@@ -735,7 +732,7 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
             }}
           />
         }
-        onSelect={(emoji) => emojiPanel?.onSelect(emoji)}
+        onSelect={(emoji) => emojiPanelState?.onSelect(emoji)}
         onOpenChange={(open) => {
           if (!open) setEmojiPanel(null);
         }}

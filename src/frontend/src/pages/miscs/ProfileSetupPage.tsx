@@ -264,7 +264,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-1 flex-row gap-2" id="name-form">
         <div className="flex-1">
-          <Label.Root className="label mb-1 block" htmlFor="username">
+          <Label.Root className="label" htmlFor="username">
             Username
           </Label.Root>
 
@@ -279,7 +279,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
         </div>
 
         <div className="flex-1">
-          <Label.Root className="label mb-1 block" htmlFor="displayName">
+          <Label.Root className="label" htmlFor="displayName">
             Display Name
           </Label.Root>
 

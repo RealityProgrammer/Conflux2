@@ -21,33 +21,24 @@ export const serverService = {
     idempotencyKey: string,
     name: string,
     avatar?: File,
-  ): Promise<ServiceResponse<ServerIdentityDto>> => {
-    try {
-      const formData = new FormData();
+  ): Promise<ServerIdentityDto> => {
+    const formData = new FormData();
 
-      formData.append("name", name);
+    formData.append("name", name);
 
-      if (avatar) {
-        formData.append("avatar", avatar);
-      }
-
-      const response: AxiosResponse<BackendResponse<ServerIdentityDto>> = await apiClient.postForm<
-        BackendResponse<ServerIdentityDto>
-      >(`/communities`, formData, {
-        headers: {
-          "Idempotency-Key": idempotencyKey,
-        },
-      });
-
-      return {
-        success: true,
-        statusCode: response.status,
-        data: response.data.data,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse<ServerIdentityDto>>;
-      return handleAxiosError(axiosError);
+    if (avatar) {
+      formData.append("avatar", avatar);
     }
+
+    const response: AxiosResponse<BackendResponse<ServerIdentityDto>> = await apiClient.postForm<
+      BackendResponse<ServerIdentityDto>
+    >(`/communities`, formData, {
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
+    });
+
+    return response.data.data!;
   },
 
   getAvatarUrl: (serverId: string, version: number): string => {
