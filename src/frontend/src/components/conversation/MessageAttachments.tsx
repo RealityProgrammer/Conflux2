@@ -19,8 +19,11 @@ export default function MessageAttachments({ attachments, onAttachmentClick }: M
               className="group relative size-40 flex-none cursor-pointer overflow-hidden"
             >
               {!attachment.contentType || attachment.contentType === "application/octet-stream" ? (
-                <li className="size-full bg-gray-600 rounded-lg flex justify-center items-center">
-                  <BsFileBinaryFill className="size-3/5 fill-gray-400"/>
+                <li
+                  className="flex size-full items-center justify-center rounded-lg bg-gray-600"
+                  onClick={() => onAttachmentClick(index)}
+                >
+                  <BsFileBinaryFill className="size-3/5 fill-gray-400" />
                 </li>
               ) : (
                 <>

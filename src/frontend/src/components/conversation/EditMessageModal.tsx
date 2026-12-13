@@ -126,7 +126,7 @@ export default function EditMessageModal({
         ...originalMessage.attachments.map((a): MediaGalleryElement => ({
           id: a.id,
           fileName: a.fileName,
-          mediaType: a.contentType ?? "application/octet-stream",
+          contentType: a.contentType ?? "application/octet-stream",
           src: conversationService.getAttachmentViewUrl(a.id),
         })),
       );
@@ -137,8 +137,8 @@ export default function EditMessageModal({
         ...newAttachments.map((a): MediaGalleryElement => ({
           id: a.id,
           fileName: a.file.name,
-          mediaType: a.file.type,
-          src: a.previewUrl,
+          contentType: a.file.type,
+          src: a.previewUrl!,
         })),
       );
     }

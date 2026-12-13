@@ -528,7 +528,7 @@ export function ChatView({ allowEditMessage = true, allowDeleteMessage = true }:
             id: attachment.id,
             src: conversationService.getAttachmentViewUrl(attachment.id),
             fileName: attachment.fileName,
-            mediaType: attachment.contentType ?? "application/octet-stream",
+            contentType: attachment.contentType ?? "application/octet-stream",
           })),
           clickedIndex,
           {

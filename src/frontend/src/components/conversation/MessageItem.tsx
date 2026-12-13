@@ -214,7 +214,7 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
             }
             date={new Date(message.createdAt)}
           >
-            <div className="space-y-1 text-white">
+            <div className="flex-1 space-y-1 text-white">
               <MessageBody content={message.body} />
 
               {message.attachments && message.attachments.length > 0 && (
