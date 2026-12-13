@@ -1,4 +1,4 @@
-import { type MutationFunctionContext, useMutation, type UseMutationOptions } from "@tanstack/react-query";
+import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
 import { conversationService } from "../api/conversationService.ts";
 import type { TimelineMessageDto } from "../api/types.ts";
 
