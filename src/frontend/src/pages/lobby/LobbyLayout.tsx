@@ -8,7 +8,6 @@ import type { BackendResponse, ServerIdentityDto } from "../../api/types.ts";
 import IconButton from "../../components/IconButton.tsx";
 import SelectableImageInput from "../../components/SelectableImageInput.tsx";
 import { useEffect, useRef, useState } from "react";
-import { serverService } from "../../api/serverService.ts";
 import ModalForm from "../../components/ModalForm.tsx";
 import { type AxiosError, HttpStatusCode } from "axios";
 import { Controller, useForm } from "react-hook-form";
@@ -38,6 +37,8 @@ import { playMentionAudio } from "../../sfx.ts";
 import { useActiveConversationStore } from "../../store/useActiveConversationStore.ts";
 import { notificationService } from "../../api/notificationService.ts";
 import { conversationService } from "../../api/conversationService.ts";
+import useCreateServerMutation from "../../hooks/useCreateServerMutation.ts";
+import { handleAxiosError } from "../../api/errorHandling.ts";
 
 function Sidebar() {
   return (
