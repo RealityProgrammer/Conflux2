@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Conflux.IntegrationTests/Conflux.IntegrationTests.csproj" />
+    <Project Path="Conflux.TestCommon/Conflux.TestCommon.csproj" />
+    <Project Path="Conflux.UnitTests/Conflux.UnitTests.csproj" />
+  </Folder>
+  <Project Path="Conflux.Application/Conflux.Application.csproj" />
+  <Project Path="Conflux.Domain/Conflux.Domain.csproj" />
+  <Project Path="Conflux.Infrastructure/Conflux.Infrastructure.csproj" />
+  <Project Path="Conflux.WebApi/Conflux.WebApi.csproj" />
+</Solution>

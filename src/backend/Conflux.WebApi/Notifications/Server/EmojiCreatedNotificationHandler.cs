@@ -1,17 +1,13 @@
-using Conflux.Application.Features.Servers;
-using Conflux.Application.Services;
+using Conflux.Application.Dto;
+using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(EmojiCreatedNotification), Include = [
-    nameof(EmojiCreatedNotification.ServerId),
-    nameof(EmojiCreatedNotification.Emoji),
-])]
-public sealed partial record EmojiCreatedEvent;
+public sealed record EmojiCreatedEvent(Guid ServerId, EmojiDto Emoji);
 
 internal sealed class EmojiCreatedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -21,12 +17,13 @@ internal sealed class EmojiCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.Emoji.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.Emoji.ServerId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.EmojiCreated(new(notification), cancellationToken);
+        EmojiCreatedEvent @event = new(notification.ServerId, notification.Emoji);
+        await target.EmojiCreated(@event, cancellationToken);
     }
 }

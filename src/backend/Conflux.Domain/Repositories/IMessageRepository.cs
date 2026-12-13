@@ -5,6 +5,8 @@ using Conflux.Domain.Enums;
 namespace Conflux.Domain.Repositories;
 
 public interface IMessageRepository : IRepository<Message> {
+    Task<bool> UpdateDeletedAt(Guid id, DateTimeOffset? value, CancellationToken cancellationToken = default);
+    
     Task<Result<TimelineMessagePage>> GetTimelineMessages(
         Guid userId,
         Guid conversationId,
@@ -31,6 +33,13 @@ public interface IMessageRepository : IRepository<Message> {
         DateTimeOffset? before,
         DateTimeOffset? after,
         int limit,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<bool> UpdatePinTime(
+        Guid conversationId, 
+        Guid messageId, 
+        DateTimeOffset? time, 
         CancellationToken cancellationToken = default
     );
 }

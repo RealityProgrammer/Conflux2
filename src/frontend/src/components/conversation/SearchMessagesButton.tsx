@@ -145,7 +145,7 @@ function FilteringView({ searchRequest, setSearchRequest, onSearchRequested }: F
         <p className="group-label">Filtering</p>
 
         <div className="space-y-1">
-          <Label.Root className="label mb-1 block">
+          <Label.Root className="label">
             Sender{searchRequest.senderIds.length > 1 ? "s" : ""}
           </Label.Root>
 

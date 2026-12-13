@@ -13,7 +13,7 @@ internal sealed class MessageReactionsSynchronizedNotificationHandler(
 ) : INotificationHandler<MessageReactionsSynchronizedNotification> {
     public async ValueTask Handle(MessageReactionsSynchronizedNotification notification, CancellationToken cancellationToken) {
         foreach ((Guid conversationId, MessageReactionSyncDto syncDto) in notification.SyncedMessages) {
-            string conversationGroupName = SignalRGroupNameProvider.GetConversationGroupName(conversationId);
+            string conversationGroupName = SignalRGroupNames.GetConversationGroupName(conversationId);
 
             await hubContext.Clients
                 .Group(conversationGroupName)

@@ -6,6 +6,7 @@ namespace Conflux.Application.Services;
 public interface IMessageReactionBatcher {
     Task<Result> RecordDelta(
         Guid userId,
+        Guid conversationId,
         Guid messageId,
         string reactionKey,
         ReactionAction action,

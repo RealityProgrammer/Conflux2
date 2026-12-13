@@ -31,7 +31,7 @@ function remarkCustomTokens() {
 
       const value = node.value;
 
-      const regex = /:t(\d+):|:e([\da-f\-]+):|:m([\da-f\-]+):/g;
+      const regex = /:t(\d+):|:e([\da-f\-]+):|:u([\da-f\-]+):/g;
       if (!regex.test(value)) return;
 
       regex.lastIndex = 0;
@@ -52,7 +52,7 @@ function remarkCustomTokens() {
 
         const timestampMatch = match[1];
         const emojiMatch = match[2];
-        const mentionMatch = match[3];
+        const mentionUserMatch = match[3];
 
         if (timestampMatch) {
           const ms = Number(timestampMatch) || 0;
@@ -65,10 +65,10 @@ function remarkCustomTokens() {
             type: "html",
             value: `<span data-chat-emoji="${emojiMatch}"></span>`,
           } as Literal);
-        } else if (mentionMatch) {
+        } else if (mentionUserMatch) {
           newChildren.push({
             type: "html",
-            value: `<span data-chat-mention-userid="${mentionMatch}"></span>`,
+            value: `<span data-chat-mention-userid="${mentionUserMatch}"></span>`,
           } as Literal);
         }
 
@@ -279,7 +279,7 @@ const markdownComponents: Components = {
   ),
 
   span: ({ ...props }) => {
-    const timestampAttribute: string = (props as any)["data-conversation-timestamp"] as string;
+    const timestampAttribute: string = (props as any)["data-chat-timestamp"] as string;
 
     if (timestampAttribute) {
       const timeMillisecond = Number(timestampAttribute);
@@ -287,12 +287,12 @@ const markdownComponents: Components = {
       return <Timestamp date={new Date(timeMillisecond)} />;
     }
 
-    const emojiAttribute: string = (props as any)["data-conversation-emoji"] as string;
+    const emojiAttribute: string = (props as any)["data-chat-emoji"] as string;
     if (emojiAttribute) {
       return <EmojiWithTooltip emojiId={emojiAttribute} />;
     }
 
-    const mentionUserIdAttribute: string = (props as any)["data-conversation-mention-userid"] as string;
+    const mentionUserIdAttribute: string = (props as any)["data-chat-mention-userid"] as string;
     if (mentionUserIdAttribute) {
       return <Mention userId={mentionUserIdAttribute} />;
     }

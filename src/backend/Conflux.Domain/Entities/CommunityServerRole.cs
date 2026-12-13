@@ -1,9 +1,10 @@
 using Conflux.Domain.Enums;
-using System.ComponentModel.DataAnnotations;
 
 namespace Conflux.Domain.Entities;
 
 public class CommunityServerRole : IHasCreatedAt {
+    public const int MaxAuthorizeLevel = 500_000;
+    
     public Guid Id { get; set; }
 
     public string Name { get; set; } = null!;

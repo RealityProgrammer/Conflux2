@@ -22,7 +22,7 @@ internal sealed class MediaItemRepository(
     }
 
     public async Task<int?> Update(Guid id, string contentType, CancellationToken cancellationToken = default) {
-        var results = await context.Database.SqlQuery<int?>(
+        return await context.Database.SqlQuery<int?>(
             $"""
              UPDATE "MediaItems" 
              SET 
@@ -31,8 +31,6 @@ internal sealed class MediaItemRepository(
              WHERE "Id" = {id}
              RETURNING "Version" AS Version;
              """
-        ).ToListAsync(cancellationToken);
-        
-        return results.SingleOrDefault();
+        ).FirstOrDefaultAsync(cancellationToken);
     }
 }

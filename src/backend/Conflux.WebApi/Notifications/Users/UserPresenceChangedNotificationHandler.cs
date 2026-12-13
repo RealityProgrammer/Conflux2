@@ -1,22 +1,15 @@
-using Conflux.Application.Features.Users;
-using Conflux.Application.Services;
+using Conflux.Application.Notifications;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.WebApi.Notifications.Users;
 
-[Facet(typeof(UserPresenceChangedNotification), Include = [
-    nameof(UserPresenceChangedNotification.UserId),
-])]
-public sealed partial record UserPresenceChangedEvent {
-    [MapFrom(nameof(UserPresenceChangedNotification.NewStatus))]
-    public PresenceStatus Status { get; set; } = Status;
-}
+public sealed record UserPresenceChangedEvent(PresenceStatus Status);
 
 internal sealed class UserPresenceChangedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,7 +19,7 @@ internal sealed class UserPresenceChangedNotificationHandler(
     private const int ServerBroadcastMemberThreshold = 1600;    // might put this in an option now.
     
     public async ValueTask Handle(UserPresenceChangedNotification notification, CancellationToken cancellationToken) {
-        UserPresenceChangedEvent @event = new(notification);
+        UserPresenceChangedEvent @event = new(notification.NewStatus);
         
         // broadcast the event to all user's friends.
         List<string> friendIds = await friendRequestRepository.AsQueryable()
@@ -54,7 +47,7 @@ internal sealed class UserPresenceChangedNotificationHandler(
                 continue; 
             }
             
-            broadcastGroups.Add(SignalRGroupNameProvider.GetServerGroupName(server.Id));
+            broadcastGroups.Add(SignalRGroupNames.GetServerGroupName(server.Id));
         }
 
         if (broadcastGroups.Count > 0) {

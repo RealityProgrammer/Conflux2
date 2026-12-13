@@ -1,17 +1,13 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain.Dto;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerChannelCreatedNotification), Include = [
-    nameof(ServerChannelCreatedNotification.ServerId),
-    nameof(ServerChannelCreatedNotification.Channel),
-])]
-public sealed partial record ServerChannelCreatedEvent;
+public sealed record ServerChannelCreatedEvent(Guid ServerId, ServerChannelIdentityDto Channel);
 
 internal sealed class ChannelCreatedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -24,12 +20,13 @@ internal sealed class ChannelCreatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
 
-        await target.ServerChannelCreated(new(notification), cancellationToken);
+        ServerChannelCreatedEvent @event = new(notification.ServerId, notification.Channel);
+        await target.ServerChannelCreated(@event, cancellationToken);
     }
 }

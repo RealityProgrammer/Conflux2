@@ -1,6 +1,6 @@
 using Conflux.Application.Dto;
 using Conflux.Application.Features.Conversation;
-using Conflux.Application.Features.Notifications;
+using Conflux.Application.Features.Notification;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Mediator;
@@ -10,7 +10,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Conversation;
 
-[ApiController, Route("api/conversations"), Authorize]
+[ApiController, Route("api/conversations")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ConversationController(
     ISender sender
 ) : ControllerBase {
@@ -24,7 +25,7 @@ public sealed class ConversationController(
         
         return result.Error.Code switch {
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
@@ -40,7 +41,7 @@ public sealed class ConversationController(
         
         return result.Error.Code switch {
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
-            nameof(Errors.RequireActiveAccount) or nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) or nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
@@ -55,7 +56,7 @@ public sealed class ConversationController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
@@ -74,7 +75,7 @@ public sealed class ConversationController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),

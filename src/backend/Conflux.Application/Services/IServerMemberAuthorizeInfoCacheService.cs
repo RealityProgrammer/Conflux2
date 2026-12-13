@@ -1,0 +1,36 @@
+using Conflux.Domain.Dto;
+
+namespace Conflux.Application.Services;
+
+public interface IServerMemberAuthorizeInfoCacheService {
+    Task<ServerMemberAuthorizeInfoDto?> GetUserAuthorizeInfo(
+        Guid serverId, 
+        Guid userId, 
+        CancellationToken cancellationToken = default
+    );
+    
+    Task SetUserAuthorizeInfo(
+        Guid serverId,
+        Guid userId,
+        ServerMemberAuthorizeInfoDto value, 
+        CancellationToken cancellationToken = default
+    );
+    
+    Task DeleteUserAuthorizeInfo(
+        Guid serverId, 
+        Guid userId, 
+        CancellationToken cancellationToken = default
+    );
+    
+    Task<Dictionary<Guid, ServerMemberAuthorizeInfoDto>> GetUsersAuthorizeInfo(
+        Guid serverId, 
+        IReadOnlyCollection<Guid> userIds, 
+        CancellationToken cancellationToken = default
+    );
+
+    Task SetUsersAuthorizeInfo(
+        Guid serverId,
+        IReadOnlyDictionary<Guid, ServerMemberAuthorizeInfoDto> values,
+        CancellationToken cancellationToken = default
+    );
+}

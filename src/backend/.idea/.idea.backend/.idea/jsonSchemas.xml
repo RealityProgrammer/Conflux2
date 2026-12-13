@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="JsonSchemaMappingsProjectConfiguration">
+    <state>
+      <map>
+        <entry key="MSTest testconfig.json">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="MSTest testconfig.json" />
+              <option name="relativePathToSchema" value="https://raw.githubusercontent.com/microsoft/testfx/main/docs/testconfig.schema.json" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value="Conflux.UnitTests/Conflux.UnitTests/testconfig.json" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+      </map>
+    </state>
+  </component>
+</project>

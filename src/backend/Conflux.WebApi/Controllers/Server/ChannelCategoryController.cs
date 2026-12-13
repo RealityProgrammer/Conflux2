@@ -1,15 +1,15 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.WebApi.Attributes;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities/{serverId:guid}/channel-categories"), Authorize]
+[ApiController, Route("api/communities/{serverId:guid}/channel-categories")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ChannelCategoryController(
     ISender sender
 ) : ControllerBase {

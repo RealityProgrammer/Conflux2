@@ -1,11 +1,11 @@
 using Conflux.Application.Enums;
+using Conflux.Application.Features.Notification;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Conversation;
@@ -16,7 +16,15 @@ public sealed record PinMessageCommand(
     MessagePinAction Action
 ) : ICommand<Result<TimelineMessageDto>>, IConversationCommand;
 
-public sealed record MessagePinnedNotification(Guid ConversationId) : INotification;
+public sealed class PinMessageCommandValidator : AbstractValidator<PinMessageCommand> {
+    public PinMessageCommandValidator() {
+        RuleFor(c => c.Action)
+            .IsInEnum()
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
+    }
+}
+
+public sealed record MessagePinnedNotification(Guid ConversationId, Guid MessageId) : INotification;
 public sealed record MessageUnpinnedNotification(Guid ConversationId, Guid MessageId) : INotification;
 
 internal sealed class PinMessageHandler(
@@ -26,9 +34,10 @@ internal sealed class PinMessageHandler(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
     IConversationParticipantsProvider conversationParticipantsProvider,
+    IConversationAuthorizeService conversationAuthorizeService,
     TimeProvider timeProvider,
-    ILogger<PinMessageHandler> logger,
-    IPublisher publisher
+    IPublisher publisher,
+    ILogger<PinMessageHandler> logger
 ) : ICommandHandler<PinMessageCommand, Result<TimelineMessageDto>> {
     public async ValueTask<Result<TimelineMessageDto>> Handle(PinMessageCommand command, CancellationToken cancellationToken) {
         if (currentUserService.UserId is not { } userId) {
@@ -39,14 +48,20 @@ internal sealed class PinMessageHandler(
         Guid messageId = command.MessageId;
         MessagePinAction action = command.Action;
         
-        Message message;
+        Result authorizeResult = await conversationAuthorizeService.CanPinMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
+        }
         
-        Domain.Entities.Conversation? conversation = await conversationRepository
+        Message message;
+
+        var conversationInfo = await conversationRepository
             .AsQueryable()
             .Where(c => c.Id == conversationId)
+            .Select(c => new { c.Id, c.Type })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (conversation == null) {
+        if (conversationInfo == null) {
             return Errors.ResourceNotFound("Conversation", [new("Id", conversationId.ToString())]);
         }
 
@@ -54,14 +69,14 @@ internal sealed class PinMessageHandler(
         await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try {
-            int changed = await messageRepository
-                .AsQueryable()
-                .Where(m => m.Type == MessageType.Message && m.Id == messageId && m.ConversationId == conversationId && m.PinnedAt == null)
-                .ExecuteUpdateAsync(builder => {
-                    builder.SetProperty(m => m.PinnedAt, action == MessagePinAction.Pin ? utcNow : null);
-                }, cancellationToken);
+            bool changed = await messageRepository.UpdatePinTime(
+                conversationId, 
+                messageId, 
+                action == MessagePinAction.Pin ? utcNow : null, 
+                cancellationToken
+            );
             
-            if (changed == 0) {
+            if (!changed) {
                 await unitOfWork.RollbackAsync(cancellationToken);
                 
                 return Errors.ResourceNotFound("Message", [
@@ -73,14 +88,14 @@ internal sealed class PinMessageHandler(
 
             message = new() {
                 Type = action == MessagePinAction.Pin ?  MessageType.Pin : MessageType.Unpin,
-                Conversation = conversation,
+                ConversationId = conversationId,
                 SenderUserId = userId,
             };
 
             messageRepository.Add(message);
 
-            conversation.LatestMessageAt = utcNow;
-
+            await conversationRepository.UpdateLatestMessageTime(conversationId, utcNow, cancellationToken);
+            
             await unitOfWork.SaveChangesAsync(cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         } catch (OperationCanceledException) {
@@ -113,16 +128,16 @@ internal sealed class PinMessageHandler(
             null
         );
 
-        await publisher.Publish(new MessageReceivedNotification(conversationId, messageDto), CancellationToken.None);
+        await publisher.Publish(new MessageReceivedNotification(messageDto), CancellationToken.None);
 
         if (action == MessagePinAction.Pin) {
-            await publisher.Publish(new MessagePinnedNotification(conversationId), CancellationToken.None);
+            await publisher.Publish(new MessagePinnedNotification(conversationId, messageId), CancellationToken.None);
         } else {
             await publisher.Publish(new MessageUnpinnedNotification(conversationId, messageId), CancellationToken.None);
         }
         
         // publish a conversation updated if conversation is type Direct
-        if (conversation.Type == ConversationType.Direct) {
+        if (conversationInfo.Type == ConversationType.Direct) {
             IReadOnlyCollection<Guid> directConversationParticipantIds = 
                 await conversationParticipantsProvider.GetDirectConversationParticipantIds(conversationId, CancellationToken.None);
 

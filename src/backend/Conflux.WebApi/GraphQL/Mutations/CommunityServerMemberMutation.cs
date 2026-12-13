@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Repositories;

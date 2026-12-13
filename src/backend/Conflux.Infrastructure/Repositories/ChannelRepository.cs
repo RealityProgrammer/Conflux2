@@ -2,7 +2,6 @@ using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 
 namespace Conflux.Infrastructure.Repositories;
 

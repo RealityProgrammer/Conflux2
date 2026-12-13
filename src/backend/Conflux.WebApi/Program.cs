@@ -10,13 +10,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Amazon.S3;
-using Conflux.Application.Converters;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Enums;
+using Conflux.Application.Features.Server;
 using Conflux.Application.FileFormats;
 using Conflux.Application.Options;
 using Conflux.Application.Pipelines;
 using Conflux.Application.Services;
 using Conflux.Application.Services.Implementations;
+using Conflux.Domain.Converters;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
@@ -25,6 +26,7 @@ using Conflux.Infrastructure.Repositories;
 using Conflux.Infrastructure.Services;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Conflux.WebApi.Extensions;
 using Conflux.WebApi.Filters;
 using Conflux.WebApi.GraphQL;
 using Conflux.WebApi.Workers;
@@ -36,17 +38,17 @@ using Conflux.WebApi.Services.Implementations;
 using Conflux.WebApi.SignalR;
 using FileSignatures;
 using FileSignatures.Formats;
-using FluentValidation;
 using HotChocolate.Execution;
 using HotChocolate.Types.Descriptors;
+using Mapster;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using RedLockNet;
 using RedLockNet.SERedis;
 using RedLockNet.SERedis.Configuration;
-using ScottBrady91.AspNetCore.Identity;
 using StackExchange.Redis;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -56,6 +58,7 @@ using System.Threading.RateLimiting;
 using UAParser.Extensions;
 using CallingService = Conflux.Infrastructure.Services.CallingService;
 using Error = Conflux.Domain.Error;
+using IOptional = Conflux.Domain.IOptional;
 
 DotNetEnv.Env.TraversePath().Load();
 
@@ -75,9 +78,9 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth")
     .Configure<S3Options>(builder.Configuration.GetSection("S3"));
 
 // Authenticate & Authorization.
-builder.Services
-    .AddScoped<IPasswordHasher<ApplicationUser>, Argon2PasswordHasher<ApplicationUser>>()
-    .AddScoped<IPasswordHasher<object>, Argon2PasswordHasher<object>>();    // the irony that nobody need contextual hashing
+var passwordHashBuilder = builder.Services.UpgradePasswordSecurity();
+passwordHashBuilder.UseArgon2<ApplicationUser>();
+passwordHashBuilder.UseArgon2<object>();
 
 builder.Services
     .AddIdentityCore<ApplicationUser>(options => {
@@ -102,12 +105,12 @@ var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.Authentic
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["JWT:Issuer"],
-        ValidAudience = builder.Configuration["JWT:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret at JWT:Secret."))),
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret."))),
         ClockSkew = TimeSpan.FromSeconds(30),
     };
-
+    
     options.MapInboundClaims = false;
 
     options.Events = new() {
@@ -133,6 +136,29 @@ var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.Authentic
         },
     };
 });
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .PostConfigure<TimeProvider>((options, timeProvider) => {
+        options.TimeProvider = timeProvider;
+
+        options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, token, parameters) => {
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var skew = parameters.ClockSkew;
+
+            // not yet valid
+            if (notBefore.HasValue && notBefore.Value > now + skew) {
+                return false;
+            }
+
+            // expired
+            if (expires.HasValue && expires.Value < now - skew) {
+                return false;
+            }
+
+            // valid
+            return true;
+        };
+    });
 
 authBuilder.AddIdentityCookies(config => {
     config.ApplicationCookie!.Configure(configOptions => {
@@ -161,6 +187,16 @@ builder.Services.AddCors(options => {
     });
 });
 
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(PolicyNames.EmailVerified, policy => {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim(JwtRegisteredClaimNames.EmailVerified, bool.TrueString);
+    })
+    .AddPolicy(PolicyNames.UserProfileSetup, policy => {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("ProfileSetup", bool.TrueString);
+    });
+
 builder.Services.AddRateLimiter(options => {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
@@ -170,7 +206,7 @@ builder.Services.AddRateLimiter(options => {
         await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(Errors.TooManyRequests()), cancellationToken);
     };
 
-    options.AddPolicy("CreateServerInvitationPolicy", httpContext => {
+    options.AddPolicy(PolicyNames.CreateServerInvitationLimiter, httpContext => {
         if (httpContext.User.Identity?.IsAuthenticated != true) {
             return RateLimitPartition.GetNoLimiter("Unauthorized");
         }
@@ -239,6 +275,12 @@ builder.Services
     });
 
 // general services needed
+TypeAdapterConfig.GlobalSettings.Scan(
+    Assembly.GetAssembly(typeof(Conflux.Domain.MappingConfiguration))!,
+    Assembly.GetAssembly(typeof(Conflux.Application.MappingConfiguration))!,
+    Assembly.GetAssembly(typeof(Conflux.WebApi.MappingConfiguration))!
+);
+
 builder.Services.AddUserAgentParser();
 builder.Services.AddSingleton<IFileFormatInspector>(new FileFormatInspector(
     [
@@ -263,14 +305,19 @@ builder.Services.AddMediator(options => {
     ];
     options.PipelineBehaviors = [
         typeof(ValidationBehavior<,>),
+        
+        typeof(RequiresNonDeletingAccountBehavior<,>),
         typeof(ServerAuthorizationBehaviour<,>),
         typeof(ServerMemberInteractAuthorizationBehaviour<,>),
+        
         typeof(EnsureConversationParticipantBehavior<,>),
-        typeof(RequiresActiveAccountBehavior<,>),
     ];
     options.ServiceLifetime = ServiceLifetime.Scoped;
 });
-builder.Services.AddValidatorsFromAssemblyContaining(typeof(KickServerMemberCommandValidator));
+
+builder.Services
+    .AddValidators();
+
 builder.Services
     .AddSingleton<JoinTracker>()
     .AddSingleton<IConnectionTracker, ConnectionTracker>()
@@ -293,13 +340,13 @@ builder.Services
     .AddSingleton<ISessionService, SessionService>()
     .AddScoped<IJwtProvider, JwtProvider>()
     .AddScoped<IJwtStorage, JwtStorage>()
-    .AddScoped<IServerPermissionsProvider, ServerPermissionsProvider>()
-    .AddScoped<IServerPermissionsCacheService, ServerPermissionsCacheService>()
+    .AddScoped<IServerMemberAuthorizeInfoProvider, ServerMemberAuthorizeInfoProvider>()
+    .AddScoped<IServerMemberAuthorizeInfoCacheService, ServerMemberAuthorizeInfoCacheService>()
     .AddScoped<IServerDefaultRoleAuthorizeProvider, ServerDefaultRoleAuthorizeProvider>()
     .AddScoped<IServerRoleVersioningService, ServerRoleVersioningService>()
     .AddScoped<IConversationMetadataProvider, ConversationMetadataProvider>()
     .AddSingleton<IEmailQueue, EmailQueue>()
-    .AddSingleton<IMailService, MailService>()
+    .AddSingleton<IEmailSender, EmailSender>()
     .AddScoped<IAuthMailService, AuthMailService>()
     .AddScoped<IPresenceCacheService, PresenceCacheService>()
     .AddScoped<IPresenceService, PresenceService>()
@@ -308,7 +355,6 @@ builder.Services
     .AddScoped<IConversationParticipantsProvider, ConversationParticipantsProvider>()
     .AddScoped<IServerEmojiCacheService, ServerEmojiCacheService>()
     .AddScoped<IServerEmojiProvider, ServerEmojiProvider>()
-    .AddScoped<IEmojiValidationService, EmojiValidationService>()
     .AddScoped<IServerMemberRepository, ServerMemberRepository>()
     .AddScoped<IUserRepository, UserRepository>()
     .AddScoped<IFriendRequestRepository, FriendRequestRepository>()
@@ -357,17 +403,18 @@ builder.Services.AddKeyedSingleton<IAmazonS3>("PreSignS3", (services, key) => {
 });
 
 builder.Services
-    .AddSingleton<IBlobStorage, StorageService>()
-    .AddScoped<IUserMediaService, UserMediaService>()
-    .AddScoped<IServerMediaService, ServerMediaService>()
-    .AddScoped<IMessageMediaService, MessageMediaService>()
-    .AddScoped<IEmojiMediaService, EmojiMediaService>();
+    .AddSingleton<IBlobStorage, BlobStorage>()
+    .AddSingleton<IUserMediaService, UserMediaService>()
+    .AddSingleton<IServerMediaService, ServerMediaService>()
+    .AddSingleton<IMessageMediaService, MessageMediaService>()
+    .AddSingleton<IEmojiMediaService, EmojiMediaService>();
 
 // only AddControllersWithViews support for antiforgery for some reason.
 // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0#antiforgery-with-addcontrollers
 builder.Services.AddControllersWithViews(options => {
     options.Filters.Add<AntiforgeryValidationFilter>();
     options.ModelBinderProviders.Insert(0, new OptionalModelBinderProvider());
+    options.ModelMetadataDetailsProviders.Add(new OptionalValidationMetadataProvider());
 }).AddJsonOptions(options => {
     // converters
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -383,10 +430,10 @@ builder.Services.AddControllersWithViews(options => {
         if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
 
         foreach (var prop in typeInfo.Properties) {
-            if (prop.PropertyType.IsGenericType && 
-                prop.PropertyType.GetGenericTypeDefinition() == typeof(Optional<>)) {
-                    
-                prop.ShouldSerialize = static (obj, value) => value is IOptional { HasValue: true };
+            Type propType = prop.PropertyType;
+            
+            if (propType.IsGenericType && propType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
+                prop.ShouldSerialize = static (_, value) => value is IOptional { HasValue: true };
             }
         }
     });
@@ -407,178 +454,10 @@ builder.Services.AddControllersWithViews(options => {
 });
 
 builder.Services.AddOpenApi(options => {
-    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2;
     
-    options.AddSchemaTransformer((schema, context, _) => {
-        // aspnetcore accept string for number field, so make openapi strip that
-        if (schema.Type.HasValue && schema.Type.Value.HasFlag(JsonSchemaType.Integer)) {
-            schema.Type &= ~JsonSchemaType.String;
-        }
-        
-        var targetType = context.JsonTypeInfo.Type ?? context.ParameterDescription?.Type;
-        
-        if (targetType == null) {
-            return Task.CompletedTask;
-        }
-        
-        var underlyingEnumType = Nullable.GetUnderlyingType(targetType) ?? targetType;
-        
-        if (underlyingEnumType.IsEnum) {
-            ConfigureEnumSchema(schema, underlyingEnumType);
-            return Task.CompletedTask;
-        }
-        
-        // intercept collection types
-        if (targetType.IsGenericType) {
-            var typeDef = targetType.GetGenericTypeDefinition();
-            
-            // if type is dictionary, grab the key type, check if it is an enum and generate the schema of it.
-            if (typeDef == typeof(Dictionary<,>) || typeDef == typeof(IDictionary<,>) || typeDef == typeof(IReadOnlyDictionary<,>)) {
-                var genericArgs = targetType.GetGenericArguments();
-                
-                var keyType = genericArgs[0];
-                var valueType = genericArgs[1];
-            
-                var valueSchema = schema.AdditionalProperties ?? new OpenApiSchema();
-                
-                if (valueType.IsEnum && valueSchema is OpenApiSchema concreteValueSchema) {
-                    ConfigureEnumSchema(concreteValueSchema, valueType);
-                }
-                
-                if (keyType.IsEnum) {
-                    schema.Type = JsonSchemaType.Object;
-                    schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
-
-                    foreach (var name in Enum.GetNames(keyType)) {
-                        schema.Properties[name] = valueSchema;
-                    }
-
-                    schema.AdditionalProperties = null;
-                }
-                
-                return Task.CompletedTask;
-            }
-
-            // same to List element type
-            if (typeDef == typeof(List<>) || typeDef == typeof(IList<>) || typeDef == typeof(IReadOnlyList<>)) {
-                var elementType = targetType.GetGenericArguments()[0];
-
-                if (elementType.IsEnum && schema.Items is OpenApiSchema itemSchema) {
-                    ConfigureEnumSchema(itemSchema, elementType);
-                }
-
-                return Task.CompletedTask;
-            }
-            
-            if (typeDef == typeof(Facet.Optional<>)) {
-                var elementType = targetType.GetGenericArguments()[0];
-                
-                schema.Properties?.Clear();
-                schema.AdditionalProperties = null;
-                schema.Type = null;
-                schema.Items = null;
-
-                MapTypeToSchema(schema, elementType);
-                
-                return Task.CompletedTask;
-            }
-        }
-        
-        if (targetType == typeof(Error)) {
-            schema.Type = JsonSchemaType.Object;
-
-            schema.Properties = new Dictionary<string, IOpenApiSchema> {
-                ["code"] = new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Null },
-                ["message"] = new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Null },
-                ["details"] = new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Object | JsonSchemaType.Null },
-            };
-            
-            return Task.CompletedTask;
-        }
-        
-        return Task.CompletedTask;
-        
-        static void ConfigureEnumSchema(OpenApiSchema schema, Type enumType) {
-            schema.Type = JsonSchemaType.String;
-            schema.Format = null;
-            schema.Enum = [..Enum.GetNames(enumType).Select(n => JsonValue.Create(n))];
-        }
-        
-        static void MapTypeToSchema(OpenApiSchema schema, Type type) {
-            var isNullable = Nullable.GetUnderlyingType(type) != null;
-            var underlyingType = isNullable ? Nullable.GetUnderlyingType(type)! : type;
-
-            if (underlyingType.IsEnum) {
-                ConfigureEnumSchema(schema, underlyingType);
-                if (isNullable && schema.Type.HasValue) schema.Type |= JsonSchemaType.Null;
-                return;
-            }
-
-            // Primitives
-            if (underlyingType == typeof(string)) {
-                schema.Type = JsonSchemaType.String;
-            } else if (underlyingType == typeof(bool)) {
-                schema.Type = JsonSchemaType.Boolean;
-            } else if (underlyingType == typeof(int) || underlyingType == typeof(long) || underlyingType == typeof(short) || underlyingType == typeof(byte)) {
-                schema.Type = JsonSchemaType.Integer;
-            } else if (underlyingType == typeof(float) || underlyingType == typeof(double) || underlyingType == typeof(decimal)) {
-                schema.Type = JsonSchemaType.Number;
-            } else if (underlyingType == typeof(Guid)) {
-                schema.Type = JsonSchemaType.String;
-                schema.Format = "uuid";
-            } else if (underlyingType == typeof(DateTime) || underlyingType == typeof(DateTimeOffset)) {
-                schema.Type = JsonSchemaType.String;
-                schema.Format = "date-time";
-            } 
-            // Arrays & Lists
-            else if (underlyingType.IsArray) {
-                schema.Type = JsonSchemaType.Array;
-                schema.Items = new OpenApiSchema();
-                
-                MapTypeToSchema((OpenApiSchema)schema.Items, underlyingType.GetElementType()!);
-            } else if (underlyingType.IsGenericType && (
-                           underlyingType.GetGenericTypeDefinition() == typeof(List<>) || 
-                           underlyingType.GetGenericTypeDefinition() == typeof(IList<>) || 
-                           underlyingType.GetGenericTypeDefinition() == typeof(IEnumerable<>) || 
-                           underlyingType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))) {
-                schema.Type = JsonSchemaType.Array;
-                schema.Items = new OpenApiSchema();
-                
-                MapTypeToSchema((OpenApiSchema)schema.Items, underlyingType.GetGenericArguments()[0]);
-            } else {
-                schema.Metadata ??= new Dictionary<string, object>();
-                schema.Metadata["x-schema-id"] = underlyingType.Name;
-            }
-            
-            if (isNullable && schema.Type.HasValue) {
-                schema.Type |= JsonSchemaType.Null;
-            }
-        }
-    });
-
-    options.AddDocumentTransformer((document, _, _) => {
-        document.Components ??= new();
-
-        var extraEnums = new[] {
-            typeof(ServerPermission),
-            typeof(InvitationController.InvitationExpireAfter),
-            typeof(ChannelType),
-            typeof(PermissionState),
-        };
-
-        foreach (var enumType in extraEnums) {
-            if (document.Components.Schemas is { } schemas && !schemas.ContainsKey(enumType.Name)) {
-                var enumSchema = new OpenApiSchema {
-                    Type = JsonSchemaType.String,
-                    Enum = [..Enum.GetNames(enumType).Select(n => JsonValue.Create(n))]
-                };
-
-                schemas.Add(enumType.Name, enumSchema);
-            }
-        }
-
-        return Task.CompletedTask;
-    });
+    options.AddSchemaTransformer<OpenApiSchemaTransformer>();
+    options.AddDocumentTransformer<OpenApiDocumentTransformer>();
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => {
@@ -637,19 +516,6 @@ if (app.Environment.IsDevelopment()) {
     var schemaPath = System.IO.Path.Combine(app.Environment.ContentRootPath, "schema.graphql");
     
     await File.WriteAllTextAsync(schemaPath, schemaText);
-    
-    // seeding database
-
-    var logger = services.GetRequiredService<ILogger<DatabaseSeedHelper>>();
-
-    try {
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-        await using var dbContext = services.GetRequiredService<ApplicationDbContext>();
-        
-        await DatabaseSeedHelper.SeedUserAsync(userManager, dbContext, logger);
-    } catch (Exception e) {
-        logger.LogError(e, "Exception thrown while seeding the database.");
-    }
 }
 
 app.UseHttpsRedirection();

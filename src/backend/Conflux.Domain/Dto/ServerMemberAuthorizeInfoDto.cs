@@ -8,7 +8,7 @@ public sealed partial record ServerMemberAuthorizeInfoDto(
     Guid MemberId,
     int AuthorizeLevel,
     HashSet<ServerPermission> EffectivePermissions,
-    MemberRoleDto[] Roles,
+    List<MemberRoleDto> Roles,
     bool IsBanned
 );
 

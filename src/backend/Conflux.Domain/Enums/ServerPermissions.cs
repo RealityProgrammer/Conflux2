@@ -1,6 +1,7 @@
 namespace Conflux.Domain.Enums;
 
 public enum ServerPermission {
+    ManageRoles,
     CreateRole,
     UpdateRole,
     DeleteRole,
@@ -18,9 +19,12 @@ public enum ServerPermission {
     ReadModerationLogs,
     CreateInvitation,
     
+    ReadMessage,
     SendMessage,
-    EditMessages,
-    DeleteMessages,
+    EditMessage,
+    DeleteMessage,
+    PinMessage,
+    UnpinMessage,
     
     ManageEmojis,
     CreateEmoji,

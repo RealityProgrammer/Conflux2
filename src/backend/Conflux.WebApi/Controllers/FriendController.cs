@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Friends;
+using Conflux.Application.Features.Friend;
 using Conflux.Domain;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/friends"), Authorize]
+[ApiController, Route("api/friends")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class FriendController(
     IMediator mediator
 ) : ControllerBase {
-    [HttpDelete("{friendId:guid}")]
+    [HttpDelete("{friendId:guid}"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> Unfriend(Guid friendId) {
         Result result = await mediator.Send(new UnfriendCommand(friendId));
 

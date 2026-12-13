@@ -170,9 +170,10 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
     handleEmojiSelectRef.current = handleEmojiSelect;
   });
 
-  const handleEmojiPanelOpen = (anchor: HTMLElement, side: "top" | "bottom" | "left" | "right") => {
+
+  const handleOpenEmojiPanel = (point: { x: number; y: number; }, side: "top" | "bottom" | "left" | "right") => {
     context.actions.onEmojiPanelOpen(
-      anchor,
+      point,
       side,
       (emoji) => handleEmojiSelectRef.current(emoji),
       (open) => {
@@ -213,7 +214,7 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
             }
             date={new Date(message.createdAt)}
           >
-            <div className="space-y-1 text-white">
+            <div className="flex-1 space-y-1 text-white">
               <MessageBody content={message.body} />
 
               {message.attachments && message.attachments.length > 0 && (
@@ -269,7 +270,7 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
                   {!hasMaxUniqueReactions && (
                     <IconButton
                       theme="default"
-                      onClick={(e) => handleEmojiPanelOpen(e.currentTarget, "right")}
+                      onClick={(e) => handleOpenEmojiPanel({ x: e.clientX, y: e.clientY }, "right")}
                     >
                       <BsEmojiWinkFill className="size-5" />
                     </IconButton>
@@ -285,7 +286,7 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
             <IconButton
               theme="default"
               className="size-5"
-              onClick={(e) => handleEmojiPanelOpen(e.currentTarget, "left")}
+              onClick={(e) => handleOpenEmojiPanel({ x: e.clientX, y: e.clientY }, "left")}
             >
               <BsEmojiWinkFill className="ml-auto size-5" />
             </IconButton>
@@ -311,7 +312,16 @@ function MessageView({ message, showHeader, context }: MessageViewProps) {
           <ContextMenu.Item
             className="dropdown-item-default"
             onSelect={(e) => {
-              handleEmojiPanelOpen(e.currentTarget as HTMLElement, "right");
+              const pointer = e as Partial<PointerEvent>;
+              const rect = (e.target as HTMLElement | null)?.getBoundingClientRect();
+
+              handleOpenEmojiPanel(
+                {
+                  x: pointer.clientX ?? rect?.right ?? 0,
+                  y: pointer.clientY ?? rect?.top ?? 0,
+                },
+                "right",
+              );
             }}
           >
             Reactions <BsEmojiWinkFill className="ml-auto size-4" />

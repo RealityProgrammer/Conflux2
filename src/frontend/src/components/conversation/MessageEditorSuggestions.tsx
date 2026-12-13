@@ -6,7 +6,7 @@ import type { SelectedEmoji } from "./EmojiPanel.tsx";
 
 interface BaseProps {
   suggestion: SuggestionData | null;
-  onSuggestionModeSelected: (mode: "e" | "m" | "t") => void;
+  onSuggestionModeSelected: (mode: "e" | "u" | "t") => void;
   onEmojiSelected: (emoji: SelectedEmoji) => void;
   onTimestampSelected: (timestamp: Date) => void;
   onMentionUserSelected: (user: UserIdentityProfileDto) => void;

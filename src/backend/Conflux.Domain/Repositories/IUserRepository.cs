@@ -14,6 +14,12 @@ public interface IUserRepository : IRepository<ApplicationUser> {
         IReadOnlyCollection<Guid> userIds, 
         CancellationToken cancellationToken = default
     );
+    
+    Task<int?> IncrementAvatarVersion(Guid userId, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAvatarVersion(Guid userId, CancellationToken cancellationToken = default);
+    
+    Task<int?> IncrementBannerVersion(Guid userId, CancellationToken cancellationToken = default);
+    Task<bool> DeleteBannerVersion(Guid userId, CancellationToken cancellationToken = default);
 
     Task<Result<PresenceStatus>> GetManualPresenceStatus(Guid userId, CancellationToken cancellationToken = default);
     

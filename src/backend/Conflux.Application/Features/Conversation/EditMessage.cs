@@ -1,15 +1,17 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Helpers;
+using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet;
-using Facet.Extensions;
+using Humanizer;
+using Mapster;
 using Markdig;
 using Microsoft.EntityFrameworkCore;
-using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Options;
 
 namespace Conflux.Application.Features.Conversation;
 
@@ -21,16 +23,21 @@ public sealed record EditMessageCommand(
     IReadOnlyCollection<UploadFile> AddAttachments
 ) : ICommand<Result<EditedMessageDto>>, IConversationCommand;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class EditMessageCommandValidator : AbstractValidator<EditMessageCommand> {
-    public EditMessageCommandValidator() {
+    public EditMessageCommandValidator(IOptions<MediaOptions> mediaOptions) {
+        var options = mediaOptions.Value;
+        
         RuleFor(c => c.Body)
             .Must(b => !b.HasValue || b.Value is not { Length: > 4000 })
             .WithMessage(string.Format(ValidationMessages.StringMaxLength_Format, 4000));
         
         RuleFor(c => c.AddAttachments)
-            .Must(files => files is not { Count: > 4 })
-            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, 4));
+            .Must(files => files is not { Count: > Message.MaximumAttachmentsCount })
+            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, Message.MaximumAttachmentsCount));
+        
+        RuleForEach(c => c.AddAttachments)
+            .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
+            .WithMessage(string.Format(ValidationMessages.FileIndexMaxLength_Format, options.MaxMessageAttachmentSize.Bytes().Humanize(), options.MaxMessageAttachmentSize));
     }
 }
 
@@ -39,12 +46,12 @@ public sealed record MessageEditedNotification(Guid ConversationId, Guid Message
 public sealed class EditMessageHandler(
     ICurrentUserService currentUserService,
     IMessageRepository messageRepository,
-    TimeProvider timeProvider,
     IConversationAuthorizeService conversationAuthorizeService,
     IMessageMediaService messageMediaService,
+    IEmojiRepository emojiRepository,
     IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
     IPublisher publisher,
-    IEmojiValidationService emojiValidationService,
     ILogger<EditMessageHandler> logger
 ) : ICommandHandler<EditMessageCommand, Result<EditedMessageDto>> {
     public async ValueTask<Result<EditedMessageDto>> Handle(EditMessageCommand command, CancellationToken cancellationToken) {
@@ -54,15 +61,16 @@ public sealed class EditMessageHandler(
         
         Guid conversationId = command.ConversationId;
         
-        // validate conversation authorization.
-        if (!await conversationAuthorizeService.CanEditMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to edit message in this conversation.");
+        Result authorizeResult = await conversationAuthorizeService.CanEditMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
         }
 
         Guid messageId = command.MessageId;
         
         var message = await messageRepository
             .AsQueryable()
+            .Where(m => m.DeletedAt == null)
             .Include(m => m.Attachments.OrderBy(a => a.Order))
             .Where(m => m.Id == messageId && m.ConversationId == conversationId)
             .FirstOrDefaultAsync(cancellationToken);
@@ -91,20 +99,22 @@ public sealed class EditMessageHandler(
             });
         }
         
-        // ensure final attachments is less than or equal to maximum allowance (4).
+        // ensure final attachments is less than or equal to maximum allowance.
         var addAttachments = command.AddAttachments;
         
         int finalAttachmentsCount = message.Attachments.Count - removeAttachmentIds.Count + addAttachments.Count;
-        if (finalAttachmentsCount > 4) {
+        if (finalAttachmentsCount > Message.MaximumAttachmentsCount) {
             return Errors.ValidationErrorsOccurred(new() {
                 [nameof(EditMessageCommand.AddAttachments)] = [
-                    "A message cannot have more than 4 attachments in total.",
+                    $"A message cannot have more than {Message.MaximumAttachmentsCount} attachments in total.",
                 ],
             });
         }
+
+        Optional<string?> body = command.Body;
         
         // if final attachments count is 0 and post-update message has no body, return bad request.
-        if (finalAttachmentsCount == 0 && (command.Body is { HasValue: true, Value: null } || !command.Body.HasValue && message.Body == null)) {
+        if (finalAttachmentsCount == 0 && (body is { HasValue: true, Value: null } || !body.HasValue && message.Body == null)) {
             return Errors.ValidationErrorsOccurred(new() {
                 [nameof(Message.Body)] = [
                     "Message post-edit will have no content.",
@@ -116,12 +126,16 @@ public sealed class EditMessageHandler(
         }
         
         // validate emoji if has body
-        if (command.Body is { HasValue: true, Value: { } body } && !string.IsNullOrWhiteSpace(body)) {
-            var markdownDocument = Markdown.Parse(body);
+        if (body is { HasValue: true, Value: { } newBody } && !string.IsNullOrWhiteSpace(newBody)) {
+            var markdownDocument = Markdown.Parse(newBody);
 
-            var error = await emojiValidationService.ValidateMessageEmojis(markdownDocument, userId, cancellationToken);
-            if (error != Error.None) {
-                return error;
+            var emojiIds = MarkdownHelpers.ExtractEmojiIds(markdownDocument);
+            
+            // ensure that user is allowed to use the emoji (user is member of the server contains the emoji).
+            var accessibleEmojisCount = await emojiRepository.CountAccessibleEmojis(emojiIds, userId, cancellationToken);
+            
+            if (emojiIds.Count != accessibleEmojisCount) {
+                return Errors.Forbidden("The message contains one or more emoji that you are not allowed to use.");
             }
         }
         
@@ -139,13 +153,13 @@ public sealed class EditMessageHandler(
                 newAttachmentsUploadResults = uploadResult.Value!;
             }
 
-            if (command.Body.HasValue) {
-                message.Body = command.Body.Value?.Trim();
+            if (body.HasValue) {
+                message.Body = body.Value?.Trim();
             }
             
             message.UpdatedAt = timeProvider.GetUtcNow();
             
-            // remove attachments from database
+            // remove attachments
             if (removeAttachmentIds.Count > 0) {
                 foreach (var removeAttachmentId in removeAttachmentIds) {
                     for (int attachmentIndex = 0; attachmentIndex < message.Attachments.Count; attachmentIndex++) {
@@ -169,7 +183,7 @@ public sealed class EditMessageHandler(
                         Id = uploadResult.Id,
                         Type = MediaItemType.MessageAttachment,
                         FileName = uploadResult.FileName,
-                        ContentType = uploadResult.Format.MediaType,
+                        ContentType = uploadResult.Format?.MediaType ?? null,
                         Version = 0,
                         MessageId = message.Id,
                         Order = (short)(message.Attachments.Count + index), // new attachments move to the last positions
@@ -188,24 +202,23 @@ public sealed class EditMessageHandler(
             }
         } catch (OperationCanceledException) {
             // compensate by delete uploaded media file
-            if (newAttachmentsUploadResults.Length > 0) {
-                await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
-            }
-            
+            await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
             throw;
         } catch (Exception e) {
             logger.LogError(e, "Exception thrown while editing message {msgId}.", messageId);
             
             // compensate by delete uploaded media file
-            if (newAttachmentsUploadResults.Length > 0) {
-                await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
-            }
+            await messageMediaService.DeleteAttachments([..newAttachmentsUploadResults.Select(a => a.Id)], CancellationToken.None);
             
             return Errors.UnexpectedError();
         }
 
-        EditedMessageDto dto = 
-            new(message.Body, [.. message.Attachments.SelectFacets<MediaItem, MessageAttachmentDto>()]);
+        EditedMessageDto dto = new(
+            body.HasValue ? body.Value : Optional<string?>.Undefined, 
+            addAttachments.Count == 0 && removeAttachmentIds.Count == 0 ? 
+                Optional<IReadOnlyList<MessageAttachmentDto>>.Undefined : 
+                message.Attachments.Adapt<List<MessageAttachmentDto>>()
+        );
 
         await publisher.Publish(
             new MessageEditedNotification(conversationId, message.Id, dto), 

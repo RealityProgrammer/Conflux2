@@ -12,7 +12,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Conversation;
 
-[ApiController, Route("api/conversations/{conversationId:guid}/messages"), Authorize]
+[ApiController, Route("api/conversations/{conversationId:guid}/messages")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ConversationMessagesController(
     ISender sender
 ) : ControllerBase {
@@ -22,14 +23,14 @@ public sealed class ConversationMessagesController(
         [FromForm] SendMessageRequest request,
         CancellationToken cancellationToken
     ) {
-        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is not { Length: > 0 }) {
+        if (request.Body.AsSpan().Trim().IsEmpty && request.Attachments is { Count: 0 }) {
             return BadRequest(new ApiResponse(Errors.EmptyMessageContent()));
         }
 
         UploadFile[] attachments;
 
-        if (request.Attachments is { Length: > 0 }) {
-            attachments = new UploadFile[request.Attachments.Length];
+        if (request.Attachments is { Count: > 0 }) {
+            attachments = new UploadFile[request.Attachments.Count];
 
             for (int i = 0; i < attachments.Length; i++) {
                 try {
@@ -45,8 +46,7 @@ public sealed class ConversationMessagesController(
                     return StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.OperationFailure("open attachment stream")));
                 }
             }
-        }
-        else {
+        } else {
             attachments = [];
         }
 
@@ -64,13 +64,13 @@ public sealed class ConversationMessagesController(
 
             return result.Error.Code switch {
                 nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
-                nameof(Errors.RequireActiveAccount) or nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+                nameof(Errors.RequireNonDeletingAccount) or nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
                 nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
                 nameof(Errors.AttachmentUploadFailure) => StatusCode(StatusCodes.Status502BadGateway, new ApiResponse(result.Error)),
+                nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
                 _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.UnexpectedError())),
             };
-        }
-        finally {
+        } finally {
             foreach (var stream in attachments) {
                 await stream.Stream.DisposeAsync();
             }
@@ -86,12 +86,12 @@ public sealed class ConversationMessagesController(
     ) {
         UploadFile[] addAttachmentFiles;
 
-        if (request.AddAttachments is { Count: > 0 }) {
-            addAttachmentFiles = new UploadFile[request.AddAttachments.Count];
+        if (request.AddAttachments is { HasValue: true, Value: { } addAttachments, Value.Count: > 0 }) {
+            addAttachmentFiles = new UploadFile[addAttachments.Count];
 
             for (int i = 0; i < addAttachmentFiles.Length; i++) {
                 try {
-                    addAttachmentFiles[i] = new(request.AddAttachments[i].FileName, request.AddAttachments[i].OpenReadStream());
+                    addAttachmentFiles[i] = new(addAttachments[i].FileName, addAttachments[i].OpenReadStream());
                 }
                 catch {
                     foreach (var attachment in addAttachmentFiles) {
@@ -103,8 +103,7 @@ public sealed class ConversationMessagesController(
                     return StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(Errors.OperationFailure("open attachment stream")));
                 }
             }
-        }
-        else {
+        } else {
             addAttachmentFiles = [];
         }
 
@@ -112,7 +111,7 @@ public sealed class ConversationMessagesController(
             conversationId,
             messageId,
             request.Body,
-            request.RemoveAttachmentIds ?? [],
+            request.RemoveAttachmentIds.GetValueOrDefault([]),
             addAttachmentFiles
         ), cancellationToken);
 
@@ -121,7 +120,7 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
@@ -139,7 +138,7 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
@@ -150,12 +149,13 @@ public sealed class ConversationMessagesController(
     [HttpGet]
     public async Task<ActionResult<ApiResponse<TimelineMessagePage>>> GetMessages(
         Guid conversationId,
-        [FromQuery(Name = "cursor")] Guid? cursorMessageId,
         [FromQuery(Name = "direction")] MessageLoadDirection direction,
+        [FromQuery(Name = "cursor")] Guid? cursorMessageId,
+        [FromQuery(Name = "count")] int? count,
         CancellationToken cancellationToken
     ) {
         var result = await sender.Send(
-            new QueryTimelineMessages(conversationId, direction, cursorMessageId, 50),
+            new QueryTimelineMessages(conversationId, direction, cursorMessageId, count == null ? 50 : int.Clamp(count.Value, 1, 50)),
             cancellationToken
         );
 
@@ -164,7 +164,7 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
@@ -172,7 +172,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("search")]
+    [HttpPost("search"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<MessageSearchPage>>> SearchMessage(
         Guid conversationId,
         [FromBody] SearchMessageRequest request,
@@ -185,14 +185,14 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
 
-    [HttpPost("{messageId:guid}/pin"), Idempotent(5), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/pin"), Idempotent(15), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> PinMessage(
         Guid conversationId,
         Guid messageId
@@ -204,7 +204,7 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
@@ -212,7 +212,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/unpin"), Idempotent(5), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/unpin"), Idempotent(15), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> UnpinMessage(
         Guid conversationId,
         Guid messageId
@@ -224,7 +224,7 @@ public sealed class ConversationMessagesController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
@@ -232,19 +232,20 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/reactions")]
+    [HttpPost("{messageId:guid}/reactions"), Idempotent(10), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> SetReaction(
+        Guid conversationId,
         Guid messageId,
         [FromBody] ReactionRequest request
     ) {
-        var result = await sender.Send(new ToggleReactionCommand(messageId, request.ReactionKey, request.Action));
+        var result = await sender.Send(new ToggleReactionCommand(conversationId, messageId, request.ReactionKey, request.Action));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
@@ -255,14 +256,14 @@ public sealed class ConversationMessagesController(
 
     public sealed record SendMessageRequest(
         string? Body,
-        IFormFile[]? Attachments,
+        IFormFileCollection? Attachments,
         Guid? ReplyToId
     );
 
     public sealed record EditMessageRequest(
-        Facet.Optional<string?> Body,
-        List<Guid>? RemoveAttachmentIds,
-        IFormFileCollection? AddAttachments
+        Domain.Optional<string?> Body,
+        Domain.Optional<IFormFileCollection> AddAttachments,
+        Domain.Optional<IReadOnlyCollection<Guid>> RemoveAttachmentIds
     );
 
     public sealed record SearchMessageRequest(

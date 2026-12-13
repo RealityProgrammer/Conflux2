@@ -19,7 +19,7 @@ export interface TimelineContext {
     updateMessagePin: (messageId: string, isPinned: boolean) => void;
 
     onEmojiPanelOpen: (
-      anchor: HTMLElement,
+      point: { x: number; y: number },
       side: "top" | "bottom" | "left" | "right",
       onSelect: (emoji: SelectedEmoji) => void,
       onOpenChange?: (open: boolean) => void,

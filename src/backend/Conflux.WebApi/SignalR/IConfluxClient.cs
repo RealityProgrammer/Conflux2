@@ -7,6 +7,8 @@ using Conflux.WebApi.Notifications.Users;
 namespace Conflux.WebApi.SignalR;
 
 public interface IConfluxClient {
+    Task Connected(CancellationToken cancellationToken = default);
+    
     Task FriendRequestReceived(FriendRequestReceivedEvent data, CancellationToken cancellationToken = default);
     Task FriendRequestCanceled(FriendRequestCanceledEvent data, CancellationToken cancellationToken = default);
     Task FriendRequestAccepted(FriendRequestAcceptedEvent data, CancellationToken cancellationToken = default);
@@ -18,7 +20,7 @@ public interface IConfluxClient {
     Task MessageDeleted(MessageDeletedEvent data, CancellationToken cancellationToken = default);
     Task MessagePinned(MessagePinnedEvent data, CancellationToken cancellationToken = default);
     Task MessageUnpinned(MessageUnpinnedEvent data, CancellationToken cancellationToken = default);
-    Task MessageMentionReceived(MessageMentionReceivedData data, CancellationToken cancellationToken = default);
+    Task MessageMentionReceived(MessageMentionReceivedEvent data, CancellationToken cancellationToken = default);
 
     Task DirectConversationUpdated(DirectConversationUpdatedEvent data, CancellationToken cancellationToken = default);
 
@@ -35,7 +37,7 @@ public interface IConfluxClient {
 
     Task MemberRolesUpdated(MemberRolesUpdatedEvent data, CancellationToken cancellationToken = default);
 
-    Task KickedFromServer(Guid serverId, CancellationToken cancellationToken = default);
+    Task KickedFromServer(KickedFromServerEvent data, CancellationToken cancellationToken = default);
     Task BannedFromServer(Guid serverId, CancellationToken cancellationToken = default);
     Task UnbannedFromServer(Guid serverId, CancellationToken cancellationToken = default);
 

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record SendPasswordResetMailCommand(string Email) : ICommand;
+public sealed record SendPasswordResetMailCommand(string Email) : ICommand, IAllowDeletingAccount;
 
 public sealed class SendPasswordResetMailHandler(
     IAuthMailService authMailService,
@@ -17,7 +17,8 @@ public sealed class SendPasswordResetMailHandler(
             return Unit.Value;
         }
 
-        await authMailService.SendPasswordResetEmail(user, cancellationToken);
+        string resetToken = await userManager.GeneratePasswordResetTokenAsync(user);
+        await authMailService.SendPasswordResetEmail(user.Email!, resetToken);
         return Unit.Value;
     }
 }

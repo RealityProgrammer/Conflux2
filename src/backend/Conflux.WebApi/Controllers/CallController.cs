@@ -10,7 +10,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/calls"), Authorize]
+[ApiController, Route("api/calls")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class CallController(
     ISender sender
 ) : ControllerBase {
@@ -32,7 +33,7 @@ public sealed class CallController(
         };
     }
     
-    [HttpPatch("{callId:guid}/cancel")]
+    [HttpPost("{callId:guid}/cancel")]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> CancelDirectCall(Guid callId) {
         var result = await sender.Send(new CancelDirectCallCommand(callId));
 
@@ -47,7 +48,7 @@ public sealed class CallController(
         };
     }
     
-    [HttpPatch("{callId:guid}/accept")]
+    [HttpPost("{callId:guid}/accept")]
     public async Task<ActionResult<ApiResponse>> AcceptCall(
         Guid callId,
         [Required, FromHeader(Name = "X-SignalR-Connection-Id")] string calleeConnectionId
@@ -65,7 +66,7 @@ public sealed class CallController(
         };
     }
     
-    [HttpPatch("{callId:guid}/reject")]
+    [HttpPost("{callId:guid}/reject")]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> RejectCall(Guid callId) {
         var result = await sender.Send(new DenyCallCommand(callId));
 
@@ -80,7 +81,7 @@ public sealed class CallController(
         };
     }
     
-    [HttpPatch("{callId:guid}/end")]
+    [HttpPost("{callId:guid}/end")]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> EndCall(Guid callId) {
         var result = await sender.Send(new EndDirectCallCommand(callId));
 

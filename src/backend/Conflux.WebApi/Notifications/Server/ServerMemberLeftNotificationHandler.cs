@@ -1,19 +1,15 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(UserLeftServerNotification), exclude: [])]
-public sealed partial record UserLeftServerEvent;
+public sealed record UserLeftServerEvent(Guid ServerId, Guid MemberUserId, Guid MemberId);
 
-[Facet(typeof(UserLeftServerNotification), Include = [
-    nameof(UserLeftServerNotification.ServerId),
-])]
-public sealed partial record LeftServerEvent;
+public sealed record LeftServerEvent(Guid ServerId);
 
 internal sealed class UserLeftServerNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -29,23 +25,26 @@ internal sealed class UserLeftServerNotificationHandler(
                 userConnections.Remove(connectionId);
             }
 
-            await hubContext.Clients.Clients(userConnections).LeftServer(new(notification.ServerId), cancellationToken);
+            await hubContext.Clients
+                .Clients(userConnections)
+                .LeftServer(new(notification.ServerId), cancellationToken);
         }
+
+        string serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         if (connectionId != null) {
             await hubContext.Groups.RemoveFromGroupAsync(
                 connectionId,
-                SignalRGroupNameProvider.GetServerGroupName(notification.ServerId),
+                serverGroupName,
                 cancellationToken
             );
         }
         
-        var groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
-        
         IConfluxClient target = string.IsNullOrEmpty(connectionId) ?
-            hubContext.Clients.Group(groupName) :
-            hubContext.Clients.GroupExcept(groupName, connectionId);
+            hubContext.Clients.Group(serverGroupName) :
+            hubContext.Clients.GroupExcept(serverGroupName, connectionId);
 
-        await target.UserLeftServer(new(notification), cancellationToken);
+        UserLeftServerEvent @event = new(notification.ServerId, notification.MemberUserId, notification.MemberId);
+        await target.UserLeftServer(@event, cancellationToken);
     }
 }

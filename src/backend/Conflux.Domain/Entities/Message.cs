@@ -4,6 +4,8 @@ using NpgsqlTypes;
 namespace Conflux.Domain.Entities;
 
 public class Message : IHasCreatedAt {
+    public const int MaximumAttachmentsCount = 4;
+    
     public Guid Id { get; set; }
     public MessageType Type { get; set; }
     

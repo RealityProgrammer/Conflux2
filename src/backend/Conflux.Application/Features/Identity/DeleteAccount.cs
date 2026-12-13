@@ -5,7 +5,6 @@ using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Conflux.Application.Features.Identity;
 
@@ -17,14 +16,19 @@ public sealed record DeleteAccountCommand(
 
 public sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAccountCommand> {
     public DeleteAccountCommandValidator() {
+        RuleFor(c => c.Reason)
+            .IsInEnum()
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
+        
         RuleFor(c => c.ExtraMessage)
             .MaximumLength(255)
             .WithMessage(ValidationMessages.StringMaxLength);
 
         RuleFor(c => c.RestorationPassword)
-            .NotEmpty()
             .NotNull()
-            .WithMessage(ValidationMessages.PropertyRequired);
+            .WithMessage(ValidationMessages.PropertyRequired)
+            .NotEqual(string.Empty)
+            .WithMessage(ValidationMessages.StringNotEmpty);
     }
 }
 
@@ -42,7 +46,7 @@ public sealed class DeleteAccountHandler(
             return Errors.InvalidIdentifier();
         }
         
-        // no need to check if account already have a request here, RequiresActiveAccountBehavior already done it
+        // no need to check if account already have a request here, RequiresNonDeletingAccountBehavior already done it
         
         // if user is already having a pending request, return success
         bool hasPendingRequest = await userAccountDeletionRepository
@@ -59,7 +63,7 @@ public sealed class DeleteAccountHandler(
         UserAccountDeletion request = new() {
             UserId = userId,
             Reason = command.Reason,
-            ExtraMessage = command.ExtraMessage,
+            ExtraMessage = command.ExtraMessage?.Trim(),
             Status = UserAccountDeleteStatus.Pending,
             RestorationPasswordHash = hashedPassword,
         };
@@ -70,13 +74,6 @@ public sealed class DeleteAccountHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
         } catch (OperationCanceledException) {
             throw;
-        } catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } postgresException) {
-            if (postgresException.ConstraintName == "FK_UserAccountDeletions_AspNetUsers_UserId") {
-                return Errors.NoUserFoundFromId();
-            }
-
-            logger.LogError(e, "Exception thrown while adding UserAccountDeletion.");
-            return Errors.UnexpectedError();
         } catch (Exception e) {
             logger.LogError(e, "Exception thrown while adding UserAccountDeletion.");
             return Errors.UnexpectedError();

@@ -1,5 +1,6 @@
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
+using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 
 namespace Conflux.Infrastructure.Repositories;
@@ -7,16 +8,24 @@ namespace Conflux.Infrastructure.Repositories;
 internal sealed class EmojiRepository(
     ApplicationDbContext dbContext
 ) : IEmojiRepository {
-    public async Task<int> CountByServerId(Guid serverId, CancellationToken cancellationToken = default) {
-        return await dbContext.Emojis.CountAsync(x => x.Id == serverId, cancellationToken);
-    }
-
     public async Task<List<EmojiEntryDto>> GetEntriesByServerId(Guid serverId, CancellationToken cancellationToken = default) {
         return await dbContext.Emojis
             .Where(x => x.ServerId == serverId)
             .OrderBy(x => x.ShortCode)
             .Select(x => new EmojiEntryDto(x.Id, x.ShortCode))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountAccessibleEmojis(
+        IReadOnlySet<Guid> emojiIds, 
+        Guid userId, 
+        CancellationToken cancellationToken
+    ) {
+        if (emojiIds.Count == 0) return 0;
+        
+        return await dbContext.Emojis
+            .Where(e => emojiIds.Contains(e.Id) && e.Server.Members.Any(m => m.UserId == userId && m.Status == MembershipStatus.Active))
+            .CountAsync(cancellationToken);
     }
 
     public void Add(Emoji value) {

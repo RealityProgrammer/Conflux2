@@ -3,18 +3,15 @@ import { createContext, type ReactNode, useContext } from "react";
 import {
   type GetSessionUserManualPresenceStatusQuery,
   useGetSessionUserManualPresenceStatusQuery,
-  useUpdateManualPresenceStatusMutation,
 } from "../graphql/queries.ts";
 import { useAuth } from "./AuthContext.tsx";
-import { toast } from "react-toastify";
 import useIdleTimer from "../hooks/useIdleTimer.ts";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface PresenceContextType {
   manualStatus: PresenceStatus; // TODO: intersect with a type containing Error value?
   effectiveStatus: PresenceStatus;
-  // updateManualStatus: (newStatus: PresenceStatus) => Promise<void>;
-  updateManualStatus: (newStatus: PresenceStatus, side: "client" | "server") => void;
+  updateManualStatus: (newStatus: PresenceStatus) => void;
 }
 
 const PresenceContext = createContext<PresenceContextType | null>(null);
@@ -33,15 +30,6 @@ export default function PresenceProvider({ children }: { children: ReactNode }) 
     },
   );
 
-  const updateManualPresenceMutation = useUpdateManualPresenceStatusMutation({
-    onMutate: async () => {
-      // optimistic update
-    },
-    onError: () => {
-      toast.error("Failed to update presence status.");
-    },
-  });
-
   const manualStatus = data?.sessionUser?.manualPresenceStatus ?? PresenceStatus.Offline;
 
   const getEffectiveStatus = (): PresenceStatus => {
@@ -54,12 +42,8 @@ export default function PresenceProvider({ children }: { children: ReactNode }) 
     return manualStatus;
   };
 
-  const updateManualStatus = async (newStatus: PresenceStatus, side: "client" | "server") => {
+  const updateManualStatus = (newStatus: PresenceStatus) => {
     if (!data?.sessionUser?.manualPresenceStatus) return;
-
-    if (side === "server") {
-      updateManualPresenceMutation.mutate({ value: newStatus });
-    }
 
     queryClient.setQueryData<GetSessionUserManualPresenceStatusQuery>(
       useGetSessionUserManualPresenceStatusQuery.getKey({}),

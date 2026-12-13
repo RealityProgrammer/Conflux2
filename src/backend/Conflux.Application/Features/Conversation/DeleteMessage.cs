@@ -1,5 +1,4 @@
 using Conflux.Application.Extensions;
-using Conflux.Application.Features.Servers;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Repositories;
@@ -27,22 +26,23 @@ public sealed class DeleteMessageHandler(
             return Errors.InvalidIdentifier();
         }
 
-        Guid messageId = command.MessageId;
         Guid conversationId = command.ConversationId;
+
+        Result authorizeResult = await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult;
+        }
+        
+        Guid messageId = command.MessageId;
         
         var messageInfo = await messageRepository
             .AsQueryable()
-            .IncludeDeletedMessages()
             .Where(m => m.Id == messageId && m.ConversationId == conversationId)
             .Select(m => new { m.Id, m.ConversationId, m.SenderUserId, m.DeletedAt })
             .FirstOrDefaultAsync(cancellationToken);
         
         if (messageInfo == null) {
             return Errors.ResourceNotFound("Message");
-        }
-        
-        if (!await conversationAuthorizeService.CanDeleteMessage(userId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to delete message in this conversation.");
         }
         
         if (messageInfo.SenderUserId != userId) {
@@ -54,14 +54,9 @@ public sealed class DeleteMessageHandler(
         }
 
         try {
-            int changed = await messageRepository
-                .AsQueryable()
-                .Where(m => m.Id == messageId)
-                .ExecuteUpdateAsync(builder => {
-                    builder.SetProperty(m => m.DeletedAt, timeProvider.GetUtcNow());
-                }, cancellationToken);
-
-            if (changed == 0) {
+            bool deleted = await messageRepository.UpdateDeletedAt(messageId, timeProvider.GetUtcNow(), cancellationToken);
+            
+            if (!deleted) {
                 return Errors.OperationFailure("delete message.");
             }
         } catch (OperationCanceledException) {

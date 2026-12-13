@@ -3,13 +3,13 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Conflux.WebApi.Schema;
 
-public sealed class OptionalSchemaFilter : ISchemaFilter {
+internal sealed class OptionalSchemaFilter : ISchemaFilter {
     public void Apply(IOpenApiSchema schema, SchemaFilterContext context) {
         if (schema is not OpenApiSchema openApiSchema) {
             return;
         }
 
-        if (context.Type.IsGenericType && context.Type.GetGenericTypeDefinition() == typeof(Facet.Optional<>)) {
+        if (context.Type.IsGenericType && context.Type.GetGenericTypeDefinition() == typeof(Domain.Optional<>)) {
             var innerType = context.Type.GetGenericArguments()[0];
 
             var innerSchema = context.SchemaGenerator.GenerateSchema(innerType, context.SchemaRepository);

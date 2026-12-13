@@ -42,7 +42,7 @@ export default function useMessageReactionMutation(
       reactionKey,
       action,
     }: UseMessageReactionMutationVariables): Promise<void> => {
-      return await conversationService.toggleReaction(conversationId, messageId, reactionKey, action);
+      return await conversationService.toggleReaction(conversationId, messageId, reactionKey, action, crypto.randomUUID());
     },
     onMutate: ({
       conversationId,

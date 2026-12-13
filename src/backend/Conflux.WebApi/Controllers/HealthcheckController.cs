@@ -5,7 +5,7 @@ namespace Conflux.WebApi.Controllers;
 
 [ApiController, Route("api")]
 public sealed class HealthcheckController : ControllerBase {
-    [HttpGet("healthcheck"), AllowAnonymous]
+    [HttpGet("healthcheck")]
     public OkResult Healthcheck() {
         return Ok();
     }

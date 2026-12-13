@@ -5,24 +5,31 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record ResendConfirmationEmailCommand(Guid UserId) : ICommand<Result>;
+public sealed record ResendConfirmationEmailCommand : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ResendConfirmationEmailHandler(
+    ICurrentUserService currentUserService,
     UserManager<ApplicationUser> userManager,
     IAuthMailService authMailService
 ) : ICommandHandler<ResendConfirmationEmailCommand, Result> {
     public async ValueTask<Result> Handle(ResendConfirmationEmailCommand request, CancellationToken cancellationToken) {
-        string userId = request.UserId.ToString();
-        var user = await userManager.FindByIdAsync(userId);
+        if (currentUserService.UserId is not { } userId) {
+            return Errors.InvalidIdentifier();
+        }
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
 
         if (user == null) {
-            return Errors.NoUserFoundFromId();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
 
         if (user.EmailConfirmed) {
             return Errors.UserAlreadyVerified();
         }
         
-        return await authMailService.SendConfirmationEmail(user, cancellationToken);
+        string confirmCode = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        return await authMailService.SendConfirmationEmail(user.Email!, confirmCode);
     }
 }

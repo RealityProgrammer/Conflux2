@@ -56,8 +56,5 @@ internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message> {
                 """
             );
         });
-        
-        // filters
-        builder.HasQueryFilter("IgnoreDeletedMessages", b => b.DeletedAt == null);
     }
 }

@@ -9,10 +9,10 @@ using Microsoft.AspNetCore.Identity;
 namespace Conflux.Application.Features.Identity;
 
 public sealed record RefreshCommand(
+    string RefreshToken,
     Guid UserId,
-    Guid SessionId, 
-    string RefreshToken
-) : ICommand<Result<RefreshResult>>, IAllowNonActiveAccount;
+    Guid SessionId
+) : ICommand<Result<RefreshResult>>, IAllowDeletingAccount;
 
 public sealed class RefreshHandler(
     UserManager<ApplicationUser> userManager,
@@ -34,8 +34,9 @@ public sealed class RefreshHandler(
             return Errors.InvalidCredentials();
         }
 
-        // check and rotate the refresh token
         Guid sessionId = command.SessionId;
+
+        // check and rotate the refresh token
         Result<RefreshTokenRotationResult> result = await jwtStorage.RotateRefreshToken(
             user, 
             sessionId, 

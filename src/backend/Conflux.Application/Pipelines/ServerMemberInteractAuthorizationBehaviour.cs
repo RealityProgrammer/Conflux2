@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain;
 
@@ -6,7 +6,7 @@ namespace Conflux.Application.Pipelines;
 
 public class ServerMemberInteractAuthorizationBehaviour<TMessage, TResponse>(
     ICurrentUserService currentUserService,
-    IServerPermissionsProvider permissionsProvider
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider
 ) : IPipelineBehavior<TMessage, TResponse> where TMessage : IServerMemberInteractCommand where TResponse : IResult<TResponse> {
     public async ValueTask<TResponse> Handle(
         TMessage message, 
@@ -17,12 +17,12 @@ public class ServerMemberInteractAuthorizationBehaviour<TMessage, TResponse>(
             return TResponse.Failure(Errors.InvalidIdentifier());
         }
         
-        var executorPermissionsResult = await permissionsProvider.GetUserAuthorizeInfo(message.ServerId, userId, cancellationToken);
+        var executorPermissionsResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(message.ServerId, userId, cancellationToken);
         if (!executorPermissionsResult.IsSuccess) {
             return TResponse.Failure(executorPermissionsResult.Error);
         }
 
-        var interactingMemberPermissionsResult = await permissionsProvider.GetUserAuthorizeInfo(message.ServerId, message.InteractMemberUserId, cancellationToken);
+        var interactingMemberPermissionsResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(message.ServerId, message.InteractMemberUserId, cancellationToken);
         if (!interactingMemberPermissionsResult.IsSuccess) {
             return TResponse.Failure(interactingMemberPermissionsResult.Error);
         }

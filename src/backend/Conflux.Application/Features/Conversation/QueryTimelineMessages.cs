@@ -17,7 +17,7 @@ public sealed class QueryTimelineMessagesValidator : AbstractValidator<QueryTime
     public QueryTimelineMessagesValidator() {
         RuleFor(x => x.LoadDirection)
             .IsInEnum()
-            .WithMessage("Invalid load direction.");
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
 
         RuleFor(x => x.CursorMessageId)
             .Null()
@@ -31,7 +31,7 @@ public sealed class QueryTimelineMessagesValidator : AbstractValidator<QueryTime
     }
 }
 
-public sealed class ReadTimelineMessagesHandler(
+public sealed class QueryTimelineMessagesHandler(
     ICurrentUserService currentUserService,
     IMessageRepository messageRepository,
     IConversationAuthorizeService conversationAuthorizeService
@@ -44,8 +44,9 @@ public sealed class ReadTimelineMessagesHandler(
             return Errors.InvalidIdentifier();
         }
 
-        if (!await conversationAuthorizeService.CanReadMessage(userId, query.ConversationId, cancellationToken)) {
-            return Errors.Forbidden("User is not allowed to read message in this conversation.");
+        Result authorizeResult = await conversationAuthorizeService.CanReadMessage(userId, query.ConversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
         }
 
         return await messageRepository.GetTimelineMessages(

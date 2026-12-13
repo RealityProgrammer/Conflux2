@@ -14,7 +14,7 @@ partial class GatewayHub {
         if (dto == null) return;
         
         await Clients
-            .OthersInGroup(SignalRGroupNameProvider.GetConversationGroupName(channelIdGuid))
+            .OthersInGroup(SignalRGroupNames.GetConversationGroupName(channelIdGuid))
             .UserTyping(new(dto.UserId, dto.DisplayName, dto.AvatarVersion), Context.ConnectionAborted);
     }
 }

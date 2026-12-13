@@ -1,58 +1,42 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Enums;
+using Conflux.Application.Features.Server;
 using Conflux.Domain;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.IdentityModel.JsonWebTokens;
-using System.Collections.Frozen;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("/api/invite"), Authorize]
+[ApiController, Route("api/invitations")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class InvitationController(
-    IMediator mediator
+    ISender sender
 ) : ControllerBase {
-    private static readonly FrozenDictionary<InvitationExpireAfter, TimeSpan?> ExpirationTimespanLookup = new Dictionary<InvitationExpireAfter, TimeSpan?> {
-        [InvitationExpireAfter.FiveMinutes] = TimeSpan.FromMinutes(5),
-        [InvitationExpireAfter.FifteenMinutes] = TimeSpan.FromMinutes(15),
-        [InvitationExpireAfter.ThirtyMinutes] = TimeSpan.FromMinutes(30),
-        [InvitationExpireAfter.OneHour] = TimeSpan.FromHours(1),
-        [InvitationExpireAfter.TwoHours] = TimeSpan.FromHours(2),
-        [InvitationExpireAfter.ThreeHours] = TimeSpan.FromHours(3),
-        [InvitationExpireAfter.SixHours] = TimeSpan.FromHours(6),
-        [InvitationExpireAfter.TwelveHours] = TimeSpan.FromHours(12),
-        [InvitationExpireAfter.OneDay] = TimeSpan.FromDays(1),
-        [InvitationExpireAfter.OneWeek] = TimeSpan.FromDays(7),
-        [InvitationExpireAfter.TwoWeeks] = TimeSpan.FromDays(14),
-        [InvitationExpireAfter.FourWeeks] = TimeSpan.FromDays(28),
-        [InvitationExpireAfter.Infinite] = null,
-    }.ToFrozenDictionary();
-    
-    [HttpPost]
-    [EnableRateLimiting("CreateServerInvitationPolicy")]
+    [HttpPost, ValidateAntiForgeryToken]
+    [EnableRateLimiting(PolicyNames.CreateServerInvitationLimiter)]
     public async Task<ActionResult<ApiResponse<string>>> CreateInvitation([FromBody] CreateInvitationRequest request) {
-        var validDuration = ExpirationTimespanLookup.GetValueOrDefault(request.ExpireAfter, TimeSpan.FromMinutes(5));
-        var result = await mediator.Send(new CreateServerInvitationCommand(
-            request.ServerId, 
-            request.MaxUses, 
-            validDuration
+        var result = await sender.Send(new CreateServerInvitationCommand(
+            request.ServerId!.Value, 
+            request.MaxUses.GetValueOrDefault(1), 
+            request.ExpireAfter.GetValueOrDefault(InvitationExpireAfter.FiveMinutes)
         ));
         
         if (result.IsSuccess) {
-            return Ok(new ApiResponse<string>(result.Value, Error.None));
+            return Created((Uri?)null, new ApiResponse<string>(result.Value, Error.None));
         }
         
         return result.Error.Code switch {
             nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
+            nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
 
-    [HttpPost("{invitationId}/join")]
+    [HttpPost("{invitationId}/join"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> JoinServerWithInvitation(string invitationId) {
-        var result = await mediator.Send(new JoinServerCommand(invitationId));
+        var result = await sender.Send(new JoinServerCommand(invitationId));
 
         if (result.IsSuccess) {
             return Ok();
@@ -62,33 +46,16 @@ public sealed class InvitationController(
 
         return result.Error.Code switch {
             nameof(Errors.ResourceNotFound) => NotFound(errorResponse),
-            nameof(Errors.ResourceExpired) => StatusCode(StatusCodes.Status410Gone, errorResponse),
+            nameof(Errors.ResourceExpired) or 
             nameof(Errors.ResourceMaxUsed) => StatusCode(StatusCodes.Status410Gone, errorResponse),
-            nameof(Errors.ResourceNoLongerValid) => StatusCode(StatusCodes.Status410Gone, errorResponse),
             nameof(Errors.AlreadyJoinedServer) => Conflict(errorResponse),
             _ => StatusCode(StatusCodes.Status500InternalServerError, errorResponse),
         };
     }
 
     public sealed record CreateInvitationRequest(
-        Guid ServerId,
-        int? MaxUses,
-        InvitationExpireAfter ExpireAfter
+        [Required] Guid? ServerId,
+        Domain.Optional<int?> MaxUses,
+        Domain.Optional<InvitationExpireAfter> ExpireAfter
     );
-
-    public enum InvitationExpireAfter {
-        FiveMinutes,
-        FifteenMinutes,
-        ThirtyMinutes,
-        OneHour,
-        TwoHours,
-        ThreeHours,
-        SixHours,
-        TwelveHours,
-        OneDay,
-        OneWeek,
-        TwoWeeks,
-        FourWeeks,
-        Infinite,
-    }
 }

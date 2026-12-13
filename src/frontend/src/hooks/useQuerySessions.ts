@@ -1,20 +1,14 @@
 import { type UndefinedInitialDataOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { authService } from "../api/authService.ts";
-import type { SessionsQueryResult } from "../api/types.ts";
+import type { QuerySessionsResult } from "../api/types.ts";
 
 export default function useQuerySessions(
-  options?: Omit<UndefinedInitialDataOptions<SessionsQueryResult, Error>, "queryKey" | "queryFn">,
-): UseQueryResult<SessionsQueryResult, Error> {
+  options?: Omit<UndefinedInitialDataOptions<QuerySessionsResult, Error>, "queryKey" | "queryFn">,
+): UseQueryResult<QuerySessionsResult, Error> {
   return useQuery({
     queryKey: useQuerySessions.queryKey,
-    queryFn: async (): Promise<SessionsQueryResult> => {
-      const response = await authService.getSessions();
-
-      if (response.success && response.data) {
-        return response.data;
-      } else {
-        throw new Error(response.error!.message!);
-      }
+    queryFn: async (): Promise<QuerySessionsResult> => {
+      return await authService.getSessions();
     },
     ...options,
   });

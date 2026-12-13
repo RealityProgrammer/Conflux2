@@ -7,8 +7,8 @@ interface MediaGalleryOptions {
 export interface MediaGalleryElement {
   id: string;
   fileName: string;
-  mediaType: string;
-  src?: string;
+  contentType: string;
+  src: string;
 }
 
 interface MediaGalleryStoreType {

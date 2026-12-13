@@ -1,31 +1,22 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(ServerRoleDeletedNotification), Include = [
-    nameof(ServerRoleDeletedNotification.ServerId),
-    nameof(ServerRoleDeletedNotification.RoleId),
-])]
-public sealed partial record ServerRoleDeletedEvent;
+public sealed record ServerRoleDeletedEvent(Guid ServerId, Guid RoleId);
 
 internal sealed class RoleDeletedNotificationHandler(
-    IHubContext<GatewayHub, IConfluxClient> hubContext,
-    IHttpContextAccessor httpContextAccessor
+    IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<ServerRoleDeletedNotification> {
     public async ValueTask Handle(ServerRoleDeletedNotification notification, CancellationToken cancellationToken) {
-        string? connectionId = 
-            httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        var target = hubContext.Clients.Group(groupName);
 
-        var target = string.IsNullOrEmpty(connectionId)
-            ? hubContext.Clients.Group(groupName)
-            : hubContext.Clients.GroupExcept(groupName, connectionId);
-
-        await target.ServerRoleDeleted(new(notification), cancellationToken);
+        ServerRoleDeletedEvent @event = new(notification.ServerId, notification.RoleId);
+        await target.ServerRoleDeleted(@event, cancellationToken);
     }
 }

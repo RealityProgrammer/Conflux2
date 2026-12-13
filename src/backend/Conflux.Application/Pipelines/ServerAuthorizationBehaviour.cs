@@ -1,5 +1,4 @@
-using Conflux.Application.Features;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Enums;
@@ -8,7 +7,7 @@ namespace Conflux.Application.Pipelines;
 
 public sealed class ServerAuthorizationBehaviour<TMessage, TResponse>(
     ICurrentUserService currentUserService,
-    IServerPermissionsProvider permissionsProvider
+    IServerMemberAuthorizeInfoProvider memberAuthorizeInfoProvider
 ) : IPipelineBehavior<TMessage, TResponse> where TMessage : IServerCommand where TResponse : IResult<TResponse> {
     public async ValueTask<TResponse> Handle(
         TMessage message, 
@@ -19,7 +18,7 @@ public sealed class ServerAuthorizationBehaviour<TMessage, TResponse>(
             return TResponse.Failure(Errors.InvalidIdentifier());
         }
         
-        var executorPermissionsResult = await permissionsProvider.GetUserAuthorizeInfo(message.ServerId, userId, cancellationToken);
+        var executorPermissionsResult = await memberAuthorizeInfoProvider.GetUserAuthorizeInfo(message.ServerId, userId, cancellationToken);
 
         if (!executorPermissionsResult.IsSuccess) {
             return TResponse.Failure(executorPermissionsResult.Error);

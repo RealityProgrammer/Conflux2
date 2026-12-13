@@ -1,5 +1,4 @@
 using Conflux.Application.Features.Conversation;
-using Conflux.Application.Features.Friends;
 using Conflux.Application.Services;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
@@ -44,10 +43,12 @@ public sealed partial class GatewayHub(
             .ToListAsync(Context.ConnectionAborted);
 
         foreach (var joinedServerId in joinedServerIds) {
-            await Groups.AddToGroupAsync(Context.ConnectionId, SignalRGroupNameProvider.GetServerGroupName(joinedServerId));
+            await Groups.AddToGroupAsync(Context.ConnectionId, SignalRGroupNames.GetServerGroupName(joinedServerId));
         }
 
         await base.OnConnectedAsync();
+        
+        await Clients.Caller.Connected(Context.ConnectionAborted);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception) {

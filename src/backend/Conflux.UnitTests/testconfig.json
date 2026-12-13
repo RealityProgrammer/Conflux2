@@ -1,0 +1,19 @@
+{
+  "platformOptions": {
+    "Microsoft.Testing.Extensions.CodeCoverage": {
+      "CodeCoverage": {
+        "Functions": {
+          "Exclude": [
+            ".*\\.Migrations\\..*"
+          ]
+        },
+        "Sources": {
+          "Exclude": [
+            ".*[/\\\\]src[/\\\\]backend[/\\\\]Conflux\\.Infrastructure[/\\\\]Migrations[/\\\\].*\\.cs$",
+            ".*[/\\\\]DesignTimeDbContextFactory\\.cs$"
+          ]
+        }
+      }
+    }
+  }
+}

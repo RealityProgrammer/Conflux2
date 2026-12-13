@@ -1,20 +1,21 @@
-using Conflux.Application.Features.Friends;
+using Conflux.Application.Features.Friend;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Friend;
 
-[Facet(typeof(UnfriendNotification), Include = [nameof(UnfriendNotification.InvokerUserId)])]
-public sealed partial record UnfriendedEvent;
+public sealed record UnfriendedEvent(Guid InvokerUserId);
 
 internal sealed class UnfriendNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<UnfriendNotification> {
     public async ValueTask Handle(UnfriendNotification notification, CancellationToken cancellationToken) {
+        UnfriendedEvent @event = new(notification.InvokerUserId);
+        
         await hubContext.Clients
             .User(notification.OtherUserId.ToString())
-            .Unfriended(new(notification), cancellationToken);
+            .Unfriended(@event, cancellationToken);
     }
 }

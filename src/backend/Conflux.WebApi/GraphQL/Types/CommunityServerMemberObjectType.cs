@@ -1,15 +1,15 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Infrastructure;
 using Conflux.WebApi.GraphQL.Dto;
 using Conflux.WebApi.GraphQL.Middlewares;
 using Conflux.WebApi.Helpers;
+using Mapster;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Frozen;
-using System.Runtime.Intrinsics.Arm;
 
 namespace Conflux.WebApi.GraphQL.Types;
 
@@ -85,7 +85,7 @@ public sealed class CommunityServerMemberObjectType : ObjectType<CommunityServer
 
                 var authInfo = result.Value!;
                 
-                return Domain.Result<MemberAuthorizeInfoDto>.Success(new(authInfo));
+                return Domain.Result<MemberAuthorizeInfoDto>.Success(authInfo.Adapt<MemberAuthorizeInfoDto>());
             }
         );
     }

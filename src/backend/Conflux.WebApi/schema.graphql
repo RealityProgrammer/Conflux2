@@ -267,9 +267,7 @@ type Query
     @cost(weight: "10")
 }
 
-type Mutation @authorize @authorize {
-  updateManualPresenceStatus(input: UpdateManualPresenceStatusInput!): UpdateManualPresenceStatusPayload!
-    @cost(weight: "10")
+type Mutation @authorize {
   kickCommunityServerMember(input: KickCommunityServerMemberInput!): KickCommunityServerMemberPayload!
     @cost(weight: "10")
   banCommunityServerMember(input: BanCommunityServerMemberInput!): BanCommunityServerMemberPayload!
@@ -553,7 +551,7 @@ type MediaItem {
   id: UUID!
   version: Short!
   fileName: String
-  contentType: String!
+  contentType: String
 }
 
 type MemberAuthorizeInfo {
@@ -667,10 +665,6 @@ type ServerModerationLogEdge {
 
 type UnbanCommunityServerMemberPayload {
   memberId: UUID!
-}
-
-type UpdateManualPresenceStatusPayload {
-  userId: UUID!
 }
 
 type WarnCommunityServerMemberPayload {
@@ -1430,10 +1424,6 @@ input UnsignedIntOperationFilterInput {
   nlte: UnsignedInt @cost(weight: "10")
 }
 
-input UpdateManualPresenceStatusInput {
-  status: PresenceStatus!
-}
-
 input UserAccountDeleteReasonOperationFilterInput {
   eq: UserAccountDeleteReason @cost(weight: "10")
   neq: UserAccountDeleteReason @cost(weight: "10")
@@ -1569,6 +1559,7 @@ enum ServerModerationAction {
 }
 
 enum ServerPermission {
+  ManageRoles
   CreateRole
   UpdateRole
   DeleteRole
@@ -1582,9 +1573,12 @@ enum ServerPermission {
   UnbanMembers
   ReadModerationLogs
   CreateInvitation
+  ReadMessage
   SendMessage
-  EditMessages
-  DeleteMessages
+  EditMessage
+  DeleteMessage
+  PinMessage
+  UnpinMessage
   ManageEmojis
   CreateEmoji
   DeleteEmoji

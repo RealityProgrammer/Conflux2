@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Users;
+using Conflux.Application.Features.User;
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
@@ -10,24 +10,24 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/users"), Authorize]
+[ApiController, Route("api/users")]
 public sealed class UserController(
     IUserMediaService userMediaService,
     ISender sender
 ) : ControllerBase {
-    [HttpGet("{userId:guid}/avatar")]
+    [HttpGet("{userId:guid}/avatar"), Authorize]
     public RedirectResult GetAvatarMediaRedirect(Guid userId, CancellationToken cancellationToken) {
         string preSignedUrl = userMediaService.GetAvatarPreSignedUrl(userId, TimeSpan.FromHours(3));
         return Redirect(preSignedUrl);
     }
     
-    [HttpGet("{userId:guid}/banner")]
+    [HttpGet("{userId:guid}/banner"), Authorize]
     public RedirectResult GetBannerMediaRedirect(Guid userId, CancellationToken cancellationToken) {
         string preSignedUrl = userMediaService.GetBannerPreSignedUrl(userId, TimeSpan.FromHours(3));
         return Redirect(preSignedUrl);
     }
     
-    [HttpPost("get-identities")]
+    [HttpPost("get-identities"), Authorize]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<UserIdentityProfileDto>>>> GetIdentities(
         [FromBody] GetIdentitiesRequest request
     ) {
@@ -47,6 +47,7 @@ public sealed class UserController(
     }
 
     [HttpGet("discover-friend")]
+    [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<FriendSearchResponse>>> SearchFriend(
         [FromQuery(Name = "search")] string search
     ) {
@@ -57,7 +58,7 @@ public sealed class UserController(
         }
         
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             nameof(Errors.DisallowSelfAction) => BadRequest(new ApiResponse(Errors.ValidationErrorsOccurred(new() {
                 [nameof(search)] = [result.Error.Message],

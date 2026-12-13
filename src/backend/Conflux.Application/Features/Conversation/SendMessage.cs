@@ -1,4 +1,6 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Features.Notification;
+using Conflux.Application.Helpers;
 using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
@@ -6,15 +8,12 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
 using Humanizer;
+using Mapster;
 using Markdig;
 using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
 
 namespace Conflux.Application.Features.Conversation;
 
@@ -25,7 +24,6 @@ public sealed record SendMessageCommand(
     Guid? ReplyToId
 ) : ICommand<Result<TimelineMessageDto>>, IConversationCommand;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageCommand> {
     public SendMessageCommandValidator(IOptions<MediaOptions> mediaOptions) {
         var options = mediaOptions.Value;
@@ -35,17 +33,21 @@ public sealed class SendMessageCommandValidator : AbstractValidator<SendMessageC
             .WithMessage(ValidationMessages.StringMaxLength);
 
         RuleFor(c => c.Attachments)
-            .Must(attachments => attachments.Count <= 4)
-            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, 4));
+            .Must(attachments => attachments.Count <= Message.MaximumAttachmentsCount)
+            .WithMessage(string.Format(ValidationMessages.MessageMaximumAttachmentsCount, Message.MaximumAttachmentsCount));
 
         RuleForEach(c => c.Attachments)
             .Must(attachment => attachment.Stream.Length <= options.MaxMessageAttachmentSize)
-            .WithMessage($"Attachment {{CollectionIndex}} is larger than allowed size, maximum is {options.MaxMessageAttachmentSize.Bytes().Megabytes}MB ({options.MaxMessageAttachmentSize} bytes).");
+            .WithMessage(string.Format(ValidationMessages.FileIndexMaxLength_Format, options.MaxMessageAttachmentSize.Bytes().Humanize(), options.MaxMessageAttachmentSize));
+        
+        RuleFor(c => c)
+            .Must(c => !(string.IsNullOrWhiteSpace(c.Body) && c.Attachments is { Count: 0 }))
+            .WithName(nameof(SendMessageCommand.Body))
+            .WithMessage("Message must contain text or at least one attachment.");
     }
 }
 
 public sealed record MessageReceivedNotification(
-    Guid ConversationId, 
     TimelineMessageDto Message
 ) : INotification;
 
@@ -54,98 +56,116 @@ public sealed record MentioningNotification(
     IReadOnlySet<Guid> MentioningUserIds
 ) : INotification;
 
-public sealed partial class SendMessageHandler(
+public sealed class SendMessageHandler(
     ICurrentUserService currentUserService,
     IUserRepository userRepository,
     IMessageRepository messageRepository,
     IConversationRepository conversationRepository,
     IConversationParticipantsProvider conversationParticipantsProvider,
     IConversationAuthorizeService conversationAuthorizeService,
+    IEmojiRepository emojiRepository,
     IUnitOfWork unitOfWork,
     IPublisher publisher,
-    IEmojiValidationService emojiValidationService,
     TimeProvider timeProvider,
     IMessageMediaService messageMediaService,
     ILogger<SendMessageHandler> logger
 ) : ICommandHandler<SendMessageCommand, Result<TimelineMessageDto>> {
     public async ValueTask<Result<TimelineMessageDto>> Handle(SendMessageCommand command, CancellationToken cancellationToken) {
-        if (currentUserService.UserId is not { } senderUserId) {
+        if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }
         
         Guid conversationId = command.ConversationId;
         
-        Domain.Entities.Conversation? conversation = await conversationRepository
+        Result authorizeResult = await conversationAuthorizeService.CanSendMessage(userId, conversationId, cancellationToken);
+        if (!authorizeResult.IsSuccess) {
+            return authorizeResult.Error;
+        }
+        
+        var conversationInfo = await conversationRepository
             .AsQueryable()
             .Where(c => c.Id == conversationId)
+            .Select(c => new { c.Id, c.Type })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (conversation == null) {
+        if (conversationInfo == null) {
             return Errors.ResourceNotFound("Conversation", [new("Id", conversationId.ToString())]);
         }
 
-        if (!await conversationAuthorizeService.CanSendMessage(senderUserId, conversationId, cancellationToken)) {
-            return Errors.Forbidden("You are not allowed to send message in this conversation.");
-        }
+        string? trimmedBody = command.Body?.Trim();
 
         // parse the Markdown document here since we going to use it for both validation and extract mentioning.
         MarkdownDocument? markdownDocument = null;
 
-        if (!string.IsNullOrWhiteSpace(command.Body)) {
-            markdownDocument = Markdown.Parse(command.Body);
+        if (!string.IsNullOrEmpty(trimmedBody)) {
+            markdownDocument = Markdown.Parse(trimmedBody);
+
+            var emojiIds = MarkdownHelpers.ExtractEmojiIds(markdownDocument);
             
             // ensure that user is allowed to use the emoji (user is member of the server contains the emoji).
-            var error = await emojiValidationService.ValidateMessageEmojis(markdownDocument, senderUserId, cancellationToken);
-            if (error != Error.None) {
-                return error;
+            var accessibleEmojisCount = await emojiRepository.CountAccessibleEmojis(emojiIds, userId, cancellationToken);
+            
+            if (emojiIds.Count != accessibleEmojisCount) {
+                return Errors.ValidationErrorsOccurred(new() {
+                    [nameof(SendMessageCommand.Body)] = [
+                        "Contains one or more emoji that you are not allowed to use.",
+                    ],
+                });
             }
         }
-
+        
         var utcNow = timeProvider.GetUtcNow();
-
-        // create and update
-        Message message = new() {
-            Body = command.Body,
-            SenderUserId = senderUserId,
-            Conversation = conversation,
-            ReplyToId = command.ReplyToId,
-        };
-        
-        messageRepository.Add(message);
-        conversation.LatestMessageAt = utcNow;
-        
-        // upload attachments
         var uploadResults = await messageMediaService.UploadAttachments(command.Attachments, cancellationToken);
 
         if (!uploadResults.IsSuccess) {
-            return uploadResults.Error;
-        }
-
-        AttachmentUploadResult[] attachmentUploadResults = uploadResults.Value!;
-
-        // add MediaItem objects
-        message.Attachments = attachmentUploadResults.Length == 0 ? Array.Empty<MediaItem>() : new List<MediaItem>();
-
-        for (int i = 0; i < attachmentUploadResults.Length; i++) {
-            message.Attachments.Add(new() {
-                Id = attachmentUploadResults[i].Id,
-                Type = MediaItemType.MessageAttachment,
-                FileName = attachmentUploadResults[i].FileName,
-                ContentType = attachmentUploadResults[i].Format.MediaType,
-                Version = 0,
-                Order = (short)i,
-            });
+            return Errors.OperationFailure("upload message attachments");
         }
         
+        AttachmentUploadResult[] attachmentUploadResults = uploadResults.Value!;
+        Message message;
+        
         try {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            // create and stitch media items together
+            message = new() {
+                Body = trimmedBody,
+                SenderUserId = userId,
+                ConversationId = conversationId,
+                ReplyToId = command.ReplyToId,
+                Attachments = attachmentUploadResults.Length == 0 ? Array.Empty<MediaItem>() : new List<MediaItem>(),
+            };
+
+            for (int i = 0; i < attachmentUploadResults.Length; i++) {
+                message.Attachments.Add(new() {
+                    Id = attachmentUploadResults[i].Id,
+                    Type = MediaItemType.MessageAttachment,
+                    FileName = attachmentUploadResults[i].FileName,
+                    ContentType = attachmentUploadResults[i].Format?.MediaType ?? null,
+                    Version = 0,
+                    Order = (short)i,
+                });
+            }
+            
+            // start database transaction
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            try {
+                messageRepository.Add(message);
+                await conversationRepository.UpdateLatestMessageTime(conversationId, utcNow, cancellationToken);
+
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            } catch {
+                await unitOfWork.RollbackAsync(CancellationToken.None);
+                throw;
+            }
         } catch (OperationCanceledException) {
-            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], cancellationToken);
+            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], CancellationToken.None);
             throw;
         } catch (Exception e) {
-            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], cancellationToken);
+            await messageMediaService.DeleteAttachments([..attachmentUploadResults.Select(a => a.Id)], CancellationToken.None);
             logger.LogError(e, "Exception thrown while saving message to database.");
-            return Errors.OperationFailure("send message.");
+
+            return Errors.UnexpectedError();
         }
 
         // publish message received notification
@@ -158,8 +178,8 @@ public sealed partial class SendMessageHandler(
                 .Select(u => new TimelineMessageSenderDto(u.Id, u.DisplayName, u.AvatarVersion))
                 .FirstOrDefaultAsync(CancellationToken.None),
             message.Body,
-            [..message.Attachments.SelectFacets<MediaItem, MessageAttachmentDto>()],
-            await messageRepository
+            message.Attachments.Adapt<List<MessageAttachmentDto>>(),
+            message.ReplyToId == null ? null : await messageRepository
                 .AsQueryable()
                 .Where(m => m.Id == message.ReplyToId)
                 .Select(m => new TimelineMessageReplyDto(m.Id, new(m.Sender!.Id, m.Sender!.DisplayName, m.Sender!.AvatarVersion), m.Body, m.Attachments.Count))
@@ -174,24 +194,24 @@ public sealed partial class SendMessageHandler(
         );
             
         await publisher.Publish(
-            new MessageReceivedNotification(conversationId, messageDto), 
+            new MessageReceivedNotification(messageDto), 
             CancellationToken.None
         );
         
         // publish mentioning notification
         // check regex isMatch to quickly discard any message that doesn't have any mentioning token
-        if (markdownDocument != null && MentionUserRegex.IsMatch(message.Body!)) {
+        if (markdownDocument != null && MarkdownHelpers.MentionUserRegex.IsMatch(message.Body!)) {
             await PublishMentionNotification(
-                conversation.Type,
+                conversationInfo.Type,
                 conversationId, 
                 message.Id, 
                 markdownDocument,
-                senderUserId
+                userId
             );
         }
         
         // update direct conversation
-        if (conversation.Type == ConversationType.Direct) {
+        if (conversationInfo.Type == ConversationType.Direct) {
             IReadOnlyCollection<Guid> directConversationParticipantIds = 
                 await conversationParticipantsProvider.GetDirectConversationParticipantIds(conversationId, CancellationToken.None);
             
@@ -200,7 +220,7 @@ public sealed partial class SendMessageHandler(
                 CancellationToken.None
             );
         }
-
+        
         return Result<TimelineMessageDto>.Success(messageDto);
     }
 
@@ -211,15 +231,10 @@ public sealed partial class SendMessageHandler(
         MarkdownDocument markdownDocument,
         Guid messageSenderId
     ) {
-        var userIds = new HashSet<Guid>();
+        var mentionedUserIds = MarkdownHelpers.ExtractMentionUserIds(markdownDocument);
+        mentionedUserIds.Remove(messageSenderId);   // prevent self-pinging
 
-        foreach (Block block in markdownDocument) {
-            TraverseObject(block, userIds);
-        }
-
-        userIds.Remove(messageSenderId);   // prevent self-pinging
-
-        if (userIds.Count > 0) {
+        if (mentionedUserIds.Count > 0) {
             MentionMessageSource? mentionSource;
             HashSet<Guid>? filteredUserIds;
             
@@ -230,11 +245,12 @@ public sealed partial class SendMessageHandler(
             switch (conversationType) {
                 case ConversationType.Direct:
                     mentionSource = new(new MentionFromDm(conversationId, messageSenderId), messageId);
+                    
                     filteredUserIds = await conversationRepository
                         .AsQueryable()
                         .Where(c => c.Id == conversationId)
                         .SelectMany(c => c.Participants.Select(p => p.User))
-                        .Where(u => userIds.Contains(u.Id))
+                        .Where(u => mentionedUserIds.Contains(u.Id))
                         .Select(u => u.Id)
                         .ToHashSetAsync();
                     break;
@@ -255,7 +271,7 @@ public sealed partial class SendMessageHandler(
                         .AsQueryable()
                         .Where(c => c.Id == conversationId)
                         .SelectMany(c => c.Channel!.CommunityServer.Members.Select(m => m.User))
-                        .Where(u => userIds.Contains(u.Id))
+                        .Where(u => mentionedUserIds.Contains(u.Id))
                         .Select(u => u.Id)
                         .ToHashSetAsync();
                     break;
@@ -273,53 +289,5 @@ public sealed partial class SendMessageHandler(
                 ));
             }
         }
-        
-        return;
-
-        static void TraverseObject(MarkdownObject markdownObject, HashSet<Guid> userIds) {
-            while (true) {
-                // skip these blocks
-                if (markdownObject is CodeBlock or FencedCodeBlock or CodeInline or QuoteBlock) {
-                    return;
-                }
-
-                switch (markdownObject) {
-                    case ContainerBlock containerBlock:
-                        foreach (var children in containerBlock) {
-                            TraverseObject(children, userIds);
-                        }
-                        break;
-
-                    case LeafBlock leafBlock:
-                        if (leafBlock.Inline is { } inline) {
-                            markdownObject = inline;
-                            continue;
-                        }
-                        break;
-
-                    case ContainerInline containerInline:
-                        foreach (var children in containerInline) {
-                            TraverseObject(children, userIds);
-                        }
-                        break;
-
-                    case LiteralInline literalInline:
-                        var text = literalInline.Content.AsSpan();
-
-                        foreach (var match in MentionUserRegex.EnumerateMatches(text)) {
-                            ReadOnlySpan<char> userIdSlice = text.Slice(match.Index + 2, match.Length - 3);
-
-                            if (Guid.TryParse(userIdSlice, out Guid userId)) {
-                                userIds.Add(userId);
-                            }
-                        }
-                        break;
-                }
-                break;
-            }
-        }
     }
-
-    [GeneratedRegex(@":m([\da-f\-]+):", RegexOptions.Compiled)]
-    private static partial Regex MentionUserRegex { get; }
 }

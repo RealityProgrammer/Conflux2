@@ -11,7 +11,7 @@ internal sealed class CreateTimestampInterceptor(TimeProvider timeProvider) : Sa
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default
     ) {
-        if (eventData.Context is not null) {
+        if (eventData.Context != null) {
             UpdateTimestamps(eventData.Context);
         }
 

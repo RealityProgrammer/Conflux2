@@ -1,26 +1,25 @@
 using Conflux.Application.Enums;
 using Conflux.Application.Services;
 using Conflux.Domain;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Conflux.Application.Features.Conversation;
 
 public sealed record ToggleReactionCommand(
+    Guid ConversationId,
     Guid MessageId,
     string ReactionKey,
     ReactionAction Action
 ) : ICommand<Result>;
 
-[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleReactionCommand> {
     public ToggleReactionCommandValidator() {
         RuleFor(c => c.Action)
             .IsInEnum()
-            .WithMessage("{PropertyName} is undefined.");
+            .WithMessage(ValidationMessages.EnumUndefinedValue);
 
         RuleFor(c => c.ReactionKey)
             .Must(k => k.StartsWith("unicode.") || k.StartsWith("emoji."))
-            .WithMessage("{PropertyName} must starts with \"unicode.\" or \"server.\" prefix.");
+            .WithMessage("{PropertyName} must starts with \"unicode.\" or \"emoji.\" prefix.");
 
         RuleFor(c => c.ReactionKey)
             .Must(k => Guid.TryParse(k.AsSpan("emoji.".Length), out _))
@@ -41,7 +40,7 @@ public sealed class ToggleReactionCommandValidator : AbstractValidator<ToggleRea
     }
 }
 
-public sealed partial class ToggleReactionHandler(
+public sealed class ToggleReactionHandler(
     ICurrentUserService currentUserService,
     IMessageReactionBatcher reactionBatcher
 ) : ICommandHandler<ToggleReactionCommand, Result> {
@@ -52,6 +51,6 @@ public sealed partial class ToggleReactionHandler(
 
         string reactionKey = command.ReactionKey;
 
-        return await reactionBatcher.RecordDelta(userId, command.MessageId, reactionKey, command.Action, cancellationToken);
+        return await reactionBatcher.RecordDelta(userId, command.ConversationId, command.MessageId, reactionKey, command.Action, cancellationToken);
     }
 }

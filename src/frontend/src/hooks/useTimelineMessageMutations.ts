@@ -85,12 +85,12 @@ export default function useTimelineMessageMutations(conversationId: string): Use
             return {
               ...page,
               messages: page.messages.map((m) =>
-                m.id === messageId
-                  ? {
-                      ...m,
-                      body: properties.newBody,
-                      attachments: properties.attachments,
-                    }
+                m.id === messageId ?
+                  {
+                    ...m,
+                    body: properties.body === undefined ? m.body : properties.body,
+                    attachments: properties.attachments === undefined ? m.attachments : properties.attachments,
+                  }
                   : m,
               ),
             };

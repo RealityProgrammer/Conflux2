@@ -2,14 +2,13 @@ using Conflux.Application.Features.Conversation;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-[Facet(typeof(MessageReceivedNotification), Include = [nameof(MessageReceivedNotification.Message)])]
-public sealed partial record MessageReceivedEvent;
+public sealed record MessageReceivedEvent(TimelineMessageDto Message);
 
 internal sealed class MessageReceivedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -19,12 +18,13 @@ internal sealed class MessageReceivedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
         
-        string groupName = SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId);
+        string groupName = SignalRGroupNames.GetConversationGroupName(notification.Message.ConversationId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MessageReceived(new(notification), cancellationToken);
+
+        MessageReceivedEvent @event = new(notification.Message);
+        await target.MessageReceived(@event, cancellationToken);
     }
 }

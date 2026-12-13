@@ -19,7 +19,6 @@ public sealed class PruneDeletedMessagesHandler(
 
         var searchQuery = messageRepository
             .AsQueryable()
-            .IncludeDeletedMessages()
             .Where(m => m.DeletedAt != null && m.DeletedAt + DeleteRemovalDuration <= utcNow);
 
         List<Guid> deletingAttachmentIds = await searchQuery

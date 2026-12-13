@@ -179,10 +179,12 @@ export const conversationService = {
     messageId: string,
     reactionKey: `${"unicode" | "emoji"}.${string}`,
     action: "add" | "remove",
+    idempotencyKey: string
   ): Promise<void> => {
     await apiClient.post(
       `conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/reactions`,
       { reactionKey, action },
+      { headers: { "Idempotency-Key": idempotencyKey } },
     );
   },
 };

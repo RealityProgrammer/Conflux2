@@ -5,14 +5,20 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record ResetPasswordCommand(string Email, string Token, string Password) : ICommand<Result>, IAllowNonActiveAccount;
+public sealed record ResetPasswordCommand(
+    string Email, 
+    string Token, 
+    string Password
+) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ResetPasswordHandler(
     UserManager<ApplicationUser> userManager
 ) : ICommandHandler<ResetPasswordCommand, Result> {
     public async ValueTask<Result> Handle(ResetPasswordCommand command, CancellationToken cancellationToken) {
         if (await userManager.FindByEmailAsync(command.Email) is not { } user) {
-            return Errors.NoUserFoundFromEmail();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Email), command.Email),
+            ]);
         }
 
         var decodedToken = Base64UrlEncoder.DecodeBytes(command.Token);

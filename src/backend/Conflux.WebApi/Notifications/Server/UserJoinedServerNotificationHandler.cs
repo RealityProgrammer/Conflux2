@@ -1,23 +1,15 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Services;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(UserJoinedServerNotification), Include = [
-    nameof(UserJoinedServerNotification.ServerId),
-])]
-public sealed partial record JoinedServerEvent;
+public sealed record JoinedServerEvent(Guid ServerId);
 
-[Facet(typeof(UserJoinedServerNotification), Include = [
-    nameof(UserJoinedServerNotification.ServerId),
-    nameof(UserJoinedServerNotification.MemberUserId),
-    nameof(UserJoinedServerNotification.MemberId),
-])]
-public sealed partial record UserJoinedServerEvent;
+public sealed record UserJoinedServerEvent(Guid ServerId, Guid MemberUserId, Guid MemberId);
 
 internal sealed class UserJoinedServerNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -26,16 +18,18 @@ internal sealed class UserJoinedServerNotificationHandler(
     public async ValueTask Handle(UserJoinedServerNotification notification, CancellationToken cancellationToken) {
         await hubContext.Clients
             .User(notification.MemberUserId.ToString())
-            .JoinedServer(new(notification), cancellationToken);
+            .JoinedServer(new(notification.ServerId), cancellationToken);
         
-        var serverGroupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        var serverGroupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
 
         await hubContext.Clients
             .Group(serverGroupName)
-            .UserJoinedServer(new(notification), cancellationToken);
+            .UserJoinedServer(new(notification.ServerId, notification.MemberUserId, notification.MemberId), cancellationToken);
 
+        var userConnectionIds = await connectionTracker.GetConnections(notification.MemberUserId);
+        
         // register all connections of this user to join the server group
-        foreach (var connectionId in await connectionTracker.GetConnections(notification.MemberUserId)) {
+        foreach (var connectionId in userConnectionIds) {
             await hubContext
                 .Groups
                 .AddToGroupAsync(connectionId, serverGroupName, cancellationToken);

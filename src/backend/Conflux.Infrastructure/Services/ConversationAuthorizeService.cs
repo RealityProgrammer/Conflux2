@@ -1,4 +1,7 @@
+using Conflux.Application.Enums;
 using Conflux.Application.Services;
+using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using StackExchange.Redis;
 
@@ -10,7 +13,8 @@ internal sealed class ConversationAuthorizeService(
     IEnumerable<IConversationAuthorizeStrategy> strategies,
     IConversationMetadataProvider conversationMetadataProvider,
     IServerRoleVersioningService serverRoleVersioningService,
-    IConnectionMultiplexer connectionMultiplexer
+    IConnectionMultiplexer connectionMultiplexer,
+    ILogger<ConversationAuthorizeService> logger
 ) : IConversationAuthorizeService {
     private static readonly int CacheTtl = (int)TimeSpan.FromMinutes(10).TotalSeconds;
     
@@ -38,7 +42,7 @@ internal sealed class ConversationAuthorizeService(
         """
     );
     
-    public async Task<bool> CanReadMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+    public async Task<Result> CanReadMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
         return await AuthorizeAsync(
             userId, 
             conversationId, 
@@ -49,7 +53,7 @@ internal sealed class ConversationAuthorizeService(
         );
     }
     
-    public async Task<bool> CanSendMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+    public async Task<Result> CanSendMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
         return await AuthorizeAsync(
             userId, 
             conversationId, 
@@ -60,7 +64,7 @@ internal sealed class ConversationAuthorizeService(
         );
     }
 
-    public async Task<bool> CanEditMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+    public async Task<Result> CanEditMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
         return await AuthorizeAsync(
             userId, 
             conversationId, 
@@ -71,7 +75,7 @@ internal sealed class ConversationAuthorizeService(
         );
     }
     
-    public async Task<bool> CanDeleteMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+    public async Task<Result> CanDeleteMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
         return await AuthorizeAsync(
             userId, 
             conversationId, 
@@ -82,15 +86,41 @@ internal sealed class ConversationAuthorizeService(
         );
     }
 
-    private async Task<bool> AuthorizeAsync(
+    public async Task<Result> CanPinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        return await AuthorizeAsync(
+            userId,
+            conversationId,
+            "pin",
+            (strategy, userId, conversationId, cancellationToken) => 
+                strategy.CanPinMessage(userId, conversationId, cancellationToken), 
+            cancellationToken
+        );
+    }
+    
+    public async Task<Result> CanUnpinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        return await AuthorizeAsync(
+            userId,
+            conversationId,
+            "pin",
+            (strategy, userId, conversationId, cancellationToken) => 
+                strategy.CanUnpinMessage(userId, conversationId, cancellationToken), 
+            cancellationToken
+        );
+    }
+
+    private async Task<Result> AuthorizeAsync(
         Guid userId,
         Guid conversationId,
         string operation,
         Func<IConversationAuthorizeStrategy, Guid, Guid, CancellationToken, Task<bool>> strategyCall,
         CancellationToken cancellationToken
     ) {
+        // get conversation metadata to dispatch to select strategy and redis cache slot
+        // abomination
         if (await conversationMetadataProvider.Get(conversationId, cancellationToken) is not { } conversationMetadata) {
-            return false;
+            return Errors.ResourceNotFound("Conversation", [
+                new(nameof(Conversation.Id), conversationId.ToString()),
+            ]);
         }
 
         string key;
@@ -106,20 +136,24 @@ internal sealed class ConversationAuthorizeService(
         );
         
         if (!value.IsNull) {
-            return (bool)value;
+            return (bool)value ? Result.Success() : Errors.Forbidden("You are not allowed to access this conversation.");
         }
         
         // cache miss
-        if (!_strategies.TryGetValue(conversationMetadata.Type, out var strategy)) return false;
+        if (!_strategies.TryGetValue(conversationMetadata.Type, out var strategy)) {
+            logger.LogWarning("Conversation {id} has invalid type {type}.", conversationId, conversationMetadata.Type);
+            
+            return Errors.Forbidden("You are not allowed to access this conversation.");
+        }
 
-        bool allow = await strategyCall(strategy, userId, conversationId, cancellationToken);
+        bool allowed = await strategyCall(strategy, userId, conversationId, cancellationToken);
         
         await _database.ScriptEvaluateAsync(
             _setOperationAuthorizeInfoScript, 
-            new SetOperationAuthorizeInfoParameters(key, operation, allow, CacheTtl)
+            new SetOperationAuthorizeInfoParameters(key, operation, allowed, CacheTtl)
         );
         
-        return allow;
+        return allowed ? Result.Success() : Errors.Forbidden("You are not allowed to access this conversation.");
     }
     
     private static string GetDirectConversationAuthorizeKey(Guid conversationId, Guid userId) {

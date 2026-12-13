@@ -11,7 +11,6 @@ export default function MessageAttachmentInput({ ref, onChange }: MessageAttachm
       ref={ref}
       type="file"
       className="hidden"
-      accept="image/jpeg, image/png, image/gif, audio/ogg, audio/wav, audio/mp4, audio/mpeg, audio/vorbis, video/H263, video/H264, video/H265, video/mp4, video/ogg"
       multiple
       hidden
       onChange={onChange}

@@ -12,7 +12,7 @@ import type {
   ServiceResponse,
   SessionDetails,
   SessionDevice,
-  SessionsQueryResult,
+  QuerySessionsResult,
 } from "../../api/types.ts";
 import { FaDesktop, FaPhone, FaTablet } from "react-icons/fa6";
 import { type ReactNode, useState } from "react";
@@ -40,7 +40,7 @@ export default function AccountPage() {
       <Separator.Root className="horizontal-separator my-2" />
 
       <h2 className="text-xl font-semibold">Information</h2>
-      <p className="text-sm text-gray-400">Account information go here.</p>
+      <p className="text-sm text-gray-400 mb-2">Account information go here.</p>
 
       <AccountInfoContainer />
 
@@ -235,7 +235,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
     >
       <div className="space-y-3">
         <div>
-          <Label.Root className="label mb-1 block">Old Password</Label.Root>
+          <Label.Root className="label">Old Password</Label.Root>
 
           <PasswordToggleField.Root>
             <div className="flex w-full flex-nowrap">
@@ -258,7 +258,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
         </div>
 
         <div>
-          <Label.Root className="label mb-1 block">New Password</Label.Root>
+          <Label.Root className="label">New Password</Label.Root>
 
           <PasswordToggleField.Root>
             <div className="flex w-full flex-nowrap">
@@ -313,7 +313,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
         </div>
 
         <div className="mt-1">
-          <Label.Root className="label mb-1 block">Confirm Password</Label.Root>
+          <Label.Root className="label">Confirm Password</Label.Root>
 
           <PasswordToggleField.Root>
             <div className="flex w-full flex-nowrap">
@@ -371,7 +371,7 @@ function AccountSessions() {
       if (data.success) {
         toast.success("Session deleted successfully.");
 
-        queryClient.setQueryData<SessionsQueryResult>(useQuerySessions.queryKey, (oldData) => {
+        queryClient.setQueryData<QuerySessionsResult>(useQuerySessions.queryKey, (oldData) => {
           if (!oldData) return oldData;
 
           return {
@@ -392,8 +392,8 @@ function AccountSessions() {
   });
 
   const deleteOtherSessionsMutation = useMutation({
-    mutationFn: async () => {
-      return await authService.deleteOtherSessions();
+    mutationFn: async (): Promise<void> => {
+      await authService.deleteOtherSessions();
     },
     onMutate: async () => {
       if (!data) return;
@@ -404,28 +404,24 @@ function AccountSessions() {
           .map((s) => s.sessionId),
       );
     },
-    onSuccess: (data: ServiceResponse) => {
-      if (data.success) {
-        toast.success("Sessions deleted successfully.");
+    onSuccess: () => {
+      toast.success("Sessions deleted successfully.");
 
-        queryClient.setQueryData<SessionsQueryResult>(useQuerySessions.queryKey, (oldData) => {
-          if (!oldData) return oldData;
+      queryClient.setQueryData<QuerySessionsResult>(useQuerySessions.queryKey, (oldData) => {
+        if (!oldData) return oldData;
 
-          return {
-            ...oldData,
-            allSessions: oldData.allSessions.filter(
-              (s) => s.sessionId === oldData.currentSession.sessionId,
-            ),
-          };
-        });
-      } else {
-        toast.error("Failed to delete sessions.");
-      }
+        return {
+          ...oldData,
+          allSessions: oldData.allSessions.filter(
+            (s) => s.sessionId === oldData.currentSession.sessionId,
+          ),
+        };
+      });
     },
-    onError: (_error: Error) => {
+    onError: () => {
       toast.error("Failed to delete sessions.");
     },
-    onSettled: async (_data: ServiceResponse | undefined, _error: Error | null) => {
+    onSettled: () => {
       setDeletingSessions([]);
     },
   });

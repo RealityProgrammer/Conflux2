@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.Application.Options;
 using Conflux.Application.Services;
 using Conflux.Domain;
@@ -15,12 +15,13 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers.Server;
 
-[ApiController, Route("api/communities"), Authorize]
+[ApiController, Route("api/communities")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ServerController(
     IMediator mediator,
     IServerMediaService serverMediaService
 ) : ControllerBase {
-    [HttpPost, Idempotent(120), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(45), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse<ServerIdentityDto>>> CreateCommunityServer([FromForm] CreateServerRequest serverRequest) {
         await using var stream = serverRequest.Avatar?.OpenReadStream();
         var result = await mediator.Send(new CreateServerCommand(serverRequest.Name, stream));
@@ -79,14 +80,10 @@ public sealed class ServerController(
     }
     
     [HttpGet("{serverId:guid}/details/authorize")]
-    public async Task<ActionResult<ApiResponse<ServerMemberAuthorizeInfoDto>>> GetServerMemberAuthorizeInfo(Guid serverId) {
-        var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-
-        if (string.IsNullOrEmpty(idClaim) || !Guid.TryParse(idClaim, out Guid userId)) {
-            return BadRequest(new ApiResponse(Errors.InvalidIdentifier()));
-        }
-        
-        var result = await mediator.Send(new GetServerMemberAuthorizeInfoQuery(serverId, userId));
+    public async Task<ActionResult<ApiResponse<ServerMemberAuthorizeInfoDto>>> GetServerMemberAuthorizeInfo(
+        Guid serverId
+    ) {
+        var result = await mediator.Send(new GetServerMemberAuthorizeInfoQuery(serverId));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse<ServerMemberAuthorizeInfoDto>(result.Value!, Error.None));
@@ -98,7 +95,7 @@ public sealed class ServerController(
         };
     }
 
-    [HttpDelete("{serverId:guid}")]
+    [HttpDelete("{serverId:guid}"), ValidateAntiForgeryToken]
     public async Task<ActionResult<ApiResponse>> LeaveServer(Guid serverId) {
         var result = await mediator.Send(new LeaveServerCommand(serverId));
         

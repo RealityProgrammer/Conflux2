@@ -4,13 +4,13 @@ import { Outlet, useLocation, useNavigate } from "react-router";
 import { BsPeople } from "react-icons/bs";
 import { useDocumentTitle } from "usehooks-ts";
 import VirtualizedScrollList from "../../components/VirtualizedScrollList.tsx";
-import type { ServerIdentityDto, ServiceResponse } from "../../api/types.ts";
+import type { BackendResponse, ServerIdentityDto, ServiceResponse } from "../../api/types.ts";
 import IconButton from "../../components/IconButton.tsx";
 import SelectableImageInput from "../../components/SelectableImageInput.tsx";
 import { useEffect, useRef, useState } from "react";
 import { serverService } from "../../api/serverService.ts";
 import ModalForm from "../../components/ModalForm.tsx";
-import { HttpStatusCode } from "axios";
+import { type AxiosError, HttpStatusCode } from "axios";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +38,8 @@ import { playMentionAudio } from "../../sfx.ts";
 import { useActiveConversationStore } from "../../store/useActiveConversationStore.ts";
 import { notificationService } from "../../api/notificationService.ts";
 import { conversationService } from "../../api/conversationService.ts";
+import useCreateServerMutation from "../../hooks/useCreateServerMutation.ts";
+import { handleAxiosError } from "../../api/errorHandling.ts";
 
 function Sidebar() {
   return (
@@ -362,20 +364,20 @@ function CreateServerDialogForm({
     }
   }, [open, reset]);
 
-  const onSubmit = async (data: CreateServerFormValues) => {
-    const response: ServiceResponse<ServerIdentityDto> = await serverService.createServer(
-      idempotencyKey.current,
-      data.name,
-      data.avatar ?? undefined,
-    );
-
-    if (response.success) {
+  const createServerMutation = useCreateServerMutation({
+    onSuccess: () => {
       onOpenChange(false);
-    } else {
-      if (
-        response.statusCode === HttpStatusCode.BadRequest &&
-        response.error?.code === "ValidationErrorsOccurred"
-      ) {
+
+      queryClient.invalidateQueries({
+        queryKey: useInfiniteGetJoinedCommunityServerQuery.getKey({
+          after: null,
+        }),
+      });
+    },
+    onError: (error: Error) => {
+      const response = handleAxiosError(error as AxiosError<BackendResponse>);
+
+      if (response.statusCode === HttpStatusCode.BadRequest && response.error?.code === "ValidationErrorsOccurred") {
         const details = response.error.details as Record<"name" | "avatar", string[]>;
 
         if (details.name && details.name.length > 0) {
@@ -395,6 +397,14 @@ function CreateServerDialogForm({
         });
       }
     }
+  });
+
+  const onSubmit = async (data: CreateServerFormValues) => {
+    createServerMutation.mutate({
+      idempotencyKey: idempotencyKey.current,
+      name: data.name,
+      avatar: data.avatar,
+    });
   };
 
   useSignalREvent(["JoinedServer", "CreatedServer"], (_event: JoinedServerEvent | CreatedServerEvent) => {
@@ -458,12 +468,12 @@ function CreateServerDialogForm({
       </div>
 
       <div className="mt-4 w-full">
-        <Label.Root className="label mb-1 block">Server name</Label.Root>
+        <Label.Root className="label">Server name</Label.Root>
 
         <ErrorPopover open={!!errors.name} content={errors.name?.message}>
           <input
             type="text"
-            className="input-field h-11 w-full"
+            className="input-field h-10 text-sm w-full"
             placeholder="Enter server name"
             {...register("name")}
           />

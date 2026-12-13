@@ -1,17 +1,16 @@
-using Conflux.Application.Features.Servers;
+using Conflux.Application.Features.Server;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Server;
 
-[Facet(typeof(MemberRolesUpdatedNotification), Include = [
-    nameof(MemberRolesUpdatedNotification.ServerId),
-    nameof(MemberRolesUpdatedNotification.MemberUserId),
-    nameof(MemberRolesUpdatedNotification.MemberId),
-])]
-public sealed partial record MemberRolesUpdatedEvent;
+public sealed record MemberRolesUpdatedEvent(
+    Guid ServerId,
+    Guid MemberUserId,
+    Guid MemberId
+);
 
 internal sealed class MemberRolesUpdatedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -21,12 +20,13 @@ internal sealed class MemberRolesUpdatedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
 
-        string groupName = SignalRGroupNameProvider.GetServerGroupName(notification.ServerId);
+        string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MemberRolesUpdated(new(notification), cancellationToken);
+
+        MemberRolesUpdatedEvent @event = new(notification.ServerId, notification.MemberUserId, notification.MemberId);
+        await target.MemberRolesUpdated(@event, cancellationToken);
     }
 }

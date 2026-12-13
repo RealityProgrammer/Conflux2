@@ -3,8 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController]
-[Route("api/csrf")]
+[ApiController, Route("api/csrf")]
 public sealed class CsrfController : ControllerBase {
     private readonly IAntiforgery _antiforgery;
 

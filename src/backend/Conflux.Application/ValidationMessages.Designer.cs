@@ -57,6 +57,12 @@ namespace Conflux.Application {
             }
         }
         
+        internal static string StringLengthBetween_Format {
+            get {
+                return ResourceManager.GetString("StringLengthBetween_Format", resourceCulture);
+            }
+        }
+        
         internal static string StringMaxLength {
             get {
                 return ResourceManager.GetString("StringMaxLength", resourceCulture);
@@ -78,6 +84,54 @@ namespace Conflux.Application {
         internal static string MessageMaximumAttachmentsCount {
             get {
                 return ResourceManager.GetString("MessageMaximumAttachmentsCount", resourceCulture);
+            }
+        }
+        
+        internal static string EnumUndefinedValue {
+            get {
+                return ResourceManager.GetString("EnumUndefinedValue", resourceCulture);
+            }
+        }
+        
+        internal static string NumericalValueBetweenExclusive {
+            get {
+                return ResourceManager.GetString("NumericalValueBetweenExclusive", resourceCulture);
+            }
+        }
+        
+        internal static string NumericalValueBetweenExclusive_Format {
+            get {
+                return ResourceManager.GetString("NumericalValueBetweenExclusive_Format", resourceCulture);
+            }
+        }
+        
+        internal static string NumericalValueBetweenInclusive {
+            get {
+                return ResourceManager.GetString("NumericalValueBetweenInclusive", resourceCulture);
+            }
+        }
+        
+        internal static string NumericalValueBetweenInclusive_Format {
+            get {
+                return ResourceManager.GetString("NumericalValueBetweenInclusive_Format", resourceCulture);
+            }
+        }
+        
+        internal static string StringNotEmpty {
+            get {
+                return ResourceManager.GetString("StringNotEmpty", resourceCulture);
+            }
+        }
+        
+        internal static string FileMaxLength_Format {
+            get {
+                return ResourceManager.GetString("FileMaxLength_Format", resourceCulture);
+            }
+        }
+        
+        internal static string FileIndexMaxLength_Format {
+            get {
+                return ResourceManager.GetString("FileIndexMaxLength_Format", resourceCulture);
             }
         }
     }

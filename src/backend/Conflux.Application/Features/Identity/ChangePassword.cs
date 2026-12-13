@@ -8,7 +8,7 @@ namespace Conflux.Application.Features.Identity;
 public sealed record ChangePasswordCommand(
     string OldPassword,
     string NewPassword
-) : ICommand<Result>;
+) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class ChangePasswordHandler(
     ICurrentUserService currentUserService,
@@ -22,7 +22,9 @@ public sealed class ChangePasswordHandler(
         ApplicationUser? user = await userManager.FindByIdAsync(userId.ToString());
 
         if (user == null) {
-            return Errors.NoUserFoundFromId();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
         
         var result = await userManager.ChangePasswordAsync(user, command.OldPassword, command.NewPassword);

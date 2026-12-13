@@ -45,11 +45,25 @@ internal sealed class UserMediaService(
         var avatarKey = GetAvatarKey(userId);
         var backupKey = GetAvatarBackupKey(userId);
 
-        return await blobStorage.Copy(backupKey, avatarKey, cancellationToken);
-    }
+        var copyResult = await blobStorage.Copy(backupKey, avatarKey, cancellationToken);
 
+        if (!copyResult.IsSuccess) {
+            return copyResult;
+        }
+        
+        return await blobStorage.Delete(backupKey, cancellationToken);
+    }
+    
     public async Task<Result> DeleteAvatarBackup(Guid userId, CancellationToken cancellationToken = default) {
         return await blobStorage.Delete(GetAvatarBackupKey(userId), cancellationToken);
+    }
+
+    public async Task<Stream?> GetAvatarFileStream(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.GetStream(GetAvatarKey(userId), cancellationToken);
+    }
+
+    public async Task<bool> HasAvatar(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.Exists(GetAvatarKey(userId), cancellationToken);
     }
 
     public async Task<Result<MediaUploadResult>> UploadBanner(
@@ -86,11 +100,25 @@ internal sealed class UserMediaService(
         var bannerKey = GetBannerKey(userId);
         var backupKey = GetBannerBackupKey(userId);
 
-        return await blobStorage.Copy(backupKey, bannerKey, cancellationToken);
+        var copyResult = await blobStorage.Copy(backupKey, bannerKey, cancellationToken);
+
+        if (!copyResult.IsSuccess) {
+            return copyResult;
+        }
+        
+        return await blobStorage.Delete(backupKey, cancellationToken);
     }
 
     public async Task<Result> DeleteBannerBackup(Guid userId, CancellationToken cancellationToken = default) {
         return await blobStorage.Delete(GetBannerBackupKey(userId), cancellationToken);
+    }
+    
+    public async Task<Stream?> GetBannerFileStream(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.GetStream(GetBannerKey(userId), cancellationToken);
+    }
+    
+    public async Task<bool> HasBanner(Guid userId, CancellationToken cancellationToken = default) {
+        return await blobStorage.Exists(GetBannerKey(userId), cancellationToken);
     }
 
     public string GetAvatarPreSignedUrl(Guid userId, TimeSpan expireIn) {
@@ -100,42 +128,6 @@ internal sealed class UserMediaService(
     public string GetBannerPreSignedUrl(Guid userId, TimeSpan expireIn) {
         return blobStorage.GeneratePreSignedUrl(GetBannerKey(userId), expireIn);
     }
-
-    // public async Task<AvatarMediaItemInfo?> GetAvatar(Guid userId, CancellationToken cancellationToken = default) {
-    //     Stream? attachmentStream = await blobStorage.GetStream(GetAvatarKey(userId), cancellationToken);
-    //     if (attachmentStream == null) return null;
-    //     
-    //     var info = await userRepository
-    //         .AsQueryable()
-    //         .Where(u => u.Id == userId)
-    //         .Select(u => u.Avatar != null ? new { u.Avatar.ContentType, u.Avatar.Version } : null)
-    //         .FirstOrDefaultAsync(cancellationToken);
-    //
-    //     if (info == null) {
-    //         await blobStorage.Delete(GetAvatarKey(userId), cancellationToken);
-    //         return null;
-    //     }
-    //
-    //     return new(attachmentStream, info.ContentType, info.Version);
-    // }
-    //
-    // public async Task<BannerMediaItemInfo?> GetBanner(Guid userId, CancellationToken cancellationToken = default) {
-    //     Stream? attachmentStream = await blobStorage.GetStream(GetBannerKey(userId), cancellationToken);
-    //     if (attachmentStream == null) return null;
-    //     
-    //     var info = await userRepository
-    //         .AsQueryable()
-    //         .Where(u => u.Id == userId)
-    //         .Select(u => u.Banner != null ? new { u.Banner.ContentType, u.Banner.Version } : null)
-    //         .FirstOrDefaultAsync(cancellationToken);
-    //
-    //     if (info == null) {
-    //         await blobStorage.Delete(GetAvatarKey(userId), cancellationToken);
-    //         return null;
-    //     }
-    //
-    //     return new(attachmentStream, info.ContentType, info.Version);
-    // }
 
     private Result<Image> ValidateImageFormat(Stream stream) {
         if (fileFormatInspector.DetermineFileFormat(stream) is not { } fileFormat) {
@@ -185,7 +177,7 @@ internal sealed class UserMediaService(
     }
     
     private static string GetAvatarBackupKey(Guid userId) {
-        return $"users/{userId}/avatar_backup";
+        return $"users/{userId}/avatar.bak";
     }
     
     private static string GetBannerKey(Guid userId) {
@@ -193,6 +185,6 @@ internal sealed class UserMediaService(
     }
     
     private static string GetBannerBackupKey(Guid userId) {
-        return $"users/{userId}/banner_backup";
+        return $"users/{userId}/banner.bak";
     }
 }

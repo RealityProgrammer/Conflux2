@@ -1,4 +1,4 @@
-using Conflux.Application.Features.Users;
+using Conflux.Application.Notifications;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;

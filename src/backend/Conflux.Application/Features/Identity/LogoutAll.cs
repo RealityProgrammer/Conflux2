@@ -2,7 +2,7 @@ using Conflux.Application.Services;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record LogoutAllCommand(Guid UserId) : ICommand, IAllowNonActiveAccount;
+public sealed record LogoutAllCommand(Guid UserId) : ICommand, IAllowDeletingAccount;
 
 public sealed class LogoutAllHandler(
     ISessionService sessionService

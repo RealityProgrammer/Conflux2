@@ -1,15 +1,10 @@
-using Conflux.Domain.Dto;
 using Conflux.Domain.Enums;
-using Facet;
+using System.Collections.Frozen;
 
 namespace Conflux.WebApi.GraphQL.Dto;
 
-[Facet(typeof(ServerMemberAuthorizeInfoDto), Include = [
-    nameof(ServerMemberAuthorizeInfoDto.AuthorizeLevel),
-    nameof(ServerMemberAuthorizeInfoDto.EffectivePermissions),
-    nameof(ServerMemberAuthorizeInfoDto.IsBanned),
-])]
-public sealed partial record MemberAuthorizeInfoDto {
-    [MapFrom(nameof(ServerMemberAuthorizeInfoDto.EffectivePermissions))]
-    public IReadOnlySet<ServerPermission> Permissions { get; set; } = Permissions;
+public sealed class MemberAuthorizeInfoDto {
+    public int AuthorizeLevel { get; set; }
+    public bool IsBanned { get; set; }
+    public IReadOnlySet<ServerPermission> Permissions { get; set; } = FrozenSet<ServerPermission>.Empty;
 }

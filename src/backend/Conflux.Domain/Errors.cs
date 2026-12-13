@@ -8,15 +8,6 @@ public static class Errors {
     
     public static Error InvalidCredentials(string serviceName) => 
         new(nameof(InvalidCredentials), $"Invalid {serviceName} credentials.");
-
-    public static Error NoUserFoundFromEmail() => 
-        new(nameof(NoUserFoundFromEmail), "No user found from the provided email address.");
-    
-    public static Error EmailAttachedToAccount() => 
-        new(nameof(EmailAttachedToAccount), "Email attached to an existing account.");
-    
-    public static Error NoUserFoundFromId() => 
-        new(nameof(NoUserFoundFromId), "User not found.");
     
     public static Error NoUserFoundFromId(Guid id) => 
         new(nameof(NoUserFoundFromId), $"User (Id = {id}) not found.");
@@ -85,35 +76,17 @@ public static class Errors {
     public static Error ResourceMaxUsed(string typeOfResource) =>
         new(nameof(ResourceMaxUsed), $"{typeOfResource} exceeding the usage limit.");
 
-    public static Error MissingArgument(string argumentName) =>
-        new(nameof(MissingArgument), $"{argumentName} is missing.");
-
     public static Error InvalidIdentifier() =>
         new(nameof(InvalidIdentifier), "Invalid identifier.");
 
-    public static Error WaitingForAcceptance() =>
-        new(nameof(WaitingForAcceptance), "Receiver is waiting for acceptance on their side.");
-    
-    public static Error AlreadyFriended() =>
-        new(nameof(WaitingForAcceptance), "Already friended.");
-    
-    public static Error FriendRequestCanceled() =>
-        new(nameof(FriendRequestCanceled), "Friend request has been canceled.");
-    
-    public static Error FriendRequestRejected() =>
-        new(nameof(FriendRequestRejected), "Friend request has been rejected.");
-    
-    public static Error Unauthorized(string description) =>
-        new(nameof(Unauthorized), description);
-    
+    public static Error Conflict(string message) =>
+        new(nameof(Conflict), message);
+
     public static Error DisallowSelfAction(string description) =>
         new(nameof(DisallowSelfAction), description);
 
     public static Error NotFriend() =>
         new(nameof(NotFriend), "Users are not friend.");
-    
-    public static Error NoFriendRequest() =>
-        new(nameof(NoAcceptedFriendRequest), "No friend request between 2 users.");
 
     public static Error NoAcceptedFriendRequest() =>
         new(nameof(NoAcceptedFriendRequest), "No accepted friend request between 2 users.");
@@ -133,9 +106,6 @@ public static class Errors {
     public static Error AlreadyJoinedServer() =>
         new(nameof(AlreadyJoinedServer), "User is already joined server.");
 
-    public static Error ResourceNoLongerValid(string typeOfResource) =>
-        new(nameof(ResourceNoLongerValid), $"{typeOfResource} is no longer valid.");
-    
     public static Error TooManyRequests() =>
         new(nameof(TooManyRequests), "Too many requests.");
     
@@ -153,21 +123,15 @@ public static class Errors {
 
     public static Error InvalidCallStates() =>
         new(nameof(InvalidCallStates), "Invalid call states.");
-    
-    public static Error FileBackupFailure() =>
-        new(nameof(FileBackupFailure), "File backup failed.");
 
-    public static Error MediaUploadError() =>
-        new(nameof(MediaUploadError), "Media upload failed.");
-    
     public static Error PendingAccountDeletionExists() =>
         new(nameof(PendingAccountDeletionExists), "Account delete request already exists.");
     
     public static Error NoPendingAccountDeletion() =>
         new(nameof(NoPendingAccountDeletion), "No pending account deletion.");
 
-    public static Error RequireActiveAccount() =>
-        new(nameof(RequireActiveAccount), "An active account is required.");
+    public static Error RequireNonDeletingAccount() =>
+        new(nameof(RequireNonDeletingAccount), "Account must not be deleting.");
     
     public static Error StorageError(string message, string? details = null) =>
         new(nameof(StorageError), message, details);

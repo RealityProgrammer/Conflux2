@@ -1,9 +1,7 @@
 using Conflux.Application.Features.Conversation;
-using Conflux.Application.Features.Notifications;
-using Conflux.Application.Features.Servers;
-using Conflux.Application.Features.Users;
-using Conflux.Application.Services;
-using Conflux.Domain.Repositories;
+using Conflux.Application.Features.Notification;
+using Conflux.Application.Features.Server;
+using Conflux.Application.Features.User;
 using Mediator;
 
 namespace Conflux.WebApi.Workers;

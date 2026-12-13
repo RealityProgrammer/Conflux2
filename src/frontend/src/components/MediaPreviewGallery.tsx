@@ -1,10 +1,14 @@
-import { Dialog } from "radix-ui";
+import { Dialog, Label, Separator } from "radix-ui";
 import IconButton from "./IconButton.tsx";
-import { BsChevronLeft, BsChevronRight } from "react-icons/bs";
+import { BsCheck2, BsChevronLeft, BsChevronRight, BsCopy, BsFileEarmarkText } from "react-icons/bs";
 import { type MouseEvent, useRef, useState } from "react";
 import { useEventListener } from "usehooks-ts";
 import { FaDownload, FaXmark } from "react-icons/fa6";
-import { useMediaGalleryStore } from "../store/useMediaGalleryStore.ts";
+import { type MediaGalleryElement, useMediaGalleryStore } from "../store/useMediaGalleryStore.ts";
+import useFetchAttachmentContent from "../hooks/useFetchAttachmentContent.ts";
+import Spinner from "./Spinner.tsx";
+import { toast } from "react-toastify";
+import CopyContentIconButton from "./CopyContentIconButton.tsx";
 
 const IMAGE_SCALE_FACTOR = 3;
 
@@ -120,23 +124,19 @@ function AttachmentContent() {
 
   return (
     <>
-      {attachment.mediaType.startsWith("image") && !!attachment.src ? (
+      {attachment.contentType.startsWith("image") && !!attachment.src ? (
         <ZoomableImage key={attachment.id} src={attachment.src} />
-      ) : attachment.mediaType.startsWith("video") ? (
+      ) : attachment.contentType.startsWith("video") ? (
         <video
           src={attachment.src}
           controls
           autoPlay={false}
           className="h-auto max-h-[95vh] w-auto max-w-[95vw] object-contain"
         />
-      ) : attachment.mediaType.startsWith("audio") ? (
+      ) : attachment.contentType.startsWith("audio") ? (
         <audio src={attachment.src} controls autoPlay={false} className="h-auto w-full max-w-[95vw]" />
       ) : (
-        <div className="flex h-[30vh] w-[50vw] max-w-md flex-col items-center justify-center rounded-lg bg-gray-800 p-10 text-gray-300">
-          <span className="w-full px-4 text-center text-lg font-medium">
-            Preview is not available for this type of attachment
-          </span>
-        </div>
+        <FallbackAttachmentTypePreview attachment={attachment}/>
       )}
     </>
   );
@@ -256,4 +256,129 @@ function ZoomableImage({ src }: { src: string }) {
       }}
     />
   );
+}
+
+function FallbackAttachmentTypePreview({ attachment }: { attachment: MediaGalleryElement }) {
+  const query = useFetchAttachmentContent(attachment.src);
+  const decodedText = query.isSuccess && query.data && query.data.byteLength > 0 ? decodeWithBomDetection(query.data) : undefined;
+
+  return (
+    <div className="flex h-96 w-4/5 max-w-4xl overflow-hidden rounded-lg border border-gray-700 bg-gray-800 text-gray-300 shadow-lg">
+      <div className="bg-gray-850/50 flex w-1/3 shrink-0 flex-col justify-between p-6">
+        <div className="flex flex-col items-center text-center">
+          <div className="flex size-16 items-center justify-center rounded-xl bg-gray-700/60 text-gray-200">
+            <BsFileEarmarkText className="size-8" />
+          </div>
+
+          <span className="mt-4 line-clamp-2 w-full text-base font-semibold break-all text-white">
+            Unrecognized attachment type
+          </span>
+
+          <Separator.Root
+            orientation="horizontal"
+            decorative
+            className="horizontal-separator my-4 w-full"
+          />
+
+          <div className="w-full space-y-3 text-left text-sm">
+            <div>
+              <Label.Root className="label">Content Type</Label.Root>
+              <p className="truncate font-mono text-gray-200">{attachment.contentType}</p>
+            </div>
+
+            {query.isSuccess && (
+              <div>
+                <Label.Root className="label">Size</Label.Root>
+                <p className="truncate font-mono text-gray-200">
+                  {query.data.byteLength} bytes
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Separator.Root orientation="vertical" decorative className="w-px shrink-0 bg-gray-700" />
+
+      <div className="flex min-w-0 flex-1 flex-col bg-gray-900">
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-gray-800 bg-gray-800/40 px-4">
+          <span className="truncate font-mono text-xs text-gray-400">{attachment.fileName}</span>
+
+          {decodedText && (
+            <CopyContentIconButton content={decodedText.text} className={(mode) => `size-5 ${mode === "copied-check" ? "fill-emerald-500" : ""}`} />
+          )}
+        </div>
+
+        <div className="flex-1 overflow-auto p-4">
+          {query.isLoading ? (
+            <div className="flex h-full items-center justify-center">
+              <Spinner className="size-12 fill-white" />
+            </div>
+          ) : query.isError ? (
+            <div className="flex h-full items-center justify-center">{query.error.message}</div>
+          ) : query.isSuccess ? (
+            <>
+              {query.data.byteLength === 0 ? (
+                <i>Empty file...</i>
+              ) : (
+                <pre className="font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-gray-200">
+                  {decodedText?.text ?? ""}
+                </pre>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const utf8Decoder = new TextDecoder("utf-8", { fatal: false });
+const utf16LeDecoder = new TextDecoder("utf-16le", { fatal: false });
+const utf16BeDecoder = new TextDecoder("utf-16be", { fatal: false });
+
+export function decodeWithBomDetection(bytes: Uint8Array): {
+  text: string;
+  encoding: "utf-8" | "utf-16le" | "utf-16be";
+  hasBom: boolean;
+} {
+  if (bytes.byteLength === 0) {
+    return { text: "", encoding: "utf-8", hasBom: false };
+  }
+
+  // UTF-16 Little Endian BOM
+  if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return {
+      // has to strip lol
+      text: utf16LeDecoder.decode(bytes.subarray(2)),
+      encoding: "utf-16le",
+      hasBom: true,
+    };
+  }
+
+  // UTF-16 Big Endian BOM
+  if (bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return {
+      // has to strip too lol
+      text: utf16BeDecoder.decode(bytes.subarray(2)),
+      encoding: "utf-16be",
+      hasBom: true,
+    };
+  }
+
+  // UTF-8 BOM, it should automatically be stripped or sum idk
+  if (bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return {
+      text: utf8Decoder.decode(bytes),
+      encoding: "utf-8",
+      hasBom: true,
+    };
+  }
+
+  // Default fallback when no BOM is present
+  return {
+    text: utf8Decoder.decode(bytes),
+    encoding: "utf-8",
+    hasBom: false,
+  };
 }

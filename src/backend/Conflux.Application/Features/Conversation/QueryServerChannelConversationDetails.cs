@@ -4,7 +4,7 @@ using Conflux.Domain;
 using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Conversation;
@@ -39,7 +39,7 @@ public sealed class QueryServerChannelConversationDetailsHandler(
         var channelInfo = await channelRepository
             .AsQueryable()
             .Where(c => c.Id == channelId)
-            .SelectFacet<ServerChannelIdentityDto>()
+            .ProjectToType<ServerChannelIdentityDto>()
             .FirstOrDefaultAsync(cancellationToken);
 
         if (channelInfo == null) {

@@ -3,6 +3,7 @@ import { a11yDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import IconButton from "../IconButton.tsx";
 import { BsCopy } from "react-icons/bs";
 import { useEffect, useState } from "react";
+import CopyContentIconButton from "../CopyContentIconButton.tsx";
 
 interface CodeBlockProps {
   language?: string;
@@ -106,17 +107,18 @@ export default function CodeBlock({ language, code }: CodeBlockProps) {
   }, [language]);
 
   return (
-    <div className="group relative my-1">
-      <div className="flex items-center justify-between rounded-t-md border-2 border-b-0 border-gray-600 bg-gray-800 px-2 py-1.5 text-xs text-gray-400">
+    <div className="group relative my-1 w-full">
+      <div className="flex w-full items-center justify-between rounded-t-md border-2 border-b-0 border-gray-600 bg-gray-800 px-2 py-1.5 text-xs text-gray-400">
         <span>{language || "Unknown"}</span>
 
-        <IconButton theme="default" onClick={() => navigator.clipboard.writeText(code)}>
-          <BsCopy className="size-4" />
-        </IconButton>
+        <CopyContentIconButton
+          content={code}
+          className={(mode) => `size-4 ${mode === "copied-check" ? "fill-emerald-500" : ""}`}
+        />
       </div>
 
       {!isLoaded ? (
-        <pre className="m-0 rounded-b-md border-2 border-gray-600 bg-gray-900 p-3 font-mono text-xs text-gray-400">
+        <pre className="m-0 w-full rounded-b-md border-2 border-gray-600 bg-gray-900 p-3 font-mono text-xs text-gray-400">
           <code>{code}</code>
         </pre>
       ) : (

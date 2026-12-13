@@ -25,6 +25,7 @@ internal sealed class MessageReactionBatcher(
 
     public async Task<Result> RecordDelta(
         Guid userId,
+        Guid conversationId,
         Guid messageId,
         string reactionKey,
         ReactionAction action,
@@ -32,7 +33,7 @@ internal sealed class MessageReactionBatcher(
     ) {
         var messageType = await messageRepository
             .AsQueryable()
-            .Where(m => m.Id == messageId)
+            .Where(m => m.ConversationId == conversationId && m.Id == messageId)
             .Select(m => m.Type)
             .Cast<MessageType?>()
             .FirstOrDefaultAsync(cancellationToken);
@@ -40,13 +41,14 @@ internal sealed class MessageReactionBatcher(
         if (messageType == null) {
             return Errors.ResourceNotFound("Message", [
                 new(nameof(Message.Id), messageId.ToString()),
+                new(nameof(Message.ConversationId), conversationId.ToString()),
             ]);
         }
 
         if (messageType.Value != MessageType.Message) {
             return Errors.ValidationErrorsOccurred(new() {
                 [nameof(messageId)] = [
-                    "Message of this type cannot be reacted.",
+                    $"Message of type '{messageType.Value}' cannot be reacted.",
                 ],
             });
         }
@@ -70,7 +72,7 @@ internal sealed class MessageReactionBatcher(
                 long uniqueCount = await _database.SetLengthAsync(activeReactionsKey);
 
                 if (uniqueCount >= MaxUniqueReactions) {
-                    return Result.Failure(Errors.MessageUniqueReactionLimit(MaxUniqueReactions));
+                    return Errors.MessageUniqueReactionLimit(MaxUniqueReactions);
                 }
 
                 var batch = _database.CreateBatch();

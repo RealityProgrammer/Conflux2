@@ -1,5 +1,5 @@
 using Conflux.Application.Dto;
-using Conflux.Application.Features.Notifications;
+using Conflux.Application.Features.Notification;
 using Conflux.Domain;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +8,8 @@ using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("/api/notifications"), Authorize]
+[ApiController, Route("api/notifications")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class NotificationController(
     ISender sender
 ) : ControllerBase { 
@@ -21,7 +22,7 @@ public sealed class NotificationController(
         }
 
         return result.Error.Code switch {
-            nameof(Errors.RequireActiveAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
+            nameof(Errors.RequireNonDeletingAccount) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };

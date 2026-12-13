@@ -3,7 +3,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
 
@@ -25,24 +25,26 @@ internal sealed class UserRepository(
     public async Task<Result<UserIdentityProfileDto>> GetIdentityProfile(Guid userId, CancellationToken cancellationToken = default) {
         UserIdentityProfileDto? result = await dbContext.Users
             .Where(u => u.Id == userId)
-            .SelectFacet<UserIdentityProfileDto>()
+            .ProjectToType<UserIdentityProfileDto>()
             .FirstOrDefaultAsync(cancellationToken);
 
-        return result == null ? 
-            Errors.NoUserFoundFromId() : 
-            Result<UserIdentityProfileDto>.Success(result);
+        if (result == null) {
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
+        }
+
+        return Result<UserIdentityProfileDto>.Success(result);
     }
 
     public async Task<List<UserIdentityProfileDto>> GetIdentityProfiles(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default
     ) {
-        List<UserIdentityProfileDto> results = await dbContext.Users
+        return await dbContext.Users
             .Where(u => userIds.Contains(u.Id))
-            .SelectFacet<UserIdentityProfileDto>()
+            .ProjectToType<UserIdentityProfileDto>()
             .ToListAsync(cancellationToken);
-
-        return results;
     }
 
     public async Task<Result<PresenceStatus>> GetManualPresenceStatus(Guid userId, CancellationToken cancellationToken = default) {
@@ -53,7 +55,9 @@ internal sealed class UserRepository(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (result == null) {
-            return Errors.NoUserFoundFromId();
+            return Errors.ResourceNotFound("User", [
+                new(nameof(ApplicationUser.Id), userId.ToString()),
+            ]);
         }
 
         return Result<PresenceStatus>.Success(result.Value);
@@ -96,5 +100,49 @@ internal sealed class UserRepository(
         }
 
         return await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<int?> IncrementAvatarVersion(Guid userId, CancellationToken cancellationToken = default) {
+        var list = await dbContext.Database.SqlQuery<int>(
+            $"""
+            UPDATE "AspNetUsers"
+            SET 
+                "AvatarVersion" = coalesce("AvatarVersion", 0) + 1
+            WHERE "Id" = {userId}
+            RETURNING "AvatarVersion"
+            """
+        ).ToListAsync(cancellationToken);
+
+        return list.FirstOrDefault();
+    }
+
+    public async Task<bool> DeleteAvatarVersion(Guid userId, CancellationToken cancellationToken = default) {
+        return await dbContext.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(u => u.AvatarVersion, (int?)null);
+            }, cancellationToken) > 0;
+    }
+    
+    public async Task<int?> IncrementBannerVersion(Guid userId, CancellationToken cancellationToken = default) {
+        var list = await dbContext.Database.SqlQuery<int>(
+            $"""
+             UPDATE "AspNetUsers"
+             SET 
+                 "BannerVersion" = coalesce("BannerVersion", 0) + 1
+             WHERE "Id" = {userId}
+             RETURNING "BannerVersion"
+             """
+        ).ToListAsync(cancellationToken);
+        
+        return list.FirstOrDefault();
+    }
+
+    public async Task<bool> DeleteBannerVersion(Guid userId, CancellationToken cancellationToken = default) {
+        return await dbContext.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(u => u.BannerVersion, (int?)null);
+            }, cancellationToken) > 0;
     }
 }

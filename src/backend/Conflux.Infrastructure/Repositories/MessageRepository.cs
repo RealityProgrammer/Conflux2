@@ -3,7 +3,7 @@ using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
-using Facet.Extensions;
+using Mapster;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -22,6 +22,14 @@ internal sealed class MessageRepository(
         dbContext.Messages.Add(message);
     }
 
+    public async Task<bool> UpdateDeletedAt(Guid id, DateTimeOffset? value, CancellationToken cancellationToken = default) {
+        return await dbContext.Messages
+            .Where(m => m.Id == id)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(m => m.DeletedAt, value);
+            }, cancellationToken) > 0;
+    }
+
     public async Task<Result<TimelineMessagePage>> GetTimelineMessages(
         Guid userId,
         Guid conversationId,
@@ -35,27 +43,28 @@ internal sealed class MessageRepository(
 
         var baseQuery = dbContext.Messages
             .AsNoTracking()
-            .Where(m => m.ConversationId == conversationId)
+            .Where(m => m.ConversationId == conversationId && m.DeletedAt == null)
             .Include(m => m.ReplyTo)
             .Include(m => m.Attachments.OrderBy(a => a.Order))
             .Include(m => m.Sender);
 
+        // get messages in time ascending order
         switch (loadDirection) {
             case MessageLoadDirection.Latest:
                 messages = await baseQuery
                     .OrderByDescending(m => m.Id)
                     .Select(SelectTimelineMessages)
                     .Take(limit)
-                    .Reverse()  // return the messages in chronological order
+                    .Reverse()
                     .ToListAsync(cancellationToken);
-
+        
                 hasMoreBefore = messages.Count == limit;
-                hasMoreAfter = false;
+                hasMoreAfter = null;
                 break;
-
+        
             case MessageLoadDirection.Before: {
                 if (cursorMessageId is not { } cursorId) goto case MessageLoadDirection.Latest;
-
+        
                 messages = await baseQuery
                     .Where(m => m.Id.CompareTo(cursorId) < 0)
                     .OrderByDescending(m => m.Id)
@@ -63,32 +72,32 @@ internal sealed class MessageRepository(
                     .Take(limit)
                     .Reverse()
                     .ToListAsync(cancellationToken);
-
+        
                 hasMoreBefore = messages.Count == limit;
                 hasMoreAfter = null;
                 break;
             }
-
+        
             case MessageLoadDirection.After: {
                 if (cursorMessageId is not { } cursorId) goto case MessageLoadDirection.Latest;
-
+        
                 messages = await baseQuery
                     .Where(m => m.Id.CompareTo(cursorId) > 0)
                     .OrderBy(m => m.Id)
                     .Select(SelectTimelineMessages)
                     .Take(limit)
                     .ToListAsync(cancellationToken);
-
+        
                 hasMoreBefore = null;
                 hasMoreAfter = messages.Count == limit;
                 break;
             }
-
+        
             case MessageLoadDirection.Around: {
                 if (cursorMessageId is not { } cursorId) goto case MessageLoadDirection.Latest;
-
+        
                 int halfLimit = limit / 2;
-
+        
                 List<TimelineMessageDto> beforeAnchor = await baseQuery
                     .Where(m => m.Id.CompareTo(cursorId) < 0)
                     .OrderByDescending(m => m.Id)
@@ -96,20 +105,20 @@ internal sealed class MessageRepository(
                     .Take(halfLimit)
                     .Reverse()
                     .ToListAsync(cancellationToken);
-
+        
                 List<TimelineMessageDto> afterAnchor = await baseQuery
                     .Where(m => m.Id.CompareTo(cursorId) >= 0) // can't forget the cursor message too lmao
                     .OrderBy(m => m.Id)
                     .Select(SelectTimelineMessages)
                     .Take(halfLimit + 1)
                     .ToListAsync(cancellationToken);
-
+        
                 messages = [.. beforeAnchor, .. afterAnchor];
                 hasMoreBefore = beforeAnchor.Count == halfLimit;
                 hasMoreAfter = afterAnchor.Count == halfLimit + 1;
                 break;
             }
-
+        
             default:
                 logger.LogWarning("Undefined load direction, fallback to Latest.");
                 goto case MessageLoadDirection.Latest;
@@ -182,7 +191,11 @@ internal sealed class MessageRepository(
                 message.Type,
                 message.Sender == null ? null : new TimelineMessageSenderDto(message.Sender.Id, message.Sender.DisplayName, message.Sender.AvatarVersion),
                 message.Body,
-                message.Attachments.Select(a => new MessageAttachmentDto(a.Id, a.ContentType, a.FileName)).ToList(),
+                message.Attachments.Select(a => new MessageAttachmentDto {
+                    Id = a.Id,
+                    FileName = a.FileName!,
+                    ContentType = a.ContentType,
+                }).ToList(),
                 message.ReplyTo == null ? null : new TimelineMessageReplyDto(message.ReplyTo.Id, new(message.ReplyTo.Sender!.Id, message.ReplyTo.Sender!.DisplayName, message.ReplyTo.Sender!.AvatarVersion), message.ReplyTo.Body, message.Attachments.Count),
                 message.Properties,
                 message.CreatedAt,
@@ -197,7 +210,7 @@ internal sealed class MessageRepository(
 
     public async Task<Result<MessageSearchPage>> Search(Guid conversationId, string? content, IReadOnlyCollection<Guid>? senderIds, DateTimeOffset? startDateTime, DateTimeOffset? endDateTime, MessagePinFilter pinFilter, Guid? beforeCursor, int limit, CancellationToken cancellationToken = default) {
         var query = dbContext.Messages.Where(m =>
-            m.ConversationId == conversationId
+            m.ConversationId == conversationId && m.DeletedAt == null
         );
 
         if (!string.IsNullOrEmpty(content)) {
@@ -234,7 +247,7 @@ internal sealed class MessageRepository(
 
         var page = await query
             .OrderByDescending(m => m.CreatedAt)
-            .SelectFacet<MessageSearchDto>()
+            .ProjectToType<MessageSearchDto>()
             .Take(limit)
             .ToListAsync(cancellationToken);
 
@@ -249,7 +262,7 @@ internal sealed class MessageRepository(
         CancellationToken cancellationToken = default
     ) {
         var query = dbContext.Messages.Where(m =>
-            m.ConversationId == conversationId && m.PinnedAt != null
+            m.ConversationId == conversationId && m.PinnedAt != null && m.DeletedAt == null
         );
 
         if (before.HasValue) {
@@ -261,7 +274,7 @@ internal sealed class MessageRepository(
 
         var messages = await query.OrderByDescending(m => m.PinnedAt)
             .Take(limit + 1)    // + 1 to trim away
-            .SelectFacet<PinnedMessageDto>()
+            .ProjectToType<PinnedMessageDto>()
             .ToListAsync(cancellationToken);
 
         if (messages.Count == 0) {
@@ -295,5 +308,18 @@ internal sealed class MessageRepository(
             hasNextPage,
             messages
         );
+    }
+
+    public async Task<bool> UpdatePinTime(
+        Guid conversationId, 
+        Guid messageId, 
+        DateTimeOffset? time, 
+        CancellationToken cancellationToken = default
+    ) {
+        return await dbContext.Messages
+            .Where(m => m.Type == MessageType.Message && m.Id == messageId && m.ConversationId == conversationId)
+            .ExecuteUpdateAsync(builder => {
+                builder.SetProperty(m => m.PinnedAt, time);
+            }, cancellationToken) > 0;
     }
 }

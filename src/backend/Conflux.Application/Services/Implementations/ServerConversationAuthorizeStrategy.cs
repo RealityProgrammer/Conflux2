@@ -1,3 +1,4 @@
+using Conflux.Domain;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ namespace Conflux.Application.Services.Implementations;
 public class ServerConversationAuthorizeStrategy(
     IServerMemberRepository serverMemberRepository,
     IConversationRepository conversationRepository,
-    IServerPermissionsProvider serverPermissionsProvider
+    IServerMemberAuthorizeInfoProvider serverMemberAuthorizeInfoProvider
 ) : IConversationAuthorizeStrategy {
     public ConversationType ConversationType => ConversationType.Server;
 
@@ -15,9 +16,11 @@ public class ServerConversationAuthorizeStrategy(
         if (await GetServerId(userId, conversationId, cancellationToken) is not { } serverId) {
             return false;
         }
-        
-        // TODO: per-channel access control.
-        return true;
+
+        var permissions = 
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.ReadMessage);
     }
 
     public async Task<bool> CanSendMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
@@ -26,7 +29,7 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
         return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.SendMessage);
     }
@@ -37,9 +40,9 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
-        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.EditMessages);
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.EditMessage);
     }
 
     public async Task<bool> CanDeleteMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
@@ -48,9 +51,31 @@ public class ServerConversationAuthorizeStrategy(
         }
 
         var permissions = 
-            await serverPermissionsProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
 
-        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.DeleteMessages);
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.DeleteMessage);
+    }
+    
+    public async Task<bool> CanPinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        if (await GetServerId(userId, conversationId, cancellationToken) is not { } serverId) {
+            return false;
+        }
+
+        var permissions = 
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.PinMessage);
+    }
+    
+    public async Task<bool> CanUnpinMessage(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {
+        if (await GetServerId(userId, conversationId, cancellationToken) is not { } serverId) {
+            return false;
+        }
+
+        var permissions = 
+            await serverMemberAuthorizeInfoProvider.GetUserAuthorizeInfo(serverId, userId, cancellationToken);
+
+        return permissions.IsSuccess && permissions.Value!.EffectivePermissions.Contains(ServerPermission.UnpinMessage);
     }
 
     private async Task<Guid?> GetServerId(Guid userId, Guid conversationId, CancellationToken cancellationToken = default) {

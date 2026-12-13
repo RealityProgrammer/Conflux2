@@ -8,7 +8,7 @@ namespace Conflux.Application.Features.Identity;
 public sealed record RegisterCommand(
     string Email, 
     string Password
-) : ICommand<Result<ApplicationUser>>, IAllowNonActiveAccount;
+) : ICommand<Result<ApplicationUser>>, IAllowDeletingAccount;
 
 public sealed record UserRegisteredNotification(ApplicationUser User) : INotification;
 

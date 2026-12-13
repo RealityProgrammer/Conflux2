@@ -132,7 +132,7 @@ export default function CallControl({
 
             <p className="group-label">Video</p>
 
-            <Label.Root className="label mb-1 block">Input Device</Label.Root>
+            <Label.Root className="label">Input Device</Label.Root>
 
             <Select.Root value={selectedVideoDeviceId} onValueChange={handleVideoDeviceChange}>
               <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">
@@ -166,7 +166,7 @@ export default function CallControl({
 
             <p className="group-label">Audio</p>
 
-            <Label.Root className="label mb-1 block">Input Device</Label.Root>
+            <Label.Root className="label">Input Device</Label.Root>
 
             <Select.Root value={selectedAudioInputDeviceId} onValueChange={handleAudioInputDeviceChange}>
               <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">
@@ -196,7 +196,7 @@ export default function CallControl({
               </Select.Portal>
             </Select.Root>
 
-            <Label.Root className="label mb-1 block">Output Device</Label.Root>
+            <Label.Root className="label">Output Device</Label.Root>
 
             <Select.Root value={selectedAudioOutputDeviceId} onValueChange={handleAudioOutputDeviceChange}>
               <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">

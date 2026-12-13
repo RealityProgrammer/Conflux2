@@ -1,13 +1,12 @@
 using Conflux.Application.Features.Conversation;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-[Facet(typeof(MessageDeletedNotification), Include = [nameof(MessageDeletedNotification.MessageId)])]
-public sealed partial record MessageDeletedEvent;
+public sealed record MessageDeletedEvent(Guid ConversationId, Guid MessageId);
 
 internal sealed class DeletedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext,
@@ -17,12 +16,13 @@ internal sealed class DeletedNotificationHandler(
         string? connectionId = 
             httpContextAccessor.HttpContext?.Request.Headers["X-SignalR-Connection-Id"].FirstOrDefault();
         
-        string groupName = SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId);
+        string groupName = SignalRGroupNames.GetConversationGroupName(notification.ConversationId);
         
         var target = string.IsNullOrEmpty(connectionId)
             ? hubContext.Clients.Group(groupName)
             : hubContext.Clients.GroupExcept(groupName, connectionId);
-        
-        await target.MessageDeleted(new(notification), cancellationToken);
+
+        MessageDeletedEvent @event = new(notification.ConversationId, notification.MessageId);
+        await target.MessageDeleted(@event, cancellationToken);
     }
 }

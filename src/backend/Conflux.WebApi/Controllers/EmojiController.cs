@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/emojis"), Authorize]
+[ApiController, Route("api/emojis")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class EmojiController(
     IEmojiMediaService emojiMediaService
 ) : ControllerBase {

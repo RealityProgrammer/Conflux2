@@ -1,14 +1,11 @@
-using Conflux.Domain.Entities;
-using Facet;
+using Conflux.Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Conflux.Domain.Dto;
 
-[Facet(typeof(FriendRequest), Include = [
-    nameof(FriendRequest.Id),
-    nameof(FriendRequest.Status),
-    nameof(FriendRequest.Sender),
-    nameof(FriendRequest.Receiver),
-], NestedFacets = [
-    typeof(UserIdentityProfileDto),
-])]
-public sealed partial record FriendRequestSummary;
+public sealed class FriendRequestSummary {
+    [Required] public Guid Id { get; set; }
+    [Required] public FriendRequestStatus Status { get; set; }
+    [Required] public UserIdentityProfileDto Sender { get; set; } = null!;
+    [Required] public UserIdentityProfileDto Receiver { get; set; } = null!;
+}

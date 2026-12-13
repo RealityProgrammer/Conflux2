@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/attachments/{attachmentId:guid}"), Authorize]
+[ApiController, Route("api/attachments/{attachmentId:guid}")]
+[Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class AttachmentController(
     IMessageMediaService messageMediaService
 ) : ControllerBase {

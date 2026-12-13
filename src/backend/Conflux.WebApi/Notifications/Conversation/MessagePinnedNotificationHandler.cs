@@ -1,22 +1,21 @@
 using Conflux.Application.Features.Conversation;
 using Conflux.WebApi.SignalR;
-using Facet;
+using Mapster;
 using Mediator;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Conflux.WebApi.Notifications.Conversation;
 
-[Facet(typeof(MessagePinnedNotification), Include = [
-    nameof(MessagePinnedNotification.ConversationId),
-])]
-public sealed partial record MessagePinnedEvent;
+public sealed record MessagePinnedEvent(Guid ConversationId, Guid MessageId);
 
 internal sealed class MessagePinnedNotificationHandler(
     IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<MessagePinnedNotification> {
     public async ValueTask Handle(MessagePinnedNotification notification, CancellationToken cancellationToken) {
+        MessagePinnedEvent @event = new(notification.ConversationId, notification.MessageId);
+        
         await hubContext.Clients
-            .Group(SignalRGroupNameProvider.GetConversationGroupName(notification.ConversationId))
-            .MessagePinned(new(notification), cancellationToken);
+            .Group(SignalRGroupNames.GetConversationGroupName(notification.ConversationId))
+            .MessagePinned(@event, cancellationToken);
     }
 }
