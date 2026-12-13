@@ -1,13 +1,12 @@
 import { Dialog, Label, Separator } from "radix-ui";
 import IconButton from "./IconButton.tsx";
-import { BsCheck2, BsChevronLeft, BsChevronRight, BsCopy, BsFileEarmarkText } from "react-icons/bs";
+import { BsChevronLeft, BsChevronRight, BsFileEarmarkText } from "react-icons/bs";
 import { type MouseEvent, useRef, useState } from "react";
 import { useEventListener } from "usehooks-ts";
 import { FaDownload, FaXmark } from "react-icons/fa6";
 import { type MediaGalleryElement, useMediaGalleryStore } from "../store/useMediaGalleryStore.ts";
 import useFetchAttachmentContent from "../hooks/useFetchAttachmentContent.ts";
 import Spinner from "./Spinner.tsx";
-import { toast } from "react-toastify";
 import CopyContentIconButton from "./CopyContentIconButton.tsx";
 
 const IMAGE_SCALE_FACTOR = 3;

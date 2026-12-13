@@ -1,28 +1,50 @@
-name: Build and Deploy Frontend
+name: CI and Deploy
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - "src/frontend/**"
-      - ".github/workflows/deploy-frontend.yml"
-  workflow_run:
-    workflows: ["Run Tests"]
-    types:
-      - completed
-    branches:
-      - main
+    branches: ["main", "feat/**", "fix/**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    if: >-
-      github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Run unit tests
+        run: dotnet run --project src/backend/Conflux.UnitTests/Conflux.UnitTests.csproj --configuration Release
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Run integration tests
+        run: dotnet run --project src/backend/Conflux.IntegrationTests/Conflux.IntegrationTests.csproj --configuration Release
+
+  deploy-frontend:
+    needs: [unit-tests, integration-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: src/frontend
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

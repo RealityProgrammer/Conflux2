@@ -4,7 +4,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { ScrollArea } from "radix-ui";
 import { useChatContainerContext } from "../../contexts/ChatContainerContext.tsx";
 import { useTypingEmitter } from "../../hooks/useTypingEmitter.ts";
-import { useMediaGalleryStore } from "../../store/useMediaGalleryStore.ts";
+import { type MediaGalleryElement, useMediaGalleryStore } from "../../store/useMediaGalleryStore.ts";
 import MessageTextboxEditor, {
   type MessageTextboxEditorRef,
   type SuggestionData,
@@ -185,10 +185,10 @@ export default function ChatInput({ disabled }: ChatInputProps) {
                     className="hover-highlight h-full max-w-64 cursor-pointer overflow-hidden rounded-md border-2 border-gray-600 pr-4"
                     onClick={() => {
                       setGalleryElements(
-                        attachments.map((attachment) => ({
+                        attachments.map((attachment): MediaGalleryElement => ({
                           id: attachment.id,
                           fileName: attachment.file.name,
-                          mediaType: attachment.file.type,
+                          contentType: attachment.file.type,
                           src: attachment.previewUrl!,
                         })),
                         index,
