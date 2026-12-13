@@ -308,7 +308,7 @@ function FallbackAttachmentTypePreview({ attachment }: { attachment: MediaGaller
           )}
         </div>
 
-        <div className="flex-1 overflow-auto p-4">
+        <div className="min-h-0 flex-1 overflow-auto p-4">
           {query.isLoading ? (
             <div className="flex h-full items-center justify-center">
               <Spinner className="size-12 fill-white" />
