@@ -9,8 +9,7 @@ namespace Conflux.WebApi.Notifications.Server;
 public sealed record ServerRoleDeletedEvent(Guid ServerId, Guid RoleId);
 
 internal sealed class RoleDeletedNotificationHandler(
-    IHubContext<GatewayHub, IConfluxClient> hubContext,
-    IHttpContextAccessor httpContextAccessor
+    IHubContext<GatewayHub, IConfluxClient> hubContext
 ) : INotificationHandler<ServerRoleDeletedNotification> {
     public async ValueTask Handle(ServerRoleDeletedNotification notification, CancellationToken cancellationToken) {
         string groupName = SignalRGroupNames.GetServerGroupName(notification.ServerId);

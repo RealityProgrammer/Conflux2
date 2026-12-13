@@ -14,8 +14,8 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\Conflux.Application\Conflux.Application.csproj" />
-      <ProjectReference Include="..\..\Conflux.TestCommon\Conflux.TestCommon.csproj" />
+      <ProjectReference Include="..\Conflux.Application\Conflux.Application.csproj" />
+      <ProjectReference Include="..\Conflux.TestCommon\Conflux.TestCommon.csproj" />
     </ItemGroup>
 
     <ItemGroup>

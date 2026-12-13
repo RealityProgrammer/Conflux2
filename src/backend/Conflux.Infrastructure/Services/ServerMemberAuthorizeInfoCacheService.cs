@@ -8,7 +8,6 @@ namespace Conflux.Infrastructure.Services;
 
 internal sealed class ServerMemberAuthorizeInfoCacheService(
     IConnectionMultiplexer connectionMultiplexer,
-    IServerMemberRepository memberRepository,
     IServerRoleVersioningService roleVersioningService,
     ILogger<ServerMemberAuthorizeInfoCacheService> logger
 ) : IServerMemberAuthorizeInfoCacheService {
