@@ -37,8 +37,6 @@ import { playMentionAudio } from "../../sfx.ts";
 import { useActiveConversationStore } from "../../store/useActiveConversationStore.ts";
 import { notificationService } from "../../api/notificationService.ts";
 import { conversationService } from "../../api/conversationService.ts";
-import useCreateServerMutation from "../../hooks/useCreateServerMutation.ts";
-import { handleAxiosError } from "../../api/errorHandling.ts";
 
 function Sidebar() {
   return (
