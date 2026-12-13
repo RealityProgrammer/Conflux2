@@ -16,21 +16,17 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="HotChocolate.AspNetCore" Version="16.7.7" />
-        <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.7.7" />
-        <PackageReference Include="HotChocolate.Data.EntityFramework" Version="16.7.7" />
-        <PackageReference Include="HotChocolate.Types.Analyzers" Version="16.7.7" />
+        <PackageReference Include="HotChocolate.AspNetCore" Version="16.8.2" />
+        <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.8.2" />
+        <PackageReference Include="HotChocolate.Data.EntityFramework" Version="16.8.2" />
+        <PackageReference Include="HotChocolate.Types.Analyzers" Version="16.8.2" />
         <PackageReference Include="Mediator.SourceGenerator" Version="3.0.2">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
         
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
         
         <PackageReference Include="NetDevPack.Security.PasswordHasher.Argon2" Version="8.0.0" />
         

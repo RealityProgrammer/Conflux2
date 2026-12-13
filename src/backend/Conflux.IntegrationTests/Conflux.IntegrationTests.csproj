@@ -10,14 +10,13 @@
     </PropertyGroup>
     
     <ItemGroup>
-        <PackageReference Include="JetBrains.dotCover.Framework" Version="1.0.2" />
-        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="11.0.1" />
         <PackageReference Include="Testcontainers" Version="4.17.0" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.17.0" />
-        <PackageReference Include="TUnit" Version="1.90.0" />
-        <PackageReference Include="TUnit.AspNetCore" Version="1.90.0" />
+        <PackageReference Include="TUnit" Version="1.92.1" />
+        <PackageReference Include="TUnit.AspNetCore" Version="1.92.1" />
     </ItemGroup>
     
     <ItemGroup>
