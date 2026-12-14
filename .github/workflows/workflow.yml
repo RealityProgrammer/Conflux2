@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: aspire-output
-          path: ./aspire-output
+          path: src/apphost/Conflux.AppHost/Conflux.AppHost/aspire-output
           if-no-files-found: error
 
   deploy-frontend:
