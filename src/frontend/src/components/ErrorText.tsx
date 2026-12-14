@@ -6,7 +6,10 @@ export default function ErrorText({
   ...props
 }: { children: ReactNode } & HTMLAttributes<HTMLSpanElement>) {
   return (
-    <span className={`text-xs font-semibold text-red-500 ${className ?? ""}`} {...props}>
+    <span
+      className={`leading-relaxed text-xs block font-semibold text-red-500 ${className ?? ""}`}
+      {...props}
+    >
       {children}
     </span>
   );

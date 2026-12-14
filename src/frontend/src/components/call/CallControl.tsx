@@ -135,7 +135,7 @@ export default function CallControl({
             <Label.Root className="label">Input Device</Label.Root>
 
             <Select.Root value={selectedVideoDeviceId} onValueChange={handleVideoDeviceChange}>
-              <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">
+              <Select.Trigger className="input-field h-10 inline-flex h-8 w-full flex-row items-center gap-2">
                 <Select.Value placeholder="Select device..." />
                 <Select.Icon className="ml-auto flex-none fill-white">
                   <BsChevronDown className="size-4" />
@@ -169,7 +169,7 @@ export default function CallControl({
             <Label.Root className="label">Input Device</Label.Root>
 
             <Select.Root value={selectedAudioInputDeviceId} onValueChange={handleAudioInputDeviceChange}>
-              <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">
+              <Select.Trigger className="input-field h-10 inline-flex h-8 w-full flex-row items-center gap-2">
                 <Select.Value placeholder="Select device..." />
                 <Select.Icon className="ml-auto flex-none fill-white">
                   <BsChevronDown className="size-4" />
@@ -199,7 +199,7 @@ export default function CallControl({
             <Label.Root className="label">Output Device</Label.Root>
 
             <Select.Root value={selectedAudioOutputDeviceId} onValueChange={handleAudioOutputDeviceChange}>
-              <Select.Trigger className="input-field inline-flex h-8 w-full flex-row items-center gap-2">
+              <Select.Trigger className="input-field h-10 inline-flex h-8 w-full flex-row items-center gap-2">
                 <Select.Value placeholder="Select device..." />
                 <Select.Icon className="ml-auto flex-none fill-white">
                   <BsChevronDown className="size-4" />

@@ -1,19 +1,22 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { animate, JSAnimation, random } from "animejs";
 import { useLocation, useNavigate, useRevalidator } from "react-router";
 import { authService } from "../../api/authService.ts";
-import type { LoginRequest, LoginResponse, RegisterRequest, ServiceResponse } from "../../api/types.ts";
-import { HttpStatusCode } from "axios";
+import type { BackendResponse } from "../../api/types.ts";
+import { type AxiosError, HttpStatusCode } from "axios";
 import { Label, unstable_PasswordToggleField as PasswordToggleField } from "radix-ui";
 import Spinner from "../../components/Spinner.tsx";
 import { BsEye, BsEyeSlash } from "react-icons/bs";
-import ValueRequirementsList from "../../components/ValueRequirementsList.tsx";
 import { useDocumentTitle } from "usehooks-ts";
 import ErrorText from "../../components/ErrorText.tsx";
 import { type SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
+import useRegisterAccountMutation from "../../hooks/useRegisterAccountMutation.ts";
+import { handleAxiosError } from "../../api/errorHandling.ts";
+import PasswordRequirementsList from "../../components/PasswordRequirementsList.tsx";
+import useLoginMutation, { type UseLoginMutationVariables } from "../../hooks/useLoginMutation.ts";
 
 const loginSchema = z.object({
   email: z.email(),
@@ -25,6 +28,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) {
   const revalidator = useRevalidator();
   const navigate = useNavigate();
+  const loginMutation = useLoginMutation();
 
   const {
     register,
@@ -42,36 +46,32 @@ function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) 
   });
 
   const onLoginSubmit: SubmitHandler<LoginFormValues> = async (data: LoginFormValues): Promise<void> => {
-    try {
-      const response: ServiceResponse<LoginResponse> = await authService.login(data as LoginRequest);
-
-      if (response.statusCode === HttpStatusCode.Ok) {
+    await loginMutation.mutateAsync(data as UseLoginMutationVariables, {
+      onSuccess: async () => {
         await revalidator.revalidate();
-
         navigate("/lobby");
-        return;
-      }
+      },
+      onError: async (error: Error) => {
+        const response = handleAxiosError(error as AxiosError<BackendResponse>);
 
-      if (
-        response.statusCode === HttpStatusCode.BadRequest &&
-        response.error?.code === "ValidationErrorsOccurred"
-      ) {
-        Object.entries(response.error.details as Record<string, string[]>).forEach(([field, messages]) => {
-          setError(field as keyof LoginFormValues, {
-            message: (messages as string[])[0],
-          });
-        });
-        return;
-      }
-
-      await revalidator.revalidate();
-      setError("root", {
-        message: response.error?.message ?? "Unknown error.",
-      });
-    } catch {
-      setError("root", { message: "An unexpected error occurred." });
-    }
-  };
+        if (
+          response.statusCode === HttpStatusCode.BadRequest &&
+          response.error?.code === "ValidationErrorsOccurred"
+        ) {
+          Object.entries(response.error.details as Record<string, string[]>).forEach(
+            ([field, messages]) => {
+              setError(field as keyof LoginFormValues, {
+                message: (messages as string[])[0],
+              });
+            },
+          );
+        } else {
+          await revalidator.revalidate();
+          setError("root", { message: response.error?.message ?? "Unknown error occurred." });
+        }
+      },
+    });
+  }
 
   const [isRequestingPasswordResetEmail, setIsRequestingPasswordResetEmail] = useState(false);
 
@@ -130,7 +130,7 @@ function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) 
               <div className="flex w-full flex-nowrap">
                 <PasswordToggleField.Input
                   placeholder="Enter Password"
-                  className="input-field mr-1 h-10 flex-1 px-3"
+                  className="input-field h-10 mr-1 flex-1 px-3"
                   {...register("password")}
                 />
 
@@ -146,7 +146,7 @@ function LoginPanel({ navigateToRegister }: { navigateToRegister: () => void }) 
             {errors.password && <ErrorText className="mt-1">{errors.password.message}</ErrorText>}
           </div>
 
-          {errors.root && <ErrorText className="mt-1 block text-center">{errors.root.message}</ErrorText>}
+          {errors.root && <ErrorText className="mt-1 text-center">{errors.root.message}</ErrorText>}
 
           <div className="flex flex-row items-center justify-center">
             <button
@@ -207,6 +207,9 @@ const registerSchema = z
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
+  const registerAccountMutation = useRegisterAccountMutation();
+  const [isShowingSuccessMessage, setIsShowingSuccessMessage] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -214,7 +217,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
     setError,
     clearErrors,
     reset,
-    formState: { errors, isSubmitting, isSubmitSuccessful, isDirty },
+    formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     mode: "onSubmit",
@@ -223,57 +226,52 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
 
   const passwordValue = watch("password", "");
 
-  const [hasModified, setHasModified] = useState(false);
-
-  useEffect(() => {
-    if (isSubmitSuccessful) {
-      setHasModified(false);
-    }
-  }, [isSubmitSuccessful]);
-
-  useEffect(() => {
-    if (isDirty) {
-      setHasModified(true);
-    }
-  }, [isDirty]);
-
   const onSubmit: SubmitHandler<RegisterFormValues> = async (data: RegisterFormValues): Promise<void> => {
-    try {
-      const response: ServiceResponse = await authService.register(data as RegisterRequest);
-
-      if (response.statusCode === HttpStatusCode.Created) {
+    await registerAccountMutation.mutateAsync({
+      email: data.email,
+      password: data.password,
+    }, {
+      onSuccess: () => {
+        clearErrors();
         reset(data);
-        return;
-      }
+        setIsShowingSuccessMessage(true);
+      },
+      onError: (error: Error) => {
+        const response = handleAxiosError(error as AxiosError<BackendResponse>);
 
-      if (
-        response.statusCode === HttpStatusCode.BadRequest &&
-        response.error?.code === "ValidationErrorsOccurred"
-      ) {
-        Object.entries(response.error.details as Record<string, string[]>).forEach(([field, messages]) => {
-          if (field === "password") {
-            setError(field as keyof RegisterFormValues, {
-              message: messages.join("\n"),
-            });
-          } else {
-            setError(field as keyof RegisterFormValues, {
-              message: messages[0],
-            });
-          }
-        });
-
-        return;
-      }
-
-      setError("root", {
-        message: response.error?.message ?? "Unknown error.",
-      });
-    } catch {
-      setError("root", { message: "An unexpected error occurred." });
-    }
+        if (
+          response.statusCode === HttpStatusCode.BadRequest &&
+          response.error?.code === "ValidationErrorsOccurred"
+        ) {
+          Object.entries(response.error.details as Record<string, string[]>).forEach(
+            ([field, messages]) => {
+              if (field === "password") {
+                setError(field as keyof RegisterFormValues, {
+                  message: messages.join("\n"),
+                });
+              } else {
+                setError(field as keyof RegisterFormValues, {
+                  message: messages[0],
+                });
+              }
+            },
+          );
+        } else {
+          setError("root", { message: response.error?.message ?? "Unknown error occurred." });
+        }
+      },
+    });
   };
 
-  const showSuccess = isSubmitSuccessful && !hasModified;
+  useEffect(() => {
+    if (!isShowingSuccessMessage) return;
+
+    const timer = setTimeout(() => {
+      setIsShowingSuccessMessage(null);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [isShowingSuccessMessage]);
 
   return (
     <div className="relative w-full overflow-visible rounded-3xl bg-gray-700 text-white shadow-xl">
@@ -310,7 +308,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
               <div className="flex w-full flex-nowrap">
                 <PasswordToggleField.Input
                   placeholder="Enter password"
-                  className="input-field mr-1 h-10 flex-1 px-3"
+                  className="input-field h-10 mr-1 flex-1 px-3"
                   {...register("password")}
                 />
 
@@ -323,38 +321,9 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
               </div>
             </PasswordToggleField.Root>
 
-            <ValueRequirementsList
-              rules={[
-                {
-                  label: "At least 8 characters",
-                  fulfilled: passwordValue.length >= 8,
-                  error:
-                    errors.password?.message?.includes("must be at least") ||
-                    errors.password?.message?.includes("is required"),
-                },
-                {
-                  label: "Contain uppercase",
-                  fulfilled: /\p{Lu}/u.test(passwordValue),
-                  error:
-                    errors.password?.message?.includes("one uppercase") ||
-                    errors.password?.message?.includes("is required"),
-                },
-                {
-                  label: "Contain numerical",
-                  fulfilled: /\p{N}/u.test(passwordValue),
-                  error:
-                    errors.password?.message?.includes("one digit") ||
-                    errors.password?.message?.includes("is required"),
-                },
-                {
-                  label: "Contain special",
-                  fulfilled: /[^\p{L}\p{N}]/u.test(passwordValue),
-                  error:
-                    errors.password?.message?.includes("one non alphanumeric") ||
-                    errors.password?.message?.includes("is required"),
-                },
-              ]}
-              className="mt-2 grid grid-cols-2 gap-y-1"
+            <PasswordRequirementsList
+              passwordValue={passwordValue}
+              errorMessage={errors.password?.message ?? null}
             />
           </div>
 
@@ -365,7 +334,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
               <div className="flex w-full flex-nowrap">
                 <PasswordToggleField.Input
                   placeholder="Enter password (again)"
-                  className="input-field mr-1 h-10 flex-1 px-3"
+                  className="input-field h-10 mr-1 flex-1 px-3"
                   {...register("confirmPassword")}
                 />
 
@@ -392,15 +361,17 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
           >
             {isSubmitting ? <Spinner className="size-6 fill-white" /> : <p>Register</p>}
           </button>
+
+          {errors.root && <ErrorText className="mt-1">{errors.root.message}</ErrorText>}
         </form>
 
-        {showSuccess && (
+        {isShowingSuccessMessage && (
           <span className="mt-2 block text-center text-sm text-green-500">
             Account created, please wait for confirmation mail.
           </span>
         )}
 
-        {errors.root && <ErrorText className="mt-1 block text-center">{errors.root.message}</ErrorText>}
+        {errors.root && <ErrorText className="mt-1 text-center">{errors.root.message}</ErrorText>}
 
         <p className="mt-2 text-center text-sm text-gray-400">
           Already got an account? Click{" "}

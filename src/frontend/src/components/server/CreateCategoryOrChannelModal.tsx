@@ -158,7 +158,7 @@ export default function CreateCategoryOrChannelModal({
           name="type"
           render={({ field }) => (
             <Select.Root value={field.value} onValueChange={field.onChange}>
-              <Select.Trigger className="input-field inline-flex h-10 w-full flex-row items-center gap-2">
+              <Select.Trigger className="input-field h-10 inline-flex w-full flex-row items-center gap-2">
                 <Select.Value placeholder="Select type to create..." />
                 <Select.Icon className="ml-auto flex-none fill-white">
                   <BsChevronDown className="size-4" />

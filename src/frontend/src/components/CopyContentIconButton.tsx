@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { BsCheckLg, BsCopy } from "react-icons/bs";
 import IconButton from "./IconButton.tsx";
@@ -14,7 +14,6 @@ export default function CopyContentIconButton({content, className}: CopyContentI
   const handleCopyContent = async () => {
     try {
       await navigator.clipboard.writeText(content);
-
       setIsCopied(true);
       await new Promise((resolve) => setTimeout(resolve, 3000));
       setIsCopied(false);
@@ -22,6 +21,16 @@ export default function CopyContentIconButton({content, className}: CopyContentI
       toast.error("Failed to copy invitation link to clipboard, possible API error?");
     }
   };
+
+  useEffect(() => {
+    if (!isCopied) return;
+
+    const timer = setTimeout(() => {
+      setIsCopied(null);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [isCopied]);
 
   return (
     <>

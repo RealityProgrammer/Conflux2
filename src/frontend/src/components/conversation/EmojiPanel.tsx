@@ -188,7 +188,7 @@ function StandardPopover({
               placeholder="Search for emoji..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="input-field h-9 w-full pl-9 text-sm"
+              className="input-field h-10 w-full pl-9 text-sm"
             />
           </div>
         </header>

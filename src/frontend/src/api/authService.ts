@@ -1,7 +1,5 @@
 import { apiClient } from "./client.ts";
 import type {
-  LoginRequest,
-  RegisterRequest,
   RestoreAccountResponse,
   QuerySessionsResult,
 } from "./types.ts";
@@ -20,42 +18,23 @@ import type { UserAccountDeleteReason } from "./schema.ts";
 import { useAuthStore } from "../store/useAuthStore.ts";
 
 export const authService = {
-  login: async (request: LoginRequest): Promise<ServiceResponse<LoginResponse>> => {
-    try {
-      const response: AxiosResponse<BackendResponse<LoginResponse>> = await apiClient.post(
-        "/auth/login",
-        request,
-      );
+  login: async (email: string, password: string): Promise<LoginResponse> => {
+    const response: AxiosResponse<BackendResponse<LoginResponse>> = await apiClient.post(
+      "/auth/login",
+      { email, password },
+    );
 
-      if (response.status === HttpStatusCode.Ok) {
-        useAuthStore.getState().setCachedAuthorization(response.data.data!.authorization);
-      }
-
-      await csrfService.requestCsrfToken();
-
-      return {
-        success: true,
-        statusCode: response.status,
-        data: response.data.data,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse<LoginResponse>>;
-      return handleAxiosError(axiosError);
+    if (response.status === HttpStatusCode.Ok) {
+      useAuthStore.getState().setCachedAuthorization(response.data.data!.authorization);
     }
+
+    return response.data.data!;
   },
 
-  register: async (request: RegisterRequest): Promise<ServiceResponse> => {
-    try {
-      const response = await apiClient.post<BackendResponse>("/auth/register", request);
-
-      return {
-        success: true,
-        statusCode: response.status,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse>;
-      return handleAxiosError(axiosError);
-    }
+  register: async (email: string, password: string): Promise<void> => {
+    await apiClient.post<BackendResponse>("/auth/register", {
+      email, password
+    });
   },
 
   refresh: async (): Promise<ServiceResponse<RefreshResponse>> => {

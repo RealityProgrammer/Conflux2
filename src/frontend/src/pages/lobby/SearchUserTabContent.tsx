@@ -89,7 +89,7 @@ export default function SearchUserTabContent() {
         </div>
 
         <input
-          className="input-field h-9 w-full flex-1 rounded-l-none px-3 text-sm"
+          className="input-field h-10 w-full flex-1 rounded-l-none px-3 text-sm"
           placeholder="Enter something here..."
           onChange={(e) => {
             setSearchTerm(e.target.value);

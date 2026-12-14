@@ -3,9 +3,6 @@ import type { GetUserIdentityProfileQuery } from "../graphql/queries.ts";
 import type { HttpStatusCode } from "axios";
 
 // requests
-export type LoginRequest = components["schemas"]["LoginRequest"];
-export type RegisterRequest = components["schemas"]["RegisterRequest"];
-
 export type InvitationExpireAfter = components["schemas"]["InvitationExpireAfter"];
 
 // responses
