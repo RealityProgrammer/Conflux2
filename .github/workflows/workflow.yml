@@ -101,12 +101,15 @@ jobs:
       - name: Trigger VPS redeployment webhook
         env:
           WEBHOOK_URL: ${{ secrets.DEPLOYMENT_WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.DEPLOYMENT_WEBHOOK_TOKEN }}
+          WEBHOOK_SECRET: ${{ secrets.DEPLOYMENT_WEBHOOK_SECRET }}
         run: |
-          curl --fail --show-error --silent -X POST "$WEBHOOK_URL" \
+          PAYLOAD=""
+          SIGNATURE=$(echo -n "$PAYLOAD" | openssl dgst -sha256 -hmac $WEBHOOK_SECRET | awk '{print $2}')
+
+          curl --silent -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
-            -H "X-Deploy-Token: $WEBHOOK_TOKEN" \
-            -d '{"ref":"refs/heads/main"}'
+            -H "X-Signature: $SIGNATURE" \
+            --data-raw "$PAYLOAD"
 
   deploy-frontend:
     needs: [deploy-backend]
