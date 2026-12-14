@@ -5,11 +5,11 @@
 </p>
 
 <p align="center">
-  <a href="<CI workflow URL>">
+  <a>
     <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/RealityProgrammer/Conflux2/.github/workflows/workflow.yml?branch=main"/>
   </a>
 
-  <a href="LICENSE">
+  <a>
     <img alt="License" src="https://img.shields.io/github/license/RealityProgrammer/Conflux2"/>
   </a>
 
