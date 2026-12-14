@@ -38,6 +38,32 @@ jobs:
       - name: Run integration tests
         run: dotnet run --project src/backend/Conflux.IntegrationTests/Conflux.IntegrationTests.csproj --configuration Release
 
+  build-aspire-artifact:
+    needs: [unit-tests, integration-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Install Aspire CLI
+        run: dotnet tool install --global Aspire.Cli
+
+      - name: Publish Aspire artifacts
+        run: aspire publish --project src/apphost/Conflux.AppHost/Conflux.AppHost/Conflux.AppHost.csproj --output ./aspire-output
+
+      - name: Upload aspire-output artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: aspire-output
+          path: ./aspire-output
+          if-no-files-found: error
+
   deploy-frontend:
     needs: [unit-tests, integration-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
