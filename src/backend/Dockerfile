@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.25 AS build
 WORKDIR /src
 
 COPY ./Conflux.Domain/Conflux.Domain.csproj ./Conflux/Conflux.Domain/Conflux.Domain.csproj
@@ -17,7 +17,7 @@ WORKDIR /src/Conflux/Conflux.WebApi
 
 RUN dotnet publish ./Conflux.WebApi.csproj -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.25 AS final
 WORKDIR /app
 EXPOSE 80
 EXPOSE 443
