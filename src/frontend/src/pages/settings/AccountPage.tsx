@@ -177,11 +177,12 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
   const newPassword = watch("newPassword", "");
 
   const onSubmit = async (values: ChangePasswordFormValues) => {
-    var response = await authService.changePassword(values.oldPassword, values.newPassword);
+    const response = await authService.changePassword(values.oldPassword, values.newPassword);
 
     if (response.success) {
       toast.success("Password changed successfully.");
       reset();
+
     } else {
       if (
         response.statusCode === HttpStatusCode.BadRequest &&
@@ -242,7 +243,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
               <ErrorPopover open={!!errors.oldPassword} content={errors.oldPassword?.message ?? "???"}>
                 <PasswordToggleField.Input
                   placeholder="Enter old password"
-                  className="input-field mr-1 h-10 flex-1 px-3"
+                  className="input-field h-10 mr-1 flex-1 px-3"
                   {...register("oldPassword")}
                 />
               </ErrorPopover>
@@ -264,7 +265,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
             <div className="flex w-full flex-nowrap">
               <PasswordToggleField.Input
                 placeholder="Enter new password"
-                className="input-field mr-1 h-10 flex-1 px-3"
+                className="input-field h-10 mr-1 flex-1 px-3"
                 {...register("newPassword")}
               />
 
@@ -323,7 +324,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
               >
                 <PasswordToggleField.Input
                   placeholder="Enter new password (again)"
-                  className="input-field mr-1 h-10 flex-1 px-3"
+                  className="input-field h-10 mr-1 flex-1 px-3"
                   {...register("confirmPassword")}
                 />
               </ErrorPopover>
@@ -338,7 +339,7 @@ function ChangePasswordDialog({ trigger }: { trigger: ReactNode }) {
           </PasswordToggleField.Root>
         </div>
 
-        {errors.root && <ErrorText className="mt-2 block text-center">{errors.root.message}</ErrorText>}
+        {errors.root && <ErrorText className="mt-2 text-center">{errors.root.message}</ErrorText>}
       </div>
     </ModalForm>
   );

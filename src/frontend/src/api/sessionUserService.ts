@@ -91,59 +91,50 @@ export const sessionUserService = {
     manualPresenceStatus?: PresenceStatus,
     avatar?: File | null,
     banner?: File | null,
-  ): Promise<ServiceResponse<UpdateProfileResult>> => {
-    try {
-      const formData = new FormData();
+  ): Promise<UpdateProfileResult> => {
+    const formData = new FormData();
 
-      if (displayName !== undefined) {
-        formData.append("displayName", displayName);
-      }
-
-      if (pronouns !== undefined) {
-        formData.append("pronouns", pronouns || "");
-      }
-
-      if (biography !== undefined) {
-        formData.append("biography", biography || "");
-      }
-
-      if (manualPresenceStatus !== undefined) {
-        formData.append("manualPresenceStatus", manualPresenceStatus);
-      }
-
-      if (avatar !== undefined) {
-        formData.append("avatar.type", avatar === null ? "Delete" : "Set");
-
-        if (avatar !== null) {
-          formData.append("avatar.file", avatar);
-        }
-      } else {
-        formData.append("avatar.type", "NoMod");
-      }
-
-      if (banner !== undefined) {
-        formData.append("banner.type", banner === null ? "Delete" : "Set");
-
-        if (banner !== null) {
-          formData.append("banner.file", banner);
-        }
-      } else {
-        formData.append("banner.type", "NoMod");
-      }
-
-      const response: AxiosResponse<BackendResponse<UpdateProfileResult>> = await apiClient.patchForm<
-        BackendResponse<UpdateProfileResult>
-      >(`users/me/profile`, formData);
-
-      return {
-        success: true,
-        statusCode: response.status,
-        data: response.data.data,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse<UpdateProfileResult>>;
-      return handleAxiosError(axiosError);
+    if (displayName !== undefined) {
+      formData.append("displayName", displayName);
     }
+
+    if (pronouns !== undefined) {
+      formData.append("pronouns", pronouns || "");
+    }
+
+    if (biography !== undefined) {
+      formData.append("biography", biography || "");
+    }
+
+    if (manualPresenceStatus !== undefined) {
+      formData.append("manualPresenceStatus", manualPresenceStatus);
+    }
+
+    if (avatar !== undefined) {
+      formData.append("avatar.type", avatar === null ? "Delete" : "Set");
+
+      if (avatar !== null) {
+        formData.append("avatar.file", avatar);
+      }
+    } else {
+      formData.append("avatar.type", "NoMod");
+    }
+
+    if (banner !== undefined) {
+      formData.append("banner.type", banner === null ? "Delete" : "Set");
+
+      if (banner !== null) {
+        formData.append("banner.file", banner);
+      }
+    } else {
+      formData.append("banner.type", "NoMod");
+    }
+
+    const response: AxiosResponse<BackendResponse<UpdateProfileResult>> = await apiClient.patchForm<
+      BackendResponse<UpdateProfileResult>
+    >(`users/me/profile`, formData);
+
+    return response.data.data!;
   },
 
   getAccountDeletionStatus: async (): Promise<ServiceResponse<AccountDeletionStatusDto>> => {

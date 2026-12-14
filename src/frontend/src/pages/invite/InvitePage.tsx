@@ -135,7 +135,7 @@ function Invitation({
             )}
           </button>
 
-          {errorMessage && <ErrorText className="block text-center">{errorMessage}</ErrorText>}
+          {errorMessage && <ErrorText className="text-center">{errorMessage}</ErrorText>}
         </footer>
       </section>
     </div>

@@ -399,7 +399,7 @@ function CreateServerDialogForm({
   });
 
   const onSubmit = async (data: CreateServerFormValues) => {
-    createServerMutation.mutate({
+    await createServerMutation.mutateAsync({
       idempotencyKey: idempotencyKey.current,
       name: data.name,
       avatar: data.avatar,

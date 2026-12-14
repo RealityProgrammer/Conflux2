@@ -123,7 +123,7 @@ function FilteringView({ searchRequest, setSearchRequest, onSearchRequested }: F
         <input
           type="text"
           placeholder="Enter query here"
-          className="input-field h-9 w-full flex-1 text-sm"
+          className="input-field h-10 w-full flex-1 text-sm"
           value={searchRequest.content}
           onChange={(e) =>
             setSearchRequest((prev: SearchRequest): SearchRequest => ({
@@ -167,7 +167,7 @@ function FilteringView({ searchRequest, setSearchRequest, onSearchRequested }: F
           <Label.Root className="label mt-2 mb-1 block">Time</Label.Root>
 
           <DateTimeRangePicker
-            className="input-field h-9 w-full"
+            className="input-field h-10 w-full"
             value={searchRequest.timeRange}
             onChange={(value) => {
               setSearchRequest((prev: SearchRequest): SearchRequest => ({
@@ -188,7 +188,7 @@ function FilteringView({ searchRequest, setSearchRequest, onSearchRequested }: F
               }));
             }}
           >
-            <Select.Trigger className="input-field inline-flex h-9 w-full flex-row items-center gap-2 text-sm">
+            <Select.Trigger className="input-field h-10 inline-flex w-full flex-row items-center gap-2 text-sm">
               <Select.Value placeholder="Unspecified" />
 
               <Select.Icon className="ml-auto flex-none fill-white">
@@ -384,7 +384,7 @@ function AddSenderFilterButton({
             <input
               type="text"
               placeholder="Enter sender name"
-              className="input-field h-9 w-full text-sm"
+              className="input-field h-10 w-full text-sm"
               onChange={(e) => setNameSearch(e.target.value)}
             />
           </header>

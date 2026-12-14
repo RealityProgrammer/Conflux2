@@ -11,6 +11,7 @@ import ErrorPopover from "../../components/ErrorPopover.tsx";
 import { authService } from "../../api/authService.ts";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "react-toastify";
+import PasswordRequirementsList from "../../components/PasswordRequirementsList.tsx";
 
 const resetPasswordSchema = z
   .object({
@@ -98,7 +99,7 @@ export default function ResetPasswordPage() {
                   <div className="flex w-full flex-nowrap">
                     <PasswordToggleField.Input
                       placeholder="Enter new password"
-                      className="input-field mr-1 h-10 flex-1 px-3"
+                      className=" mr-1 flex-1 px-3"
                       {...register("password")}
                     />
 
@@ -111,38 +112,9 @@ export default function ResetPasswordPage() {
                   </div>
                 </PasswordToggleField.Root>
 
-                <ValueRequirementsList
-                  rules={[
-                    {
-                      label: "At least 8 characters",
-                      fulfilled: passwordValue.length >= 8,
-                      error:
-                        errors.password?.message?.includes("must be at least") ||
-                        errors.password?.message?.includes("is required"),
-                    },
-                    {
-                      label: "Contain uppercase",
-                      fulfilled: /\p{Lu}/u.test(passwordValue),
-                      error:
-                        errors.password?.message?.includes("one uppercase") ||
-                        errors.password?.message?.includes("is required"),
-                    },
-                    {
-                      label: "Contain numerical",
-                      fulfilled: /\p{N}/u.test(passwordValue),
-                      error:
-                        errors.password?.message?.includes("one digit") ||
-                        errors.password?.message?.includes("is required"),
-                    },
-                    {
-                      label: "Contain special",
-                      fulfilled: /[^\p{L}\p{N}]/u.test(passwordValue),
-                      error:
-                        errors.password?.message?.includes("one non alphanumeric") ||
-                        errors.password?.message?.includes("is required"),
-                    },
-                  ]}
-                  className="mt-2 grid grid-cols-2 gap-y-1"
+                <PasswordRequirementsList
+                  passwordValue={passwordValue}
+                  errorMessage={errors.password?.message ?? null}
                 />
               </div>
 
@@ -154,7 +126,7 @@ export default function ResetPasswordPage() {
                     <ErrorPopover open={!!errors.confirmPassword} content={errors.confirmPassword?.message}>
                       <PasswordToggleField.Input
                         placeholder="Enter Password (Again)"
-                        className="input-field mr-1 h-10 flex-1 px-3"
+                        className="input-field h-10 mr-1 flex-1 px-3"
                         {...register("confirmPassword")}
                       />
                     </ErrorPopover>

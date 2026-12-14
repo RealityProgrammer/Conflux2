@@ -105,7 +105,7 @@ export default function DeleteAccountPage() {
 
       <h2 className="text-xl font-semibold">Now tell us...</h2>
 
-      <div className="container mt-2 max-w-2xl rounded-lg border-2 border-gray-600 bg-black/10">
+      <div className="container mx-auto mt-2 max-w-2xl rounded-lg border-2 border-gray-600 bg-black/10">
         <form onSubmit={handleSubmit(onSubmit)} className="p-4">
           <div>
             <Label.Root className="label">
@@ -118,7 +118,7 @@ export default function DeleteAccountPage() {
               render={({ field }) => (
                 <Select.Root value={field.value} onValueChange={field.onChange}>
                   <ErrorPopover open={!!errors.reason} content={errors.reason?.message}>
-                    <Select.Trigger className="input-field inline-flex h-10 w-full flex-row items-center gap-2">
+                    <Select.Trigger className="input-field h-10 inline-flex w-full flex-row items-center gap-2">
                       <Select.Value placeholder="Select reason" />
 
                       <Select.Icon className="ml-auto flex-none fill-white">
@@ -156,7 +156,7 @@ export default function DeleteAccountPage() {
             <ErrorPopover open={!!errors.extraMessage} content={errors.extraMessage?.message}>
               <textarea
                 rows={3}
-                className="input-field w-full resize-none p-2"
+                className="input-field h-10 w-full resize-none p-2"
                 placeholder="Elaborate more..."
                 maxLength={255}
                 {...register("extraMessage")}

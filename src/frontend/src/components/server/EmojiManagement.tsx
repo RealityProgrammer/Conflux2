@@ -318,8 +318,8 @@ function CreateEmojiButton({ disabled = false }: { disabled?: boolean }) {
     },
   });
 
-  const onSubmit = (data: CreateEmojiFormValues) => {
-    createMutation.mutate(data);
+  const onSubmit = async (data: CreateEmojiFormValues) => {
+    await createMutation.mutateAsync(data);
   };
 
   return (

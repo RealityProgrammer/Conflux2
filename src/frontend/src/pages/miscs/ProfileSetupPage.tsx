@@ -55,7 +55,7 @@ function IntroPanel({ setDisplayingPanel }: PanelProps) {
 interface AvatarPanelProps extends PanelProps { }
 
 const uploadAvatarSchema = z.object({
-  file: z.file().nullable(),
+  avatar: z.file().nullable(),
 });
 
 type UploadAvatarFormValues = z.infer<typeof uploadAvatarSchema>;
@@ -68,20 +68,21 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
     handleSubmit,
     formState: { isDirty, errors, isSubmitting },
     setError,
+    clearErrors,
     reset,
   } = useForm<UploadAvatarFormValues>({
     resolver: zodResolver(uploadAvatarSchema),
     mode: "onSubmit",
     reValidateMode: "onSubmit",
     defaultValues: {
-      file: null,
+      avatar: null,
     },
   });
 
   const onSubmit = async (data: UploadAvatarFormValues) => {
     if (isDirty) {
-      if (data.file) {
-        const response: ServiceResponse<number> = await sessionUserService.uploadAvatar(data.file);
+      if (data.avatar) {
+        const response: ServiceResponse<number> = await sessionUserService.uploadAvatar(data.avatar);
 
         if (response.success) {
           setDisplayingPanel(DisplayingPanel.Name);
@@ -95,11 +96,11 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
             response.statusCode === HttpStatusCode.BadRequest &&
             response.error?.code === "ValidationErrorsOccurred"
           ) {
-            const details = response.error.details as Record<"file", string[]>;
+            const details = response.error.details as Record<keyof UploadAvatarFormValues, string[]>;
 
-            if (details.file && details.file.length > 0) {
-              setError("file", {
-                message: details.file[0],
+            if (details.avatar && details.avatar.length > 0) {
+              setError("avatar", {
+                message: details.avatar[0],
               });
             }
           } else {
@@ -129,7 +130,7 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
         <div className="flex flex-row flex-nowrap items-start justify-center gap-2">
           <Controller
             control={control}
-            name="file"
+            name="avatar"
             render={({ field }) => (
               <div className="flex flex-row gap-3">
                 <SelectableImageInput
@@ -145,6 +146,7 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
                     theme="danger"
                     onClick={() => {
                       field.onChange(null);
+                      clearErrors(field.name);
                     }}
                     disabled={!field.value}
                   >
@@ -156,10 +158,10 @@ function AvatarPanel({ setDisplayingPanel }: AvatarPanelProps) {
           />
         </div>
 
-        {errors.file && <ErrorText className="mt-1 block text-center">{errors.file.message}</ErrorText>}
+        {errors.avatar && <ErrorText className="mt-1 text-center">{errors.avatar.message}</ErrorText>}
       </form>
 
-      {errors.root && <ErrorText className="mt-1 block text-center">{errors.root.message}</ErrorText>}
+      {errors.root && <ErrorText className="mt-1 text-center">{errors.root.message}</ErrorText>}
 
       <footer className="mt-2 flex flex-none flex-row justify-center">
         <button
@@ -271,7 +273,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
           <input
             type="text"
             placeholder="Enter username"
-            className="input-field h-11 w-full px-3"
+            className="input-field h-10 w-full px-3"
             {...register("userName")}
           />
 
@@ -286,7 +288,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
           <input
             type="text"
             placeholder="Enter display name"
-            className="input-field h-11 w-full px-3"
+            className="input-field h-10 w-full px-3"
             {...register("displayName")}
           />
 
@@ -294,7 +296,7 @@ function NamesPanel({ setDisplayingPanel }: NamesPanelProps) {
         </div>
       </form>
 
-      {errors.root && <ErrorText className="mt-1 block text-center">{errors.root.message}</ErrorText>}
+      {errors.root && <ErrorText className="mt-1 text-center">{errors.root.message}</ErrorText>}
 
       <footer className="mt-2 flex flex-none flex-row justify-around">
         <button
@@ -389,7 +391,7 @@ function CompletePanel({ setDisplayingPanel }: CompletePanelProps) {
         </button>
       </footer>
 
-      {error ?? <ErrorText className="mt-1 block text-center">{error}</ErrorText>}
+      {error ?? <ErrorText className="mt-1 text-center">{error}</ErrorText>}
     </section>
   );
 }

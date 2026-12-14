@@ -83,7 +83,7 @@ export default function FriendListTabContent() {
         <BsSearch className="pointer-events-none absolute left-2.5 size-4 fill-white" />
 
         <input
-          className="input-field h-9 w-full px-3 pl-8 text-sm"
+          className="input-field h-10 w-full px-3 pl-8 text-sm"
           placeholder="Search..."
           onChange={(e) => {
             setNameFilter(e.target.value);

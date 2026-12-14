@@ -128,7 +128,7 @@ export default function CreateInvitationDialog({ open, onOpenChange }: CreateInv
           render={({ field }) => (
             <>
               <Select.Root value={field.value} onValueChange={field.onChange}>
-                <Select.Trigger className="input-field inline-flex h-10 w-full flex-row items-center gap-2">
+                <Select.Trigger className="input-field h-10 inline-flex w-full flex-row items-center gap-2">
                   <Select.Value placeholder="Select time" />
                   <Select.Icon className="ml-auto flex-none fill-white">
                     <BsChevronDown className="size-4" />
@@ -164,7 +164,7 @@ export default function CreateInvitationDialog({ open, onOpenChange }: CreateInv
 
         <input
           type="number"
-          className="input-field h-11 w-full"
+          className="input-field h-10 w-full"
           placeholder="Enter max number of uses"
           {...formMethods.register("maxUses", {
             setValueAs: (value) => (value === "" || value == null ? null : Number(value)),
@@ -206,7 +206,7 @@ function GetInvitationLinkButton({ ...props }) {
   }, 100);
 
   return (
-    <div className="input-field flex h-11 min-w-0 flex-1 items-center gap-2 px-3">
+    <div className="input-field h-10 flex min-w-0 flex-1 items-center gap-2 px-3">
       <span className="flex-1 truncate text-gray-500 select-none">
         {baseUrl}/invite/{fakeInvitationId}
       </span>

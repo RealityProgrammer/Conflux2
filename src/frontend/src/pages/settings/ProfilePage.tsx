@@ -32,7 +32,11 @@ import { usePreviewUrl } from "../../hooks/usePreviewUrl.ts";
 import { hash } from "../../utils/hashing.ts";
 import { AvatarAndBanner } from "../../components/AvatarAndBanner.tsx";
 import { UserProfile } from "../../components/UserProfile.tsx";
-import type { ServiceResponse, UpdateProfileResult } from "../../api/types.ts";
+import type { BackendResponse, ServiceResponse, UpdateProfileResult } from "../../api/types.ts";
+import ErrorText from "../../components/ErrorText.tsx";
+import useUpdateProfileMutation from "../../hooks/useUpdateProfileMutation.ts";
+import { handleAxiosError } from "../../api/errorHandling.ts";
+import  { type AxiosError, HttpStatusCode } from "axios";
 
 export default function ProfilePage() {
   return (
@@ -55,20 +59,22 @@ const profileSchema = z.object({
     .min(1, { error: "Display name is required." })
     .max(48, "Display name can only have maximum length of 48 characters."),
 
-  pronouns: z.string().max(32, "Pronouns can only have maximum length of 32 characters.").optional(),
+  pronouns: z.string()
+    .max(32, "Pronouns can only have maximum length of 32 characters.")
+    .optional(),
 
-  bio: z.string().max(255, "Biography can only have maximum length of 255 characters.").optional(),
+  bio: z.string()
+    .max(255, "Biography can only have maximum length of 255 characters.")
+    .optional(),
 
   presence: z.enum(PresenceStatus),
 
-  avatar: z
-    .file()
+  avatar: z.file()
     .max(4194304, "Avatar can only have maximum size of 4MB (4194304 bytes).")
     .optional()
     .nullable(),
 
-  banner: z
-    .file()
+  banner: z.file()
     .max(5242880, "Banner can only have maximum size of 5MB (5242880 bytes).")
     .optional()
     .nullable(),
@@ -80,6 +86,7 @@ function ProfileForm() {
   const auth = useAuth();
   const presence = usePresence();
   const queryClient = useQueryClient();
+  const updateProfileMutation = useUpdateProfileMutation();
 
   const { data, isLoading, isError } = useGetSessionUserProfileSettingInfoQuery(
     {},
@@ -112,47 +119,64 @@ function ProfileForm() {
   const {
     reset,
     handleSubmit,
+    setError,
     formState: { dirtyFields, isDirty },
   } = formMethods;
 
   const onSubmit: SubmitHandler<UpdateProfileFormValues> = async (data: UpdateProfileFormValues) => {
     if (!isDirty) return;
 
-    const response: ServiceResponse<UpdateProfileResult> = await sessionUserService.updateProfile(
-      dirtyFields.displayName ? data.displayName : undefined,
-      dirtyFields.pronouns ? data.pronouns : undefined,
-      dirtyFields.bio ? data.bio : undefined,
-      dirtyFields.presence ? data.presence : undefined,
-      data.avatar,
-      data.banner,
-    );
+    await updateProfileMutation.mutateAsync({
+      displayName: dirtyFields.displayName ? data.displayName : undefined,
+      pronouns: dirtyFields.pronouns ? data.pronouns : undefined,
+      biography: dirtyFields.bio ? data.bio : undefined,
+      manualPresenceStatus: dirtyFields.presence ? data.presence : undefined,
+      avatar: dirtyFields.avatar ? data.avatar : undefined,
+      banner: dirtyFields.banner ? data.banner : undefined,
+    }, {
+      onSuccess: async (result: UpdateProfileResult) => {
+        reset({
+          ...data,
+          avatar: undefined,
+          banner: undefined,
+        });
 
-    if (response.success) {
-      reset({
-        ...data,
-        avatar: undefined,
-        banner: undefined,
-      });
+        auth.updateUserProfile({
+          displayName: data.displayName,
+          avatarVersion: result.avatarVersion,
+          // bannerVersion: result.bannerVersion,
+        });
 
-      auth.updateUserProfile({
-        displayName: data.displayName,
-        avatarVersion: response.data?.avatarVersion,
+        if (dirtyFields.presence) {
+          presence.updateManualStatus(data.presence);
+        }
 
-        // bannerVersion: response.data?.bannerVersion,
-      });
+        await queryClient.invalidateQueries({
+          queryKey: useGetSessionUserProfileSettingInfoQuery.getKey({}),
+        });
 
-      if (dirtyFields.presence) {
-        presence.updateManualStatus(data.presence);
+        toast.success("Profile updated successfully.");
+      },
+      onError: (error: Error) => {
+        const response = handleAxiosError(error as AxiosError<BackendResponse>);
+
+        if (response.statusCode === HttpStatusCode.BadRequest && response.error?.code === "ValidationErrorsOccurred") {
+          Object.entries(response.error.details as Record<string, string[]>).forEach(
+            ([field, messages]) => {
+              if (field === "displayName" || field === "pronouns" || field === "avatar" || field === "banner") {
+                setError(field, { message: messages.join("\n"), });
+              } else if (field === "biography") {
+                setError("bio", { message: messages.join("\n"), });
+              } else if (field === "manualPresenceStatus") {
+                setError("presence", { message: messages.join("\n"), });
+              }
+            },
+          );
+        } else {
+          setError("root", { message: response.error?.message ?? "Unknown error occurred." });
+        }
       }
-
-      await queryClient.invalidateQueries({
-        queryKey: useGetSessionUserProfileSettingInfoQuery.getKey({}),
-      });
-
-      toast.success("Profile updated successfully.");
-    } else {
-      toast.error("Failed to update profile.");
-    }
+    });
   };
 
   return (
@@ -248,6 +272,8 @@ function FormFields({
             )}
           />
         </div>
+
+        {errors.avatar && <ErrorText className="mt-1">{errors.avatar.message}</ErrorText>}
       </div>
 
       <div>
@@ -308,6 +334,8 @@ function FormFields({
             )}
           />
         </div>
+
+        {errors.banner && <ErrorText className="mt-1">{errors.banner.message}</ErrorText>}
       </div>
 
       <div>
@@ -322,6 +350,8 @@ function FormFields({
             </ErrorPopover>
           )}
         />
+
+        {errors.displayName && <ErrorText className="mt-1">{errors.displayName.message}</ErrorText>}
       </div>
 
       <div>
@@ -349,6 +379,8 @@ function FormFields({
             </ErrorPopover>
           )}
         />
+
+        {errors.pronouns && <ErrorText className="mt-1">{errors.pronouns.message}</ErrorText>}
       </div>
 
       <div className="col-span-2">
@@ -363,6 +395,8 @@ function FormFields({
             </ErrorPopover>
           )}
         />
+
+        {errors.bio && <ErrorText className="mt-1">{errors.bio.message}</ErrorText>}
       </div>
 
       <div>
@@ -373,7 +407,7 @@ function FormFields({
           name="presence"
           render={({ field }) => (
             <Select.Root value={field.value} onValueChange={field.onChange}>
-              <Select.Trigger className="input-field inline-flex h-10 w-full flex-row items-center gap-2">
+              <Select.Trigger className="input-field h-10 inline-flex w-full flex-row items-center gap-2">
                 <Select.Value />
                 <Select.Icon className="ml-auto flex-none fill-white">
                   <BsChevronDown className="size-4" />
@@ -431,6 +465,8 @@ function FormFields({
             </Select.Root>
           )}
         />
+
+        {errors.presence && <ErrorText className="mt-1">{errors.presence.message}</ErrorText>}
       </div>
     </div>
   );

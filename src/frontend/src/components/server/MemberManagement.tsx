@@ -117,7 +117,7 @@ export default function MemberManagement() {
             <input
               ref={inputRef}
               type="text"
-              className="input-field h-11 w-full flex-none text-sm"
+              className="input-field h-10 w-full flex-none text-sm"
               placeholder="Enter name, user ID or member ID..."
               onChange={(e) => {
                 const value = e.target.value;
@@ -643,7 +643,7 @@ function KickMemberButton() {
   });
 
   const handleSubmit: SubmitHandler<KickMemberFormValues> = async (data: KickMemberFormValues) => {
-    kickMember.mutate({
+    await kickMember.mutateAsync({
       serverId: serverId,
       memberId: inspectingMemberInfo.id,
       reason: data.reason,
@@ -751,8 +751,8 @@ function WarnMemberButton() {
     formState: { isSubmitting, errors },
   } = formMethods;
 
-  const handleSubmit = (data: WarnMemberFormValues) => {
-    warnMutation.mutate({
+  const handleSubmit = async (data: WarnMemberFormValues) => {
+    await warnMutation.mutateAsync({
       serverId: serverDetails!.id,
       memberId: inspectingMemberInfo.id,
       reason: data.reason,
@@ -873,7 +873,7 @@ function BanMemberButton({ refreshBanExpireInfo }: { refreshBanExpireInfo: () =>
     const duration = data.duration;
     const durationString = `P${duration.days}DT${duration.hours}H${duration.minutes}M${duration.seconds}S`;
 
-    banMutation.mutate({
+    await banMutation.mutateAsync({
       serverId: serverDetails!.id,
       memberId: inspectingMemberInfo.id,
       reason: data.reason,
@@ -985,7 +985,7 @@ function BanMemberButton({ refreshBanExpireInfo }: { refreshBanExpireInfo: () =>
           />
 
           {errors.duration && (
-            <ErrorText className="mt-1 block text-center">{errors.duration.message}</ErrorText>
+            <ErrorText className="mt-1 text-center">{errors.duration.message}</ErrorText>
           )}
         </ModalForm>
       )}
@@ -1164,7 +1164,7 @@ function RoleModificationButton({ value, onChange }: RoleModificationButtonProps
             <input
               type="text"
               placeholder="Enter name"
-              className="input-field px-2 py-2 text-sm"
+              className="input-field h-10 px-2 py-2 text-sm"
               onChange={(e) => setSearchValue(e.target.value)}
             />
           </div>
