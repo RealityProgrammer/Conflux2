@@ -9,7 +9,7 @@ import {
   useRef,
 } from "react";
 import { type ReactVirtualizer, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
-import * as ScrollArea from "@radix-ui/react-scroll-area";
+import { ScrollArea } from "radix-ui";
 
 export type EstimateHeightTarget = "previousLoader" | "nextLoader" | { itemIndex: number };
 

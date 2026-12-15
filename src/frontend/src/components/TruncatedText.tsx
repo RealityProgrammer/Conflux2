@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import * as Tooltip from "@radix-ui/react-tooltip";
+import { Tooltip } from "radix-ui";
 
 interface TruncatedTextProps {
   children: string;
