@@ -267,7 +267,7 @@ function RegisterPanel({ navigateToLogin }: { navigateToLogin: () => void }) {
     if (!isShowingSuccessMessage) return;
 
     const timer = setTimeout(() => {
-      setIsShowingSuccessMessage(null);
+      setIsShowingSuccessMessage(false);
     }, 5000);
 
     return () => clearTimeout(timer);

@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Label, unstable_PasswordToggleField as PasswordToggleField } from "radix-ui";
 import ErrorText from "../../components/ErrorText.tsx";
-import ValueRequirementsList from "../../components/ValueRequirementsList.tsx";
 import ErrorPopover from "../../components/ErrorPopover.tsx";
 import { authService } from "../../api/authService.ts";
 import { useNavigate, useSearchParams } from "react-router";

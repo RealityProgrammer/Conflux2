@@ -26,7 +26,7 @@ export default function CopyContentIconButton({content, className}: CopyContentI
     if (!isCopied) return;
 
     const timer = setTimeout(() => {
-      setIsCopied(null);
+      setIsCopied(false);
     }, 3000);
 
     return () => clearTimeout(timer);
