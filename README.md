@@ -87,7 +87,7 @@ tree -I "bin" -I "obj" -I "node_modules" -I "dist" -I "aspire-output" -d
 ### Prerequisites
 
 - Node.js 26 and beyond (Developed using v26.12.1).
-- npm 11 (Developed using v11.20.0)
+- pnpm 12 (Developed using v12.29.0)
 - Docker (optional for Postgres and Valkey containers, should be fine if you install those on the machine. Developed using v29.10.2).
 - Postgres >= 18 (if not using Docker. Developed using v18.7).
 - Valkey/Redis (if not using Docker).
@@ -104,10 +104,10 @@ git clone https://github.com/RealityProgrammer/Conflux2.git
 cd Conflux2/src/frontend/
 
 # Install dependencies
-npm install
+pnpm install
 
 # Start the development server
-npm run dev
+pnpm run dev
 ```
 
 For backend, your IDE should be able to run the Conflux.WebApi project, but additional configuration is needed (see Environment variables section).
@@ -170,7 +170,7 @@ git commit -m "<work>(<scope>): something changed"
 git push origin feat/your-feature
 ```
 
-Please run `npm run build` before create Pull Request.
+Please run `pnpm run build` before create Pull Request.
 
 ---
 

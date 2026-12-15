@@ -122,17 +122,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: "26.12.1"
-          cache: "npm"
+          cache: "pnpm"
           cache-dependency-path: src/frontend/package-lock.json
 
       - name: Install dependencies and build
         run: |
-          npm ci
-          npm run build
+          pnpm install --frozen-lockfile
+          pnpm run build
 
       - name: Configure SSH
         run: |
