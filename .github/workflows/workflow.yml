@@ -127,6 +127,7 @@ jobs:
         with:
           version: 12
           runtime: node@26
+          working-directory: src/frontend
           cache: true
 
       - name: Setup Node.js
