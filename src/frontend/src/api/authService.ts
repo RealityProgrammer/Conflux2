@@ -174,25 +174,18 @@ export const authService = {
     }
   },
 
-  restoreAccount: async (restorationPassword: string): Promise<ServiceResponse<RestoreAccountResponse>> => {
-    try {
-      const response: AxiosResponse<BackendResponse<RestoreAccountResponse>> = await apiClient.post<
-        BackendResponse<RestoreAccountResponse>
-      >("auth/restore-account", { restorationPassword });
+  restoreAccount: async (restorationPassword: string, idempotencyKey: string): Promise<RestoreAccountResponse> => {
+    const response = await apiClient.post<BackendResponse<RestoreAccountResponse>>(
+      "auth/restore-account",
+      { restorationPassword },
+      { headers: { "Idempotency-Key": idempotencyKey } }
+    );
 
-      useAuthStore.getState().clearSession();
+    useAuthStore.getState().clearSession();
 
-      await csrfService.requestCsrfToken();
+    await csrfService.requestCsrfToken();
 
-      return {
-        success: true,
-        statusCode: response.status,
-        data: response.data.data,
-      };
-    } catch (error) {
-      const axiosError = error as AxiosError<BackendResponse<RestoreAccountResponse>>;
-      return handleAxiosError(axiosError);
-    }
+    return response.data.data!;
   },
 
   getAuthorizationInfo: async (): Promise<ServiceResponse<UserAuthorizationInfo>> => {

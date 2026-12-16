@@ -103,14 +103,10 @@ function SuccessfullyLoaded({ data }: { data: AccountDeletionStatusDto }) {
   const navigate = useNavigate();
 
   const { mutate, isPending } = useRestoreAccountMutation({
-    onSuccess: (data: ServiceResponse<RestoreAccountResponse>) => {
-      if (data.success && data.data) {
-        setCachedAuthorization(data.data.authorization);
-        navigate("/lobby");
-        toast.success("Account has been restored.");
-      } else {
-        toast.error("Failed to restore account. Please try again later.");
-      }
+    onSuccess: (data: RestoreAccountResponse) => {
+      setCachedAuthorization(data.authorization);
+      navigate("/lobby");
+      toast.success("Account has been restored.");
     },
     onError: (_error) => {
       toast.error("Failed to restore account. Please try again later.");
@@ -126,7 +122,10 @@ function SuccessfullyLoaded({ data }: { data: AccountDeletionStatusDto }) {
   const { reset, handleSubmit, register } = formMethods;
 
   const onRestoreAccountSubmit = (values: RestoreAccountFormValues) => {
-    mutate(values.restorationPassword);
+    mutate({
+      restorationPassword: values.restorationPassword,
+      idempotencyKey: crypto.randomUUID(),
+    });
   };
 
   const [showRestoreForm, setShowRestoreForm] = useState(false);

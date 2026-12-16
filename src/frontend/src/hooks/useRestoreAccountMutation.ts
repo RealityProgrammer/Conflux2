@@ -1,17 +1,22 @@
 import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
-import type { RestoreAccountResponse, ServiceResponse } from "../api/types.ts";
+import type { RestoreAccountResponse } from "../api/types.ts";
 import { authService } from "../api/authService.ts";
+
+interface UseRestoreAccountVariables {
+  restorationPassword: string;
+  idempotencyKey: string;
+}
 
 export function useRestoreAccountMutation(
   options?: Omit<
-    UseMutationOptions<ServiceResponse<RestoreAccountResponse>, Error, string>,
+    UseMutationOptions<RestoreAccountResponse, Error, UseRestoreAccountVariables>,
     "mutationKey" | "mutationFn"
   >,
 ) {
   return useMutation({
     mutationKey: useRestoreAccountMutation.key,
-    mutationFn: async (restorationPassword: string): Promise<ServiceResponse> => {
-      return authService.restoreAccount(restorationPassword);
+    mutationFn: async (variables: UseRestoreAccountVariables): Promise<RestoreAccountResponse> => {
+      return await authService.restoreAccount(variables.restorationPassword, variables.idempotencyKey);
     },
     ...options,
   });
