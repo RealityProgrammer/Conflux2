@@ -1,4 +1,5 @@
 using Conflux.Application.Services;
+using Conflux.Domain.Enums;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
 using Microsoft.IdentityModel.Tokens;
@@ -106,7 +107,7 @@ partial class IntegrationTestsBase {
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    protected async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
+    private async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
         bool hasAntiforgeryToken = client.DefaultRequestHeaders.Contains("X-CSRF-TOKEN");
 
         if (!hasAntiforgeryToken) {
@@ -158,5 +159,19 @@ partial class IntegrationTestsBase {
         }
 
         return clients!;
+    }
+
+    protected async Task DeleteAccount(HttpClient client, AuthenticateController.DeleteAccountRequest? request = null) {
+        await SetAntiforgeryToken(client);
+        
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "api/auth/delete-account");
+        SetIdempotencyKey(httpRequest);
+        httpRequest.Content = JsonContent.Create(
+            request ?? new(UserAccountDeleteReason.Other, "Test", Guid.NewGuid().ToString()), 
+            options: DefaultSerializerOptions
+        );
+        
+        using var response = await client.SendAsync(httpRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

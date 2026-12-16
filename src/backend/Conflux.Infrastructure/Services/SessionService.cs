@@ -60,7 +60,7 @@ internal sealed class SessionService(
         });
     }
 
-    public async Task RemoveAllSession(IReadOnlyList<Guid> userIds) {
+    public async Task RemoveAllSessions(IReadOnlyList<Guid> userIds) {
         await _database.KeyDeleteAsync([..userIds.Select(GetSessionsKey)]);
     }
 

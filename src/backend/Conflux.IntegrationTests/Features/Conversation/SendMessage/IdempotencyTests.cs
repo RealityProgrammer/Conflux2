@@ -17,7 +17,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task SendMessage_NoIdempotencyKey_ReturnsExpectedResponse() {
+    public async Task SendMessage_MissingIdempotencyKey_ReturnsExpectedResponse() {
         var client = Factory.CreateClient();
         await QuickSetupUser(client, 1);
         
@@ -48,19 +48,18 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
         await SetAntiforgeryToken(client1);
 
         string messageBody = GetIsolatedName("aeiou");
-        
-        try {
+
+        await new Func<Task>(async () => {
             using MultipartFormDataContent content = new();
             content.Add(new StringContent(messageBody), nameof(ConversationMessagesController.SendMessageRequest.Body));
-        
+
             using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages");
             request.Content = content;
             request.Headers.Add(ResponseDropSimulatingMiddleware.HeaderName, "1");
             SetIdempotencyKey(request, idempotencyKey);
-            
+
             await client1.SendAsync(request);
-        } catch (HttpRequestException) {
-        }
+        }).Should().ThrowAsync<HttpRequestException>();
         
         // resend
         {

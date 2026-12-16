@@ -63,6 +63,18 @@ internal sealed class UserRepository(
         return Result<PresenceStatus>.Success(result.Value);
     }
 
+    public async Task<bool> AnonymizeUser(Guid userId, CancellationToken cancellationToken = default) {
+        var user = await dbContext.Users
+            .Where(u => u.Id == userId && u.DeletedAt == null)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (user == null) return false;
+        
+        AnonymizeUser(user, timeProvider.GetUtcNow());
+
+        return await dbContext.SaveChangesAsync(cancellationToken) > 0;
+    }
+
     public async Task<int> AnonymizeUsers(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken = default) {
         if (userIds.Count == 0) return 0;
 
@@ -70,36 +82,40 @@ internal sealed class UserRepository(
         
         // expensive asf but what can we do...
         var users = await dbContext.Users
-            .Where(u => userIds.Contains(u.Id))
+            .Where(u => userIds.Contains(u.Id) && u.DeletedAt == null)
             .ToListAsync(cancellationToken);
 
         if (users.Count == 0) return 0;
         
         foreach (var user in users) {
-            string randomName = RandomNumberGenerator.GetString("0123456789abcdefghijklmnopqrstuvwxyz", 32);
-
-            user.Email = $"ghostuser_{randomName}@purged.gone";
-            user.NormalizedEmail = $"GHOSTUSER_{randomName.ToUpperInvariant()}@PURGED.GONE";
-            user.EmailConfirmed = false;
-            user.TwoFactorEnabled = false;
-            user.UserName = $"ghostuser_{randomName}";
-            user.NormalizedUserName = $"GHOSTUSER_{randomName}";
-            user.DisplayName = $"ghostuser_{randomName}";
-            user.PasswordHash = "PURGED_PASSWORD";
-            user.PhoneNumber = null;
-            user.PhoneNumberConfirmed = false;
-            user.AvatarVersion = null;
-            user.BannerVersion = null;
-            user.Biography = null;
-            user.Pronouns = null;
-            user.DeletedAt = now;
-            user.LockoutEnd = null;
-            user.ManualPresenceStatus = PresenceStatus.Invisible;
-            user.ConcurrencyStamp = null;
-            user.SecurityStamp = null;
+            AnonymizeUser(user, now);
         }
 
         return await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AnonymizeUser(ApplicationUser user, DateTimeOffset now) {
+        string randomName = RandomNumberGenerator.GetString("0123456789abcdefghijklmnopqrstuvwxyz", 32);
+
+        user.Email = $"ghostuser_{randomName}@purged.gone";
+        user.NormalizedEmail = $"GHOSTUSER_{randomName.ToUpperInvariant()}@PURGED.GONE";
+        user.EmailConfirmed = false;
+        user.TwoFactorEnabled = false;
+        user.UserName = $"ghostuser_{randomName}";
+        user.NormalizedUserName = $"GHOSTUSER_{randomName}";
+        user.DisplayName = $"ghostuser_{randomName}";
+        user.PasswordHash = "PURGED_PASSWORD";
+        user.PhoneNumber = null;
+        user.PhoneNumberConfirmed = false;
+        user.AvatarVersion = null;
+        user.BannerVersion = null;
+        user.Biography = null;
+        user.Pronouns = null;
+        user.DeletedAt = now;
+        user.LockoutEnd = null;
+        user.ManualPresenceStatus = PresenceStatus.Invisible;
+        user.ConcurrencyStamp = null;
+        user.SecurityStamp = null;
     }
 
     public async Task<int?> IncrementAvatarVersion(Guid userId, CancellationToken cancellationToken = default) {

@@ -16,7 +16,7 @@ namespace Conflux.WebApi.Controllers.Server;
 public sealed class RoleController(
     ISender sender
 ) : ControllerBase {
-    [HttpPost, Idempotent(30), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(30)]
     public async Task<ActionResult<ApiResponse<ServerRoleDto>>> CreateRole(
         Guid serverId, 
         [FromBody] CreateRoleRequest request
@@ -34,7 +34,7 @@ public sealed class RoleController(
         };
     }
 
-    [HttpPatch("{roleId:guid}"), ValidateAntiForgeryToken]
+    [HttpPatch("{roleId:guid}")]
     public async Task<ActionResult<ApiResponse<ServerRoleDto>>> UpdateRole(
         Guid serverId, 
         Guid roleId, 
@@ -60,7 +60,7 @@ public sealed class RoleController(
         };
     }
 
-    [HttpDelete("{roleId:guid}"), ValidateAntiForgeryToken]
+    [HttpDelete("{roleId:guid}")]
     public async Task<ActionResult<ApiResponse>> DeleteRole(Guid serverId, Guid roleId) {
         var result = await sender.Send(new DeleteServerRoleCommand(serverId, roleId));
         

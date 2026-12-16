@@ -412,7 +412,8 @@ builder.Services
 // only AddControllersWithViews support for antiforgery for some reason.
 // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0#antiforgery-with-addcontrollers
 builder.Services.AddControllersWithViews(options => {
-    options.Filters.Add<AntiforgeryValidationFilter>();
+    options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+    options.Filters.Add<AntiforgeryResponseFilter>(order: -2001);   // IOrderedFilter doesn't work for some reason
     options.ModelBinderProviders.Insert(0, new OptionalModelBinderProvider());
     options.ModelMetadataDetailsProviders.Add(new OptionalValidationMetadataProvider());
 }).AddJsonOptions(options => {

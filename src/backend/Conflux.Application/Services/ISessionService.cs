@@ -8,7 +8,7 @@ public interface ISessionService {
     Task<bool> RemoveSession(Guid userId, Guid sessionId);
     Task RemoveAllSessions(Guid userId);
     Task RemoveOtherSessions(Guid userId, Guid keepSessionId);
-    Task RemoveAllSession(IReadOnlyList<Guid> userIds);
+    Task RemoveAllSessions(IReadOnlyList<Guid> userIds);
     Task<bool> IsSessionValid(Guid userId, Guid sessionId);
     Task ResetSessionActivityTime(Guid userId, Guid sessionId);
 

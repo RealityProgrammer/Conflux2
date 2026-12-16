@@ -16,7 +16,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task CreateServer_NoIdempotencyKey_ReturnsExpectedResponse() {
+    public async Task CreateServer_MissingIdempotencyKey_ReturnsExpectedResponse() {
         var client = Factory.CreateClient();
 
         await QuickSetupUser(client, 1);
@@ -46,8 +46,8 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
         
         string idempotencyKey = Guid.NewGuid().ToString();
         string serverName = GetIsolatedName("server");
-        
-        try {
+
+        await new Func<Task>(async () => {
             using MultipartFormDataContent content = new();
             content.Add(new StringContent(serverName), nameof(ServerController.CreateServerRequest.Name));
         
@@ -57,8 +57,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
             SetIdempotencyKey(request, idempotencyKey);
             
             await client.SendAsync(request);
-        } catch (HttpRequestException) {
-        }
+        }).Should().ThrowAsync<HttpRequestException>();
         
         // resend
         {

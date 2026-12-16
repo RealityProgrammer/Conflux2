@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record RestoreAccountCommand(string Password) : ICommand<Result>, IAllowDeletingAccount;
+public sealed record RestoreAccountCommand(string RestorationPassword) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class RestoreAccountHandler(
     ICurrentUserService currentUserService,
@@ -45,11 +45,13 @@ public sealed class RestoreAccountHandler(
         var verificationResult = passwordHasher.VerifyHashedPassword(
             new(), 
             deletion.RestorationPasswordHash ?? string.Empty, 
-            command.Password
+            command.RestorationPassword
         );
         
         if (verificationResult == PasswordVerificationResult.Failed) {
-            return Errors.InvalidCredentials();
+            return Errors.ValidationErrorsOccurred(new() {
+                [nameof(RestoreAccountCommand.RestorationPassword)] = ["Incorrect password."],
+            });
         }
 
         deletion.Status = UserAccountDeleteStatus.Canceled;

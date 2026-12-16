@@ -1,4 +1,5 @@
 using Conflux.Application.Services;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -13,48 +14,61 @@ public sealed class PruneRequestDeleteAccountsHandler(
     TimeProvider timeProvider,
     IAccountDeleteCacheService accountDeleteCacheService,
     IUserMediaService userMediaService,
-    ISessionService sessionService
+    ISessionService sessionService,
+    ILogger<PruneRequestDeleteAccountsHandler> logger
 ) : ICommandHandler<PruneRequestDeleteAccountsCommand> {
-    private static readonly TimeSpan GracePeriodDuration = TimeSpan.FromDays(14);
-    
     public async ValueTask<Unit> Handle(PruneRequestDeleteAccountsCommand command, CancellationToken cancellationToken) {
         var now = timeProvider.GetUtcNow();
+        var cutoff = now - UserAccountDeletion.GracePeriodDuration;
         
         // gather ids in batch of 512 rows at once.
-        var expiredIds = await userAccountDeletionRepository
+        var expiredRequests = await userAccountDeletionRepository
             .AsQueryable()
-            .Where(u => u.Status == UserAccountDeleteStatus.Pending && u.CreatedAt + GracePeriodDuration <= now)
+            .Where(u => 
+                u.Status == UserAccountDeleteStatus.Pending && 
+                u.CreatedAt <= cutoff)
             .Select(u => new { u.Id, u.UserId })
             .Take(512)
             .ToListAsync(cancellationToken);
 
-        if (expiredIds.Count == 0) return Unit.Value;
+        if (expiredRequests.Count == 0) return Unit.Value;
         
-        // extract ids
-        List<Guid> expiredUserIds = [.. expiredIds.Select(ids => ids.UserId)];
-        List<Guid> deleteRequestIds = [.. expiredIds.Select(ids => ids.Id)];
+        // execute 1 request at a time to update the request sequentially and correctly.
+        List<Guid> completedRequestIds = [];
 
-        // delete physical avatar and banner files on file storage
-        await userMediaService.Purge(expiredUserIds, cancellationToken);
+        foreach (var item in expiredRequests) {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try {
+                await userMediaService.Purge(item.UserId, cancellationToken);
+                await userRepository.AnonymizeUser(item.UserId, cancellationToken);
+                await accountDeleteCacheService.Remove(item.UserId);
+                await sessionService.RemoveAllSessions(item.UserId);
+                
+                completedRequestIds.Add(item.Id);
+            } catch (OperationCanceledException) {
+                throw;
+            } catch (Exception ex) {
+                logger.LogError(
+                    ex,
+                    "Failed to prune account deletion request {DeletionRequestId} for user {UserId}. Will retry on next run.",
+                    item.Id,
+                    item.UserId
+                );
+            }
+        }
         
-        // purge user data (must be after media removal)
-        await userRepository.AnonymizeUsers(expiredUserIds, cancellationToken);
-        
-        // update the user account deletions
-        await userAccountDeletionRepository
-            .AsQueryable()
-            .Where(d => deleteRequestIds.Contains(d.Id))
-            .ExecuteUpdateAsync(builder => {
-                builder
-                    .SetProperty(d => d.Status, UserAccountDeleteStatus.Deleted)
-                    .SetProperty(d => d.AppliedAt, now);
-            }, cancellationToken);
-        
-        // delete pending cache
-        await accountDeleteCacheService.Remove(expiredUserIds);
-        
-        // delete sessions
-        await sessionService.RemoveAllSession(expiredUserIds);
+        // mark as deleted successfully.
+        if (completedRequestIds.Count > 0) {
+            await userAccountDeletionRepository
+                .AsQueryable()
+                .Where(d => completedRequestIds.Contains(d.Id))
+                .ExecuteUpdateAsync(builder => {
+                    builder
+                        .SetProperty(d => d.Status, UserAccountDeleteStatus.Deleted)
+                        .SetProperty(d => d.AppliedAt, now);
+                }, cancellationToken);
+        }
 
         return Unit.Value;
     }

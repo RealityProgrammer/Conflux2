@@ -14,12 +14,14 @@ public sealed class AntiforgeryTokenTests : IntegrationTestsBase {
     
     [Test]
     [MethodDataSource(typeof(AntiforgeryTokenTests), nameof(MethodAndUrlArguments))]
-    public async Task FriendRequestEndpoints_NoAntiforgeryToken_Returns401(HttpMethod method, string url) {
+    public async Task FriendRequestEndpoints_MissingAntiforgeryToken_Returns401(HttpMethod method, string url) {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1);
 
         using var request = new HttpRequestMessage(method, url);
+        SetIdempotencyKey(request);
+        
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);

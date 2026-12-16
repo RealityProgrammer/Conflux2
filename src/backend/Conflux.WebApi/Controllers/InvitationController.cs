@@ -14,7 +14,7 @@ namespace Conflux.WebApi.Controllers;
 public sealed class InvitationController(
     ISender sender
 ) : ControllerBase {
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
     [EnableRateLimiting(PolicyNames.CreateServerInvitationLimiter)]
     public async Task<ActionResult<ApiResponse<string>>> CreateInvitation([FromBody] CreateInvitationRequest request) {
         var result = await sender.Send(new CreateServerInvitationCommand(
@@ -34,7 +34,7 @@ public sealed class InvitationController(
         };
     }
 
-    [HttpPost("{invitationId}/join"), ValidateAntiForgeryToken]
+    [HttpPost("{invitationId}/join")]
     public async Task<ActionResult<ApiResponse>> JoinServerWithInvitation(string invitationId) {
         var result = await sender.Send(new JoinServerCommand(invitationId));
 

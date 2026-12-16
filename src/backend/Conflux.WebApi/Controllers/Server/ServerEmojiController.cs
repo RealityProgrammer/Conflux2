@@ -36,7 +36,7 @@ public sealed class ServerEmojiController(
         };
     }
     
-    [HttpPost, Idempotent(30), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(30)]
     public async Task<ActionResult<ApiResponse<EmojiDto>>> Create(Guid serverId, [FromForm] CreateEmojiRequest request) {
         await using var stream = request.Image.OpenReadStream();
         var result = await sender.Send(new CreateEmojiCommand(serverId, request.ShortCode, stream));
@@ -51,7 +51,7 @@ public sealed class ServerEmojiController(
         };
     }
     
-    [HttpPost("delete"), ValidateAntiForgeryToken]
+    [HttpPost("delete")]
     public async Task<ActionResult<ApiResponse>> BulkDelete(
         Guid serverId, 
         [FromBody] BulkDeleteEmojiRequest request
