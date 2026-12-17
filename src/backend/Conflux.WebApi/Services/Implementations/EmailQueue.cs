@@ -7,7 +7,7 @@ internal sealed class EmailQueue : IEmailQueue {
     private readonly Channel<EmailMessage> _queue;
 
     public EmailQueue() {
-        _queue = Channel.CreateBounded<EmailMessage>(new BoundedChannelOptions(64) {
+        _queue = Channel.CreateBounded<EmailMessage>(new BoundedChannelOptions(256) {
             FullMode = BoundedChannelFullMode.Wait,
         });
     }
