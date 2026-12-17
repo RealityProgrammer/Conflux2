@@ -27,13 +27,9 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     [ClassDataSource<GarageFixture>(Shared = SharedType.PerTestSession)]
     public GarageFixture Garage { get; set; } = null!;
     
-    public IEmailQueue EmailQueueMock { get; }
-    
     public IAuthMailService AuthMailServiceMock { get; }
 
     public WebApplicationFactory() {
-        EmailQueueMock = Substitute.For<IEmailQueue>();
-        
         AuthMailServiceMock = Substitute.For<IAuthMailService>();
         AuthMailServiceMock.SendConfirmationEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
         AuthMailServiceMock.SendPasswordResetEmail(Arg.Any<string>(), Arg.Any<string>()).Returns(Result.Success());
@@ -63,7 +59,6 @@ public sealed class WebApplicationFactory : TestWebApplicationFactory<Program> {
     protected override void ConfigureWebHost(IWebHostBuilder builder) {
         builder.ConfigureTestServices(services => {
             services.RemoveAll<IHostedService>();   // remove all background workers
-            services.RemoveAll<IEmailQueue>().AddSingleton(EmailQueueMock); // mock the email queue.
             services.RemoveAll<IAuthMailService>().AddSingleton(AuthMailServiceMock); // mock the auth mail service.
 
             // replace Argon2 hasher with fast SHA256 for faster test

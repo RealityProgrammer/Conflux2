@@ -1,15 +1,8 @@
 using Conflux.Application.Options;
 using Conflux.Domain;
-using Conflux.Domain.Entities;
-using Humanizer;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.Collections.Specialized;
-using System.Web;
 
 namespace Conflux.Application.Services.Implementations;
 
@@ -64,7 +57,7 @@ public sealed class AuthMailService(
              </div>
              """;
 
-        await emailQueue.QueueEmail(new(userEmail, "Account Confirmation code for Conflux", body));
+        emailQueue.Enqueue(new(userEmail, "Account Confirmation code for Conflux", body));
         return Result.Success();
     }
 
@@ -113,7 +106,7 @@ public sealed class AuthMailService(
              </div>
              """;
 
-        await emailQueue.QueueEmail(new(userEmail, "Reset Password code for Conflux", body));
+        emailQueue.Enqueue(new(userEmail, "Reset Password code for Conflux", body));
         return Result.Success();
     }
 }

@@ -237,11 +237,11 @@ if (isDevelopment) {
 }
 
 // jobs/workers
+builder.Services.AddScoped<DailyPurgeJob>();
+
 builder.Services
     .AddHostedService<CallCleanupWorker>()
-    .AddHostedService<EmailBackgroundWorker>()
     .AddHostedService<ConnectionCleanupWorker>()
-    .AddHostedService<DailyPurgeWorker>()
     .AddHostedService<MessageReactionSynchronizeWorker>();
 
 var app = builder.Build();
@@ -291,6 +291,8 @@ app.MapNitroApp().WithOptions(options => {
 app.MapHub<GatewayHub>("/hub");
 
 await ExecuteDatabaseMigration();
+
+ApplicationSetupHelpers.AddRecurringJobs(app);
 
 app.Run();
 return;

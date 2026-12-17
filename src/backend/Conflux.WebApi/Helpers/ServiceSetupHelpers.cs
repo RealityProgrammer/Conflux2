@@ -241,6 +241,7 @@ internal static class ServiceSetupHelpers {
             .AddScoped<IConversationMetadataProvider, ConversationMetadataProvider>()
             .AddSingleton<IEmailQueue, EmailQueue>()
             .AddSingleton<IEmailSender, EmailSender>()
+            .AddSingleton<IEmailJob, EmailJob>()
             .AddScoped<IAuthMailService, AuthMailService>()
             .AddScoped<IPresenceCacheService, PresenceCacheService>()
             .AddScoped<IPresenceService, PresenceService>()

@@ -7,13 +7,13 @@
     </PropertyGroup>
     
     <ItemGroup>
-        <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.7" />
-        <PackageReference Include="AWSSDK.S3" Version="4.1.4.3" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
+        <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.100" />
+        <PackageReference Include="AWSSDK.S3" Version="4.1.100" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>

@@ -4,7 +4,7 @@ using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 
-namespace Conflux.Application.Features.User;
+namespace Conflux.Application.Features.Identity;
 
 public sealed class PruneRequestDeleteAccountsCommand : ICommand;
 
