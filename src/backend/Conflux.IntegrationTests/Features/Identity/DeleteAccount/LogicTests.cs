@@ -1,5 +1,8 @@
+using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.IntegrationTests.Infrastructure;
+using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,5 +79,38 @@ public sealed class LogicTests : IntegrationTestsBase {
         requestEntity.Reason.Should().Be(UserAccountDeleteReason.Bugs);
         requestEntity.ExtraMessage.Should().Be("ExtraMessage");
         requestEntity.RestorationPasswordHash.Should().NotBeNullOrWhiteSpace().And.NotBe(restorationPassword);
+    }
+
+    [Test]
+    public async Task DeleteAccount_DuringGracePeriod_AllowsLogin() {
+        var client = Factory.CreateClient();
+        await QuickSetupUser(client, 0);
+        await SetAntiforgeryToken(client);
+
+        await DeleteAccount(client);
+
+        await LoginUser(client, 0);
+    }
+    
+    [Test]
+    public async Task DeleteAccount_AfterGracePeriod_DisallowsLogin() {
+        var client = Factory.CreateClient();
+        var testUser = await QuickSetupUser(client, 0);
+        await SetAntiforgeryToken(client);
+
+        await DeleteAccount(client);
+
+        FakeTimeProvider.Advance(UserAccountDeletion.GracePeriodDuration);
+
+        using var response = await client.PostAsJsonAsync("api/auth/login", new {
+            email = testUser.Email,
+            password = testUser.Password,
+        }, DefaultSerializerOptions);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().Be(nameof(Errors.InvalidCredentials));
     }
 }

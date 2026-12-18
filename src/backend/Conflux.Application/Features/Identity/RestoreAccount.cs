@@ -1,5 +1,6 @@
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -37,7 +38,7 @@ public sealed class RestoreAccountHandler(
         // check for grace-period time
         var utcNow = timeProvider.GetUtcNow();
 
-        if (utcNow >= deletion.CreatedAt + TimeSpan.FromDays(14)) {
+        if (utcNow >= deletion.CreatedAt + UserAccountDeletion.GracePeriodDuration) {
             return Errors.AccountExpired();
         }
         

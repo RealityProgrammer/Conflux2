@@ -8,13 +8,15 @@ namespace Conflux.WebApi.Workers;
 
 internal sealed class DailyPurgeJob(IServiceScopeFactory scopeFactory, ILogger<DailyPurgeJob> logger) {
     public async Task Run(CancellationToken cancellationToken = default) {
+        logger.LogInformation("Daily purge job started");
+        
         using var scope = scopeFactory.CreateScope();
 
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
         await sender.Send(new PruneInactivateInvitationsCommand(), cancellationToken);
         await sender.Send(new PruneDeletedMessagesCommand(), cancellationToken);
-        await sender.Send(new PruneRequestDeleteAccountsCommand(), cancellationToken);
+        await sender.Send(new AnonymizeRequestedUserAccountsCommand(), cancellationToken);
         await sender.Send(new PruneReadMentionNotificationsCommand(), cancellationToken);
     }
 }

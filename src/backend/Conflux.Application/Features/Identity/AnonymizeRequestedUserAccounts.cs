@@ -6,18 +6,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed class PruneRequestDeleteAccountsCommand : ICommand;
+public sealed class AnonymizeRequestedUserAccountsCommand : ICommand;
 
-public sealed class PruneRequestDeleteAccountsHandler(
+public sealed class AnonymizeRequestedUserAccountsHandler(
     IUserAccountDeletionRepository userAccountDeletionRepository,
     IUserRepository userRepository,
     TimeProvider timeProvider,
     IAccountDeleteCacheService accountDeleteCacheService,
     IUserMediaService userMediaService,
     ISessionService sessionService,
-    ILogger<PruneRequestDeleteAccountsHandler> logger
-) : ICommandHandler<PruneRequestDeleteAccountsCommand> {
-    public async ValueTask<Unit> Handle(PruneRequestDeleteAccountsCommand command, CancellationToken cancellationToken) {
+    ILogger<AnonymizeRequestedUserAccountsHandler> logger
+) : ICommandHandler<AnonymizeRequestedUserAccountsCommand> {
+    public async ValueTask<Unit> Handle(AnonymizeRequestedUserAccountsCommand command, CancellationToken cancellationToken) {
         var now = timeProvider.GetUtcNow();
         var cutoff = now - UserAccountDeletion.GracePeriodDuration;
         

@@ -38,7 +38,7 @@ internal sealed class UserAccountDeletionRepository(
 
             case UserAccountDeleteStatus.Pending:
                 var now = timeProvider.GetUtcNow();
-                var expirationTime = deletion.CreatedAt.AddDays(14);
+                var expirationTime = deletion.CreatedAt.Add(UserAccountDeletion.GracePeriodDuration);
 
                 var remainingTime = expirationTime - now;
 
