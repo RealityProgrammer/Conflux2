@@ -20,10 +20,8 @@ public sealed class ResetPasswordHandler(
                 new(nameof(ApplicationUser.Email), command.Email),
             ]);
         }
-
-        var decodedToken = Base64UrlEncoder.DecodeBytes(command.Token);
-        var token = Encoding.UTF8.GetString(decodedToken);
-        var result = await userManager.ResetPasswordAsync(user, token, command.Password);
+        
+        var result = await userManager.ResetPasswordAsync(user, command.Token, command.Password);
 
         if (result.Succeeded) {
             return Result.Success();
@@ -31,7 +29,7 @@ public sealed class ResetPasswordHandler(
 
         var firstError = result.Errors.First();
         return firstError.Code switch {
-            nameof(IdentityErrorDescriber.InvalidToken) => Errors.InvalidCredentials(),
+            nameof(IdentityErrorDescriber.InvalidToken) => Errors.InvalidResetPasswordToken(),
             _ when firstError.Code.Contains("Password") => Errors.ValidationErrorsOccurred(new() {
                 [nameof(ResetPasswordCommand.Password)] = [
                     firstError.Description,

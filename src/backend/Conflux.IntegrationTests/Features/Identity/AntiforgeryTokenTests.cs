@@ -8,6 +8,7 @@ public sealed class AntiforgeryTokenTests : IntegrationTestsBase {
     public static IEnumerable<Func<(HttpMethod Method, string Url)>> MethodAndUrlArguments() {
         yield return () => (HttpMethod.Post, "api/auth/delete-account");
         yield return () => (HttpMethod.Post, "api/auth/restore-account");
+        yield return () => (HttpMethod.Post, "api/auth/forgot-password");
     }
     
     [Test]

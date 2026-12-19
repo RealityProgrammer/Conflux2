@@ -8,13 +8,14 @@ using HotChocolate;
 using Microsoft.IdentityModel.Tokens;
 using NSubstitute;
 using System.Collections.Concurrent;
+using System.Globalization;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
 partial class IntegrationTestsBase {
     private readonly ConcurrentDictionary<int, TestUser> _users = new();
     
-    private static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
+    private static string GeneratePassword() => $"IntegrationTest_{Guid.NewGuid():D}";
     
     private string GetUserEmail(int index) => $"{GetIsolatedName($"user{index}")}@example.com";
     
@@ -232,5 +233,22 @@ partial class IntegrationTestsBase {
         
         using var response = await client.SendAsync(httpRequest);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected async Task<string> ForgotPassword(HttpClient client, string email) {
+        await SetAntiforgeryToken(client);
+        
+        using var response = await client.PostAsJsonAsync(
+            "api/auth/forgot-password", 
+            new AuthenticateController.ForgotPasswordRequest(email),
+            DefaultSerializerOptions
+        );
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return GlobalFactory.AuthMailServiceMock.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(IAuthMailService.SendPasswordResetEmail))
+            .Where(c => c.GetArguments()[0] as string == email)
+            .Select(c => (string)c.GetArguments()[1]!)
+            .Last();
     }
 }

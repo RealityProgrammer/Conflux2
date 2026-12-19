@@ -39,7 +39,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
         using var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.NoIdempotencyKeyHeader));
     }

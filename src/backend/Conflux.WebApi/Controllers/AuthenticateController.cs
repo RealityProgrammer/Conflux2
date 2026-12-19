@@ -10,6 +10,7 @@ using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using UAParser.Interfaces;
 using Error = Conflux.Domain.Error;
@@ -62,7 +63,7 @@ public sealed class AuthenticateController(
 
         if (!loginResult.IsSuccess) {
             return loginResult.Error.Code switch {
-                nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse<LoginResponse>(null, Errors.InvalidCredentials())),
+                nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(Errors.InvalidCredentials())),
                 _ => BadRequest(new ApiResponse<LoginResponse>(null, Errors.UnexpectedError())),
             };
         }
@@ -309,7 +310,7 @@ public sealed class AuthenticateController(
 
     [HttpPost("reset-password"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> ResetPassword([FromBody] ResetPasswordRequest request) {
-        var result = await sender.Send(new ResetPasswordCommand(request.Email, request.Token, request.Password));
+        var result = await sender.Send(new ResetPasswordCommand(request.Email, Base64UrlEncoder.Decode(request.Token), request.Password));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
@@ -317,7 +318,7 @@ public sealed class AuthenticateController(
 
         return result.Error.Code switch {
             nameof(Errors.ResourceNotFound) => BadRequest(new ApiResponse(Errors.UnexpectedError())),
-            nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.InvalidResetPasswordToken) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };

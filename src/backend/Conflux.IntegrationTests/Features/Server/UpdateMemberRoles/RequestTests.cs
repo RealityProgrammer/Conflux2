@@ -20,7 +20,7 @@ public sealed class RequestTests : IntegrationTestsBase {
         
         response.StatusCode.Should().NotBe(HttpStatusCode.BadRequest);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().NotBe(nameof(Errors.ValidationErrorsOccurred));
     }
@@ -40,7 +40,7 @@ public sealed class RequestTests : IntegrationTestsBase {
         
         response.StatusCode.Should().NotBe(HttpStatusCode.BadRequest);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().NotBe(nameof(Errors.ValidationErrorsOccurred));
     }

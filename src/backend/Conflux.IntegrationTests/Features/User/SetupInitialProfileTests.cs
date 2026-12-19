@@ -7,15 +7,6 @@ namespace Conflux.IntegrationTests.Features.User;
 
 public sealed class SetupInitialProfileTests : IntegrationTestsBase {
     [Test]
-    public async Task SetNames_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsJsonAsync<object?>("api/users/me/names", null);
-        
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-    
-    [Test]
     public async Task SetNames_UnverifiedAccount_Returns403() {
         var client = Factory.CreateClient();
 

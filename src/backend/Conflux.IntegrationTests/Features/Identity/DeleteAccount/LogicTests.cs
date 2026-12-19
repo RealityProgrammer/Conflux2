@@ -109,7 +109,7 @@ public sealed class LogicTests : IntegrationTestsBase {
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.InvalidCredentials));
     }
