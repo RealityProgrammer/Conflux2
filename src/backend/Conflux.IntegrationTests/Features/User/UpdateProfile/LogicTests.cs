@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Conflux.IntegrationTests.Features.User.UpdateProfile;
 
 [Category(nameof(UpdateProfile)), CategoryPrefixDisplayName]
-public sealed class MediaTests : TestsBase {
+public sealed class LogicTests : TestsBase {
     [Test]
     public async Task UpdateProfile_AddAvatarSuccessful_UploadFileAndUpdateAvatarVersion() {
         var client = Factory.CreateClient();

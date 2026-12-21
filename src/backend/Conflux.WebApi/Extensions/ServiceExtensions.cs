@@ -4,7 +4,7 @@ using ServiceScan.SourceGenerator;
 
 namespace Conflux.WebApi.Extensions;
 
-public static partial class ServiceExtensions {
+internal static partial class ServiceExtensions {
     [GenerateServiceRegistrations(AssignableTo = typeof(IValidator<>), FromAssemblyOf = typeof(KickServerMemberCommandValidator), Lifetime = ServiceLifetime.Singleton)]
     public static partial IServiceCollection AddValidators(this IServiceCollection services);
 }

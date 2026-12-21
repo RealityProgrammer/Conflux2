@@ -16,10 +16,12 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="HotChocolate.AspNetCore" Version="16.8.2" />
-        <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.8.2" />
-        <PackageReference Include="HotChocolate.Data.EntityFramework" Version="16.8.2" />
-        <PackageReference Include="HotChocolate.Types.Analyzers" Version="16.8.2" />
+        <PackageReference Include="Hangfire" Version="1.8.25" />
+        <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
+        <PackageReference Include="HotChocolate.AspNetCore" Version="16.8.3" />
+        <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.8.3" />
+        <PackageReference Include="HotChocolate.Data.EntityFramework" Version="16.8.3" />
+        <PackageReference Include="HotChocolate.Types.Analyzers" Version="16.8.3" />
         <PackageReference Include="Mediator.SourceGenerator" Version="3.0.2">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -29,6 +31,8 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
         
         <PackageReference Include="NetDevPack.Security.PasswordHasher.Argon2" Version="8.0.0" />
+        
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
         
         <PackageReference Include="RedLock.net" Version="2.3.2" />
         

@@ -16,16 +16,17 @@ public sealed class AntiforgeryTokenTests : IntegrationTestsBase {
     
     [Test]
     [MethodDataSource(typeof(AntiforgeryTokenTests), nameof(MethodAndUrlArguments))]
-    public async Task ConversationMessageEndpoints_NoAntiforgeryToken_Returns401(HttpMethod method, string url) {
+    public async Task ConversationMessageEndpoints_MissingAntiforgeryToken_Returns401(HttpMethod method, string url) {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1);
+        RemoveAntiforgeryToken(client);
 
         using var request = new HttpRequestMessage(method, url);
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        
+
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.AntiforgeryTokenVerificationFailed));

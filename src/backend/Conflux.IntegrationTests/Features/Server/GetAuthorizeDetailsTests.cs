@@ -9,7 +9,7 @@ namespace Conflux.IntegrationTests.Features.Server;
 
 public sealed class GetAuthorizeDetailsTests : IntegrationTestsBase {
     [Test]
-    public async Task GetAuthorizeDetails_NoServer_Returns400() {
+    public async Task GetAuthorizeDetails_NoServer_Returns404() {
         var client = Factory.CreateClient();
         await QuickSetupUser(client, 0);
         
@@ -23,7 +23,7 @@ public sealed class GetAuthorizeDetailsTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task GetAuthorizeDetails_NotServerMember_Returns400() {
+    public async Task GetAuthorizeDetails_NotServerMember_Returns404() {
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         

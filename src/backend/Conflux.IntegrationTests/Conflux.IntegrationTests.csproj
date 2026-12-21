@@ -15,8 +15,8 @@
         <PackageReference Include="Testcontainers" Version="4.17.0" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
         <PackageReference Include="Testcontainers.Redis" Version="4.17.0" />
-        <PackageReference Include="TUnit" Version="1.92.1" />
-        <PackageReference Include="TUnit.AspNetCore" Version="1.92.1" />
+        <PackageReference Include="TUnit" Version="1.95.9" />
+        <PackageReference Include="TUnit.AspNetCore" Version="1.95.9" />
     </ItemGroup>
     
     <ItemGroup>

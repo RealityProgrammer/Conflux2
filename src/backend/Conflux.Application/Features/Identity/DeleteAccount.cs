@@ -12,7 +12,7 @@ public sealed record DeleteAccountCommand(
     UserAccountDeleteReason Reason,
     string? ExtraMessage,
     string RestorationPassword
-) : ICommand<Result>;
+) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class DeleteAccountCommandValidator : AbstractValidator<DeleteAccountCommand> {
     public DeleteAccountCommandValidator() {
@@ -45,8 +45,6 @@ public sealed class DeleteAccountHandler(
         if (currentUserService.UserId is not { } userId) {
             return Errors.InvalidIdentifier();
         }
-        
-        // no need to check if account already have a request here, RequiresNonDeletingAccountBehavior already done it
         
         // if user is already having a pending request, return success
         bool hasPendingRequest = await userAccountDeletionRepository

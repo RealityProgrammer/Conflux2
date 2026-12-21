@@ -13,7 +13,7 @@ namespace Conflux.WebApi.Controllers.Server;
 public sealed class ChannelCategoryController(
     ISender sender
 ) : ControllerBase {
-    [HttpPost, Idempotent(15), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(15)]
     public async Task<ActionResult<ApiResponse<ChannelCategoryIdentityDto>>> CreateChannelCategory(
         Guid serverId, 
         [FromBody] CreateChannelCategoryRequest request
@@ -32,7 +32,7 @@ public sealed class ChannelCategoryController(
         };
     }
     
-    [HttpDelete("{categoryId:guid}"), ValidateAntiForgeryToken]
+    [HttpDelete("{categoryId:guid}")]
     public async Task<ActionResult> DeleteChannelCategory(Guid serverId, Guid categoryId) {
         var result = await sender.Send(new DeleteServerChannelCategoryCommand(serverId, categoryId));
         

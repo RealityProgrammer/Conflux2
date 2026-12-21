@@ -17,7 +17,7 @@ namespace Conflux.WebApi.Controllers.Conversation;
 public sealed class ConversationMessagesController(
     ISender sender
 ) : ControllerBase {
-    [HttpPost, Idempotent(30), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(30)]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> SendMessage(
         Guid conversationId,
         [FromForm] SendMessageRequest request,
@@ -77,7 +77,7 @@ public sealed class ConversationMessagesController(
         }
     }
 
-    [HttpPatch("{messageId:guid}"), ValidateAntiForgeryToken]
+    [HttpPatch("{messageId:guid}")]
     public async Task<ActionResult<ApiResponse<EditedMessageDto>>> EditMessage(
         Guid conversationId,
         Guid messageId,
@@ -129,7 +129,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpDelete("{messageId:guid}"), ValidateAntiForgeryToken]
+    [HttpDelete("{messageId:guid}")]
     public async Task<ActionResult> DeleteMessage(Guid conversationId, Guid messageId) {
         Result result = await sender.Send(new DeleteMessageCommand(conversationId, messageId));
 
@@ -192,7 +192,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/pin"), Idempotent(15), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/pin"), Idempotent(15)]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> PinMessage(
         Guid conversationId,
         Guid messageId
@@ -212,7 +212,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/unpin"), Idempotent(15), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/unpin"), Idempotent(15)]
     public async Task<ActionResult<ApiResponse<TimelineMessageDto>>> UnpinMessage(
         Guid conversationId,
         Guid messageId
@@ -232,7 +232,7 @@ public sealed class ConversationMessagesController(
         };
     }
 
-    [HttpPost("{messageId:guid}/reactions"), Idempotent(10), ValidateAntiForgeryToken]
+    [HttpPost("{messageId:guid}/reactions"), Idempotent(10)]
     public async Task<ActionResult<ApiResponse>> SetReaction(
         Guid conversationId,
         Guid messageId,

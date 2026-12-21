@@ -10,19 +10,20 @@ using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using UAParser.Interfaces;
 using Error = Conflux.Domain.Error;
 
 namespace Conflux.WebApi.Controllers;
 
-[ApiController, Route("api/auth"), IgnoreAntiforgeryToken]
+[ApiController, Route("api/auth")]
 public sealed class AuthenticateController(
     ISender sender,
     IUserAgentParser userAgentParser,
     ILogger<AuthenticateController> logger
 ) : ControllerBase {
-    [HttpPost("login", Name = "Login")]
+    [HttpPost("login"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Login([FromBody] LoginRequest request) {
         var clientInfo = userAgentParser.ClientInfo;
 
@@ -62,7 +63,7 @@ public sealed class AuthenticateController(
 
         if (!loginResult.IsSuccess) {
             return loginResult.Error.Code switch {
-                nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse<LoginResponse>(null, Errors.InvalidCredentials())),
+                nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(Errors.InvalidCredentials())),
                 _ => BadRequest(new ApiResponse<LoginResponse>(null, Errors.UnexpectedError())),
             };
         }
@@ -102,7 +103,7 @@ public sealed class AuthenticateController(
         Response.Cookies.Append("X-Refresh-Token", payload, cookieOptions);
     }
 
-    [HttpPost("register", Name = "Register")]
+    [HttpPost("register"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> Register([FromBody] RegisterRequest request) {
         var response = await sender.Send(new RegisterCommand(request.Email, request.Password));
 
@@ -113,7 +114,7 @@ public sealed class AuthenticateController(
         return BadRequest(new ApiResponse(response.Error));
     }
 
-    [HttpPost("refresh")]
+    [HttpPost("refresh"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh() {
         if (!IdentityHelpers.TryExtractRefreshToken(Request.Cookies, out Guid userId, out Guid sessionId, out string refreshToken)) {
             return Unauthorized(new ApiResponse(Errors.InvalidRefreshToken()));
@@ -137,7 +138,7 @@ public sealed class AuthenticateController(
         ));
     }
 
-    [Authorize, HttpPost("logout")]
+    [Authorize, HttpPost("logout"), IgnoreAntiforgeryToken]
     public async Task<ActionResult> Logout() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId) && Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sid), out Guid sessionId)) {
             await sender.Send(new LogoutCommand(userId, sessionId));
@@ -158,7 +159,7 @@ public sealed class AuthenticateController(
         return Ok();
     }
 
-    [Authorize, HttpPost("logout-all")]
+    [Authorize, HttpPost("logout-all"), IgnoreAntiforgeryToken]
     public async Task<ActionResult> LogoutAll() {
         if (Guid.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out Guid userId)) {
             await sender.Send(new LogoutAllCommand(userId));
@@ -185,14 +186,14 @@ public sealed class AuthenticateController(
         [FromBody] DeleteAccountRequest request
     ) {
         Result result = await sender.Send(new DeleteAccountCommand(
-            request.Reason,
+            request.Reason!.Value,
             request.ExtraMessage,
             request.RestorationPassword
         ));
 
         if (!result.IsSuccess) {
             return result.Error.Code switch {
-                nameof(Errors.PendingAccountDeletionExists) => Ok(new ApiResponse(Error.None)),
+                nameof(Errors.PendingAccountDeletionExists) => Conflict(new ApiResponse(Error.None)),
                 nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(result.Error)),
                 nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(result.Error)),
                 _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
@@ -213,7 +214,7 @@ public sealed class AuthenticateController(
         return Ok(new ApiResponse(Error.None));
     }
 
-    [HttpPost("restore-account")]
+    [HttpPost("restore-account"), Idempotent(15)]
     [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
     public async Task<ActionResult<ApiResponse<RestoreAccountResponse>>> RestoreAccount(
         [FromBody] RestoreAccountRequest request
@@ -227,9 +228,9 @@ public sealed class AuthenticateController(
         if (!restoreResult.IsSuccess) {
             return restoreResult.Error.Code switch {
                 nameof(Errors.AccountExpired) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(restoreResult.Error)),
-                nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(restoreResult.Error)),
-                nameof(Errors.NoPendingAccountDeletion) => NotFound(new ApiResponse(Error.None)),
-                nameof(Errors.InvalidIdentifier) => Unauthorized(new ApiResponse(restoreResult.Error)),
+                nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(restoreResult.Error)),
+                nameof(Errors.NoPendingAccountDeletion) => NotFound(new ApiResponse(restoreResult.Error)),
+                nameof(Errors.InvalidIdentifier) => BadRequest(new ApiResponse(restoreResult.Error)),
                 nameof(Errors.NoUserFoundFromId) => BadRequest(new ApiResponse(restoreResult.Error)),
                 _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(restoreResult.Error)),
             };
@@ -264,7 +265,7 @@ public sealed class AuthenticateController(
         return Ok(new ApiResponse<UserAuthorizationInfo>(info.Value, Error.None));
     }
 
-    [HttpPost("resend-confirm-email"), Authorize]
+    [HttpPost("resend-confirm-email"), Authorize, IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> SendVerifyEmail() {
         var result = await sender.Send(new ResendConfirmationEmailCommand());
 
@@ -285,7 +286,7 @@ public sealed class AuthenticateController(
         }
     }
 
-    [HttpPost("confirm-email")]
+    [HttpPost("confirm-email"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> ConfirmEmail([FromBody] ConfirmEmailRequest request) {
         var result = await sender.Send(new ConfirmEmailCommand(request.Email, request.ConfirmationCode));
         
@@ -307,9 +308,9 @@ public sealed class AuthenticateController(
         return Ok(new ApiResponse(Error.None));
     }
 
-    [HttpPost("reset-password")]
+    [HttpPost("reset-password"), IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> ResetPassword([FromBody] ResetPasswordRequest request) {
-        var result = await sender.Send(new ResetPasswordCommand(request.Email, request.Token, request.Password));
+        var result = await sender.Send(new ResetPasswordCommand(request.Email, Base64UrlEncoder.Decode(request.Token), request.Password));
 
         if (result.IsSuccess) {
             return Ok(new ApiResponse(Error.None));
@@ -317,13 +318,13 @@ public sealed class AuthenticateController(
 
         return result.Error.Code switch {
             nameof(Errors.ResourceNotFound) => BadRequest(new ApiResponse(Errors.UnexpectedError())),
-            nameof(Errors.InvalidCredentials) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.InvalidResetPasswordToken) => BadRequest(new ApiResponse(result.Error)),
             nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
 
-    [HttpPost("change-password"), Authorize]
+    [HttpPost("change-password"), Authorize, IgnoreAntiforgeryToken]
     public async Task<ActionResult<ApiResponse>> ChangePassword([FromBody] ChangePasswordRequest request) {
         var result = await sender.Send(new ChangePasswordCommand(request.OldPassword, request.NewPassword));
 
@@ -402,7 +403,7 @@ public sealed class AuthenticateController(
     public sealed record ConfirmEmailRequest(string Email, string ConfirmationCode);
 
     public sealed record DeleteAccountRequest(
-        UserAccountDeleteReason Reason,
+        [Required] UserAccountDeleteReason? Reason,
         string? ExtraMessage,
         string RestorationPassword
     );

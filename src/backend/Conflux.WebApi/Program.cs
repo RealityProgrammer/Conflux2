@@ -2,33 +2,22 @@
 // ReSharper disable VariableHidesOuterVariable
 
 using Conflux.Domain;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
-using Amazon.S3;
-using Conflux.Application.Enums;
 using Conflux.Application.Features.Server;
 using Conflux.Application.FileFormats;
 using Conflux.Application.Options;
 using Conflux.Application.Pipelines;
 using Conflux.Application.Services;
-using Conflux.Application.Services.Implementations;
 using Conflux.Domain.Converters;
 using Conflux.Domain.Entities;
-using Conflux.Domain.Enums;
-using Conflux.Domain.Repositories;
 using Conflux.Infrastructure;
-using Conflux.Infrastructure.Repositories;
-using Conflux.Infrastructure.Services;
 using Conflux.WebApi;
-using Conflux.WebApi.Controllers;
 using Conflux.WebApi.Extensions;
 using Conflux.WebApi.Filters;
-using Conflux.WebApi.GraphQL;
+using Conflux.WebApi.Helpers;
 using Conflux.WebApi.Workers;
 using Conflux.WebApi.Miscs;
 using Conflux.WebApi.Notifications.Conversation;
@@ -39,25 +28,17 @@ using Conflux.WebApi.SignalR;
 using FileSignatures;
 using FileSignatures.Formats;
 using HotChocolate.Execution;
-using HotChocolate.Types.Descriptors;
 using Mapster;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
 using RedLockNet;
 using RedLockNet.SERedis;
 using RedLockNet.SERedis.Configuration;
 using StackExchange.Redis;
 using System.Reflection;
-using System.Security.Claims;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using System.Threading.RateLimiting;
 using UAParser.Extensions;
-using CallingService = Conflux.Infrastructure.Services.CallingService;
-using Error = Conflux.Domain.Error;
 using IOptional = Conflux.Domain.IOptional;
 
 DotNetEnv.Env.TraversePath().Load();
@@ -99,134 +80,16 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(options => {
     options.TokenLifespan = TimeSpan.FromMinutes(30);
 });
 
-var authBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options => {
-    options.TokenValidationParameters = new() {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("Missing configuration of JWT secret."))),
-        ClockSkew = TimeSpan.FromSeconds(30),
-    };
-    
-    options.MapInboundClaims = false;
-
-    options.Events = new() {
-        OnMessageReceived = context => {
-            if (context.Request.Cookies.TryGetValue("X-Access-Token", out var token)) {
-                context.Token = token;
-            }
-            
-            return Task.CompletedTask;
-        },
-        
-        OnTokenValidated = async context => {
-            var sessionService = context.HttpContext.RequestServices.GetRequiredService<ISessionService>();
-            
-            if (!Guid.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out var userId) || !Guid.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sid), out Guid sessionId)) {
-                context.Fail("Invalid token claims.");
-                return;
-            }
-            
-            if (!await sessionService.IsSessionValid(userId, sessionId)) {
-                context.Fail("Session has been revoked or expired.");
-            }
-        },
-    };
-});
-
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .PostConfigure<TimeProvider>((options, timeProvider) => {
-        options.TimeProvider = timeProvider;
-
-        options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, token, parameters) => {
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            var skew = parameters.ClockSkew;
-
-            // not yet valid
-            if (notBefore.HasValue && notBefore.Value > now + skew) {
-                return false;
-            }
-
-            // expired
-            if (expires.HasValue && expires.Value < now - skew) {
-                return false;
-            }
-
-            // valid
-            return true;
-        };
-    });
-
-authBuilder.AddIdentityCookies(config => {
-    config.ApplicationCookie!.Configure(configOptions => {
-        configOptions.LoginPath = "/auth#login";
-        configOptions.LogoutPath = "/api/auth/logout";
-        configOptions.AccessDeniedPath = "/denied";
-    });
-});
-
-builder.Services.AddAuthorization();
+ServiceSetupHelpers.SetupAuthentication(builder);
+ServiceSetupHelpers.SetupAuthorization(builder);
 
 builder.Services.AddAntiforgery(options => {
     options.HeaderName = "X-CSRF-TOKEN";
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 });
 
-// Policies and other security related services.
-builder.Services.AddCors(options => {
-    options.AddPolicy("FrontendPolicy", policy => {
-        var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? throw new InvalidOperationException("Missing configuration of frontend origin at Frontend:Origin.");
-        
-        policy.WithOrigins(frontendOrigin)
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
-    });
-});
-
-builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(PolicyNames.EmailVerified, policy => {
-        policy.RequireAuthenticatedUser();
-        policy.RequireClaim(JwtRegisteredClaimNames.EmailVerified, bool.TrueString);
-    })
-    .AddPolicy(PolicyNames.UserProfileSetup, policy => {
-        policy.RequireAuthenticatedUser();
-        policy.RequireClaim("ProfileSetup", bool.TrueString);
-    });
-
-builder.Services.AddRateLimiter(options => {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-    options.OnRejected = async (context, cancellationToken) => {
-        context.HttpContext.Response.ContentType = "application/json";
-
-        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(Errors.TooManyRequests()), cancellationToken);
-    };
-
-    options.AddPolicy(PolicyNames.CreateServerInvitationLimiter, httpContext => {
-        if (httpContext.User.Identity?.IsAuthenticated != true) {
-            return RateLimitPartition.GetNoLimiter("Unauthorized");
-        }
-
-        string userId =
-            httpContext.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ??
-            httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value!;
-        
-        return RateLimitPartition.GetSlidingWindowLimiter(
-            partitionKey: userId,
-            factory: _ => new() {
-                // allow for 10 invitation create per hour (sliding: 2 per 12 min)
-                PermitLimit = 10,
-                SegmentsPerWindow = 5,
-                Window = TimeSpan.FromHours(1),
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-            }
-        );
-    });
-});
+ServiceSetupHelpers.SetupCors(builder);
+ServiceSetupHelpers.SetupRateLimiters(builder);
 
 // cache related services
 var redisConnectionString = builder.Configuration.GetConnectionString("Valkey") ?? 
@@ -247,32 +110,7 @@ using var redLockFactory = RedLockFactory.Create(new List<RedLockMultiplexer> {
 
 builder.Services.AddSingleton<IDistributedLockFactory>(redLockFactory);
 
-// GraphQL
-// TODO: Implement this: https://chillicream.com/docs/hotchocolate/performance/automatic-persisted-operations
-builder.Services
-    .AddGraphQLServer()
-    .AddConvention<INamingConventions, CSharpEnumNamingConventions>()
-    .AddWebApiTypes()
-    .AddProjections()
-    .AddSorting()
-    .AddAuthorization()
-    .AddFiltering<CustomFilterConvention>()
-    .DisableIntrospection(!isDevelopment)
-    .AddMutationConventions(applyToAllMutations: true)
-    .AddMaxExecutionDepthRule(8)
-    .AddMaxAllowedFieldCycleDepthRule(defaultCycleLimit: 3)
-    .ModifyParserOptions(opt => {
-        opt.MaxAllowedFields = 256;
-        opt.MaxAllowedRecursionDepth = 8;
-        opt.MaxAllowedDirectives = 4;
-    })
-    .ModifyPagingOptions(options => {
-        options.MaxPageSize = 100;
-        options.DefaultPageSize = 20;
-    })
-    .ModifyRequestOptions(options => {
-        options.ExecutionTimeout = TimeSpan.FromSeconds(10);
-    });
+ServiceSetupHelpers.SetupGraphQL(builder);
 
 // general services needed
 TypeAdapterConfig.GlobalSettings.Scan(
@@ -296,7 +134,6 @@ builder.Services.AddSingleton<IFileFormatInspector>(new FileFormatInspector(
         new Wav(),
     ]
 ));
-builder.Services.AddSingleton<IUserIdProvider, JwtUserIdProvider>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMediator(options => {
     options.Assemblies = [
@@ -315,104 +152,41 @@ builder.Services.AddMediator(options => {
     options.ServiceLifetime = ServiceLifetime.Scoped;
 });
 
-builder.Services
-    .AddValidators();
-
-builder.Services
-    .AddSingleton<JoinTracker>()
-    .AddSingleton<IConnectionTracker, ConnectionTracker>()
-    .AddScoped<ITypingIndicatorService, TypingIndicatorService>();
+builder.Services.AddValidators();
 
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => {
-        options.PayloadSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter()
-        );
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.PayloadSerializerOptions.Converters.Add(new OptionalConverterFactory());
+        
+        options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.PayloadSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+        
+        // resolver and stuffs for Optional to not serialize property if has no value
+        var existingResolver = options.PayloadSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+        options.PayloadSerializerOptions.TypeInfoResolver = existingResolver.WithAddedModifier(static typeInfo => {
+            if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
+
+            foreach (var prop in typeInfo.Properties) {
+                Type propType = prop.PropertyType;
+            
+                if (propType.IsGenericType && propType.GetGenericTypeDefinition() == typeof(Conflux.Domain.Optional<>)) {
+                    prop.ShouldSerialize = static (_, value) => value is IOptional { HasValue: true };
+                }
+            }
+        });
     });
 
-// Conflux services.
-builder.Services
-    .AddScoped<ICurrentUserService, CurrentUserService>()
-    .AddScoped<IAccountDeleteCacheService, AccountDeleteCacheService>()
-    .AddScoped<IConversationAuthorizeService, ConversationAuthorizeService>()
-    .AddScoped<IConversationAuthorizeStrategy, DirectConversationAuthorizeStrategy>()
-    .AddScoped<IConversationAuthorizeStrategy, ServerConversationAuthorizeStrategy>()
-    .AddSingleton<ISessionService, SessionService>()
-    .AddScoped<IJwtProvider, JwtProvider>()
-    .AddScoped<IJwtStorage, JwtStorage>()
-    .AddScoped<IServerMemberAuthorizeInfoProvider, ServerMemberAuthorizeInfoProvider>()
-    .AddScoped<IServerMemberAuthorizeInfoCacheService, ServerMemberAuthorizeInfoCacheService>()
-    .AddScoped<IServerDefaultRoleAuthorizeProvider, ServerDefaultRoleAuthorizeProvider>()
-    .AddScoped<IServerRoleVersioningService, ServerRoleVersioningService>()
-    .AddScoped<IConversationMetadataProvider, ConversationMetadataProvider>()
-    .AddSingleton<IEmailQueue, EmailQueue>()
-    .AddSingleton<IEmailSender, EmailSender>()
-    .AddScoped<IAuthMailService, AuthMailService>()
-    .AddScoped<IPresenceCacheService, PresenceCacheService>()
-    .AddScoped<IPresenceService, PresenceService>()
-    .AddScoped<IUnitOfWork, UnitOfWork>()
-    .AddScoped<IDirectConversationProvider, DirectConversationProvider>()
-    .AddScoped<IConversationParticipantsProvider, ConversationParticipantsProvider>()
-    .AddScoped<IServerEmojiCacheService, ServerEmojiCacheService>()
-    .AddScoped<IServerEmojiProvider, ServerEmojiProvider>()
-    .AddScoped<IServerMemberRepository, ServerMemberRepository>()
-    .AddScoped<IUserRepository, UserRepository>()
-    .AddScoped<IFriendRequestRepository, FriendRequestRepository>()
-    .AddScoped<IConversationRepository, ConversationRepository>()
-    .AddScoped<IConversationParticipantRepository, ConversationParticipantRepository>()
-    .AddScoped<IMessageRepository, MessageRepository>()
-    .AddScoped<IMediaItemRepository, MediaItemRepository>()
-    .AddScoped<ICommunityServerRepository, CommunityServerRepository>()
-    .AddScoped<IChannelCategoryRepository, ChannelCategoryRepository>()
-    .AddScoped<IInvitationRepository, InvitationRepository>()
-    .AddScoped<ICommunityServerRoleRepository, CommunityServerRoleRepository>()
-    .AddScoped<IChannelRepository, ChannelRepository>()
-    .AddScoped<IServerModerationLogRepository, ServerModerationLogRepository>()
-    .AddScoped<ICallingService, CallingService>()
-    .AddScoped<IUserAccountDeletionRepository, UserAccountDeletionRepository>()
-    .AddScoped<INotificationRepository, NotificationRepository>()
-    .AddScoped<IEmojiRepository, EmojiRepository>()
-    .AddScoped<IMessageReactionRepository, MessageReactionRepository>()
-    .AddScoped<IMessageReactionBatcher, MessageReactionBatcher>();
-
-// blob service.
-builder.Services.AddSingleton<IAmazonS3>((services) => {
-    var s3Options = services.GetRequiredService<IOptions<S3Options>>().Value;
-    
-    var config = new AmazonS3Config {
-        ServiceURL = s3Options.Endpoint,
-        ForcePathStyle = true,
-        AuthenticationRegion = s3Options.Region,
-        UseHttp = !s3Options.Endpoint.StartsWith("https"),
-    };
-    
-    return new AmazonS3Client(s3Options.AccessKey, s3Options.SecretKey, config);
-});
-
-builder.Services.AddKeyedSingleton<IAmazonS3>("PreSignS3", (services, key) => {
-    var s3Options = services.GetRequiredService<IOptions<S3Options>>().Value;
-    
-    var config = new AmazonS3Config {
-        ServiceURL = s3Options.PreSignEndpoint,
-        ForcePathStyle = true,
-        AuthenticationRegion = s3Options.Region,
-        UseHttp = !s3Options.PreSignEndpoint.StartsWith("https"),
-    };
-    
-    return new AmazonS3Client(s3Options.AccessKey, s3Options.SecretKey, config);
-});
-
-builder.Services
-    .AddSingleton<IBlobStorage, BlobStorage>()
-    .AddSingleton<IUserMediaService, UserMediaService>()
-    .AddSingleton<IServerMediaService, ServerMediaService>()
-    .AddSingleton<IMessageMediaService, MessageMediaService>()
-    .AddSingleton<IEmojiMediaService, EmojiMediaService>();
+ServiceSetupHelpers.SetupHangfire(builder);
+ServiceSetupHelpers.SetupDatabase(builder);
+ServiceSetupHelpers.SetupConfluxServices(builder);
+ServiceSetupHelpers.SetupMediaServices(builder);
 
 // only AddControllersWithViews support for antiforgery for some reason.
 // https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0#antiforgery-with-addcontrollers
 builder.Services.AddControllersWithViews(options => {
-    options.Filters.Add<AntiforgeryValidationFilter>();
+    options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+    options.Filters.Add<AntiforgeryResponseFilter>(order: -2001);   // IOrderedFilter doesn't work for some reason
     options.ModelBinderProviders.Insert(0, new OptionalModelBinderProvider());
     options.ModelMetadataDetailsProviders.Add(new OptionalValidationMetadataProvider());
 }).AddJsonOptions(options => {
@@ -424,7 +198,7 @@ builder.Services.AddControllersWithViews(options => {
     options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
     
-    // resolver and stuffs for Optional to not serialize stuffs (no idea if it works)
+    // resolver and stuffs for Optional to not serialize property if has no value
     var existingResolver = options.JsonSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
     options.JsonSerializerOptions.TypeInfoResolver = existingResolver.WithAddedModifier(static typeInfo => {
         if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
@@ -453,26 +227,7 @@ builder.Services.AddControllersWithViews(options => {
     };
 });
 
-builder.Services.AddOpenApi(options => {
-    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2;
-    
-    options.AddSchemaTransformer<OpenApiSchemaTransformer>();
-    options.AddDocumentTransformer<OpenApiDocumentTransformer>();
-});
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options => {
-    options.SchemaFilter<OptionalSchemaFilter>();
-    
-    options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme {
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "JWT Authorization header using the Bearer scheme.",
-    });
-    options.AddSecurityRequirement(document => new() {
-        [new("bearer", document)] = []
-    });
-});
+ServiceSetupHelpers.SetupOpenApiAndSwagger(builder);
 
 // enable http logging in dev environment.
 if (isDevelopment) {
@@ -481,25 +236,12 @@ if (isDevelopment) {
     });
 }
 
-// Database related services.
-builder.Services.AddSingleton<CreateTimestampInterceptor>();
-
-builder.Services.AddDbContextFactory<ApplicationDbContext>((services, options) => {
-    var createTimestampInterceptor = services.GetRequiredService<CreateTimestampInterceptor>();
-    
-    options
-        .UseNpgsql(builder.Configuration.GetConnectionString("Database"), options => {
-            options.MigrationsAssembly("Conflux.Infrastructure");
-        })
-        .AddInterceptors(createTimestampInterceptor);
-});
-
 // jobs/workers
+builder.Services.AddScoped<DailyPurgeJob>();
+
 builder.Services
     .AddHostedService<CallCleanupWorker>()
-    .AddHostedService<EmailBackgroundWorker>()
     .AddHostedService<ConnectionCleanupWorker>()
-    .AddHostedService<DailyPurgeWorker>()
     .AddHostedService<MessageReactionSynchronizeWorker>();
 
 var app = builder.Build();
@@ -549,6 +291,8 @@ app.MapNitroApp().WithOptions(options => {
 app.MapHub<GatewayHub>("/hub");
 
 await ExecuteDatabaseMigration();
+
+ApplicationSetupHelpers.AddRecurringJobs(app);
 
 app.Run();
 return;

@@ -16,7 +16,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task CreateRole_NoIdempotencyKey_ReturnsExpectedResponse() {
+    public async Task CreateRole_MissingIdempotencyKey_ReturnsExpectedResponse() {
         var clients = await QuickSetupUserClients(0);
         var serverDto = await CreateServer(clients[0]);
 
@@ -32,21 +32,20 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task CreateRole_Idempotency_OnlyStoresOnce() {
+    public async Task CreateRole_Idempotency_OnlyCreatesOnce() {
         var clients = await QuickSetupUserClients(0);
         var serverDto = await CreateServer(clients[0]);
 
         string idempotencyKey = Guid.NewGuid().ToString();
 
-        try {
+        await new Func<Task>(async () => {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"api/communities/{serverDto.Id}/roles");
             request.Content = JsonContent.Create(new RoleController.CreateRoleRequest("Role01"), options: DefaultSerializerOptions);
             request.Headers.Add(ResponseDropSimulatingMiddleware.HeaderName, "1");
             SetIdempotencyKey(request, idempotencyKey);
-            
+
             await clients[0].SendAsync(request);
-        } catch (HttpRequestException) {
-        }
+        }).Should().ThrowAsync<HttpRequestException>();
         
         // resend
         {

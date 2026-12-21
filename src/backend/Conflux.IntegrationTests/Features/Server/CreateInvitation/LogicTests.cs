@@ -8,7 +8,7 @@ namespace Conflux.IntegrationTests.Features.Server.CreateInvitation;
 
 public sealed class LogicTests : IntegrationTestsBase {
     [Test]
-    public async Task CreateInvitation_NoServer_Returns400() {
+    public async Task CreateInvitation_NoServer_Returns404() {
         var client = Factory.CreateClient();
         await QuickSetupUser(client, 1);
         await SetAntiforgeryToken(client);

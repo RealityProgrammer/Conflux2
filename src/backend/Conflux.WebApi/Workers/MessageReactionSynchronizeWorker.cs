@@ -4,7 +4,7 @@ namespace Conflux.WebApi.Workers;
 
 internal sealed class MessageReactionSynchronizeWorker(
     IServiceScopeFactory scopeFactory,
-    ILogger<DailyPurgeWorker> logger
+    ILogger<MessageReactionSynchronizeWorker> logger
 ) : BackgroundService {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
         logger.LogInformation("Started.");

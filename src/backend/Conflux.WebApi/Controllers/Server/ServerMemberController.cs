@@ -12,7 +12,7 @@ namespace Conflux.WebApi.Controllers.Server;
 public class ServerMemberController(
     ISender sender
 ) : ControllerBase {
-    [HttpPatch("{userId:guid}/roles"), ValidateAntiForgeryToken]
+    [HttpPatch("{userId:guid}/roles")]
     public async Task<ActionResult<ApiResponse>> UpdateMemberRoles(
         Guid serverId,
         Guid userId,

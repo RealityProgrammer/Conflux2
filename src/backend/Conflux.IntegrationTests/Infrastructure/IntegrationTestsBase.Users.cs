@@ -1,16 +1,21 @@
+using Conflux.Application.Dto;
 using Conflux.Application.Services;
+using Conflux.Domain.Enums;
 using Conflux.WebApi;
 using Conflux.WebApi.Controllers;
+using Conflux.WebApi.Dto;
+using HotChocolate;
 using Microsoft.IdentityModel.Tokens;
 using NSubstitute;
 using System.Collections.Concurrent;
+using System.Globalization;
 
 namespace Conflux.IntegrationTests.Infrastructure;
 
 partial class IntegrationTestsBase {
     private readonly ConcurrentDictionary<int, TestUser> _users = new();
     
-    private static string GeneratePassword() => $"Password1!{Guid.NewGuid():N}";
+    private static string GeneratePassword() => $"IntegrationTest_{Guid.NewGuid():D}";
     
     private string GetUserEmail(int index) => $"{GetIsolatedName($"user{index}")}@example.com";
     
@@ -106,7 +111,7 @@ partial class IntegrationTestsBase {
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    protected async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
+    private async Task SetUserInitialProfile(HttpClient client, string userName, string? displayName = null) {
         bool hasAntiforgeryToken = client.DefaultRequestHeaders.Contains("X-CSRF-TOKEN");
 
         if (!hasAntiforgeryToken) {
@@ -158,5 +163,92 @@ partial class IntegrationTestsBase {
         }
 
         return clients!;
+    }
+
+    protected static async Task UpdateUserProfile(
+        HttpClient client,
+        Optional<string> displayName = default,
+        Optional<string> pronouns = default,
+        Optional<string> biography = default,
+        Optional<PresenceStatus> presenceStatus = default,
+        Optional<UploadFile?> avatar = default,
+        Optional<UploadFile?> banner = default
+    ) {
+        await SetAntiforgeryToken(client);
+        
+        using MultipartFormDataContent formContent = new MultipartFormDataContent();
+
+        if (displayName.HasValue) {
+            formContent.Add(new StringContent(displayName.Value), "displayName");
+        }
+
+        if (pronouns.HasValue) {
+            formContent.Add(new StringContent(pronouns.Value), "pronouns");
+        }
+
+        if (biography.HasValue) {
+            formContent.Add(new StringContent(biography.Value), "biography");
+        }
+
+        if (presenceStatus.HasValue) {
+            formContent.Add(new StringContent(presenceStatus.Value.ToString()), "manualPresenceStatus");
+        }
+        
+        if (avatar.HasValue) {
+            if (avatar.Value is { } file) {
+                formContent.Add(new StringContent(nameof(FileOperationType.Set)), "Avatar.Type");
+                formContent.Add(new StreamContent(file.Stream), "Avatar.File", file.FileName);
+            } else {
+                formContent.Add(new StringContent(nameof(FileOperationType.Delete)), "Avatar.Type");
+            }
+        } else {
+            formContent.Add(new StringContent(nameof(FileOperationType.NoMod)), "Avatar.Type");
+        }
+
+        if (banner.HasValue) {
+            if (banner.Value is { } file) {
+                formContent.Add(new StringContent(nameof(FileOperationType.Set)), "Banner.Type");
+                formContent.Add(new StreamContent(file.Stream), "Banner.File", file.FileName);
+            } else {
+                formContent.Add(new StringContent(nameof(FileOperationType.Delete)), "Banner.Type");
+            }
+        } else {
+            formContent.Add(new StringContent(nameof(FileOperationType.NoMod)), "Banner.Type");
+        }
+        
+        using var response = await client.PatchAsync("api/users/me/profile", formContent);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected static async Task DeleteAccount(HttpClient client, AuthenticateController.DeleteAccountRequest? request = null) {
+        await SetAntiforgeryToken(client);
+        
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "api/auth/delete-account");
+        SetIdempotencyKey(httpRequest);
+        httpRequest.Content = JsonContent.Create(
+            request ?? new(UserAccountDeleteReason.Other, "Test", Guid.NewGuid().ToString()), 
+            options: DefaultSerializerOptions
+        );
+        
+        using var response = await client.SendAsync(httpRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    protected async Task<string> ForgotPassword(HttpClient client, string email) {
+        await SetAntiforgeryToken(client);
+        
+        using var response = await client.PostAsJsonAsync(
+            "api/auth/forgot-password", 
+            new AuthenticateController.ForgotPasswordRequest(email),
+            DefaultSerializerOptions
+        );
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return GlobalFactory.AuthMailServiceMock.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(IAuthMailService.SendPasswordResetEmail))
+            .Where(c => c.GetArguments()[0] as string == email)
+            .Select(c => (string)c.GetArguments()[1]!)
+            .Last();
     }
 }

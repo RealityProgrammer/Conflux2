@@ -159,6 +159,15 @@ internal sealed class UserMediaService(
         return Result<Image>.Success(imageFormat);
     }
 
+    public async Task Purge(Guid userId, CancellationToken cancellationToken = default) {
+        await blobStorage.DeleteRange([
+            GetAvatarKey(userId),
+            GetAvatarBackupKey(userId),
+            GetBannerKey(userId),
+            GetBannerBackupKey(userId),
+        ], cancellationToken);
+    }
+
     public async Task Purge(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken = default) {
         if (userIds.Count == 0) return;
         
@@ -166,7 +175,7 @@ internal sealed class UserMediaService(
             GetAvatarKey(userId),
             GetAvatarBackupKey(userId),
             GetBannerKey(userId),
-            GetBannerBackupKey(userId)
+            GetBannerBackupKey(userId),
         });
         
         await blobStorage.DeleteRange(allKeys, cancellationToken);

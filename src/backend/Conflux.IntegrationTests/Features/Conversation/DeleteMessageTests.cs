@@ -1,4 +1,5 @@
 using Conflux.Application.Dto;
+using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.IntegrationTests.Infrastructure;
 using Conflux.WebApi;
@@ -6,20 +7,24 @@ using Conflux.WebApi.Notifications.Conversation;
 using Conflux.WebApi.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 
 namespace Conflux.IntegrationTests.Features.Conversation;
 
 public sealed class DeleteMessageTests : IntegrationTestsBase {
     [Test]
     public async Task DeleteMessage_NoConversation_Returns404() {
+        // setup user
         var client = Factory.CreateClient();
 
         await QuickSetupUser(client, 1);
-        
         await SetAntiforgeryToken(client);
         
-        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{Guid.Empty}/messages/{Guid.Empty}");
-        using var response = await client.SendAsync(request);
+        // act
+        using var response = await client.DeleteAsync($"api/conversations/{Guid.Empty}/messages/{Guid.Empty}");
+        
+        // assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
@@ -35,9 +40,10 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         
         await SetAntiforgeryToken(client1);
         
-        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{conversationId}/messages/{Guid.Empty}");
-        using var response = await client1.SendAsync(request);
+        // act
+        using var response = await client1.DeleteAsync($"api/conversations/{conversationId}/messages/{Guid.Empty}");
 
+        // assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         
         var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
@@ -55,7 +61,7 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageDeletedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
+        user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageDeleted), @event => {
             eventReceived.TrySetResult(@event);
         });
 
@@ -64,9 +70,10 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
 
         var message = await SendMessage(client1, conversationId, body: "Hello world");
         
-        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{conversationId}/messages/{message.Id}");
-        using var response = await client2.SendAsync(request);
+        // act
+        using var response = await client2.DeleteAsync($"api/conversations/{conversationId}/messages/{message.Id}");
 
+        // assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         
         Func<Task<MessageDeletedEvent>> task = () => eventReceived.Task;
@@ -81,30 +88,44 @@ public sealed class DeleteMessageTests : IntegrationTestsBase {
         await using var user2Hub = BuildHubConnection(client2);
         
         TaskCompletionSource<MessageDeletedEvent> eventReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageEdited), @event => {
+        user2Hub.On<MessageDeletedEvent>(nameof(IConfluxClient.MessageDeleted), @event => {
             eventReceived.TrySetResult(@event);
         });
         
         await StartHubConnection(user2Hub, client2);
         await user2Hub.InvokeAsync(nameof(GatewayHub.JoinConversation), conversationId);
 
-        var message = await SendMessage(client1, conversationId, body: "Hello world");
+        await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Conflux.IntegrationTests.Resources.128x128.png");
+        stream.Should().NotBeNull();
         
-        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{conversationId}/messages/{message.Id}");
-        using var response = await client1.SendAsync(request);
+        var message = await SendMessage(client1, conversationId, body: "Hello world", attachments: new List<UploadFile> {
+            new("attachment.png", stream),
+        });
+        
+        // act
+        using var response = await client1.DeleteAsync($"api/conversations/{conversationId}/messages/{message.Id}");
 
+        // assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         
+        // broadcast
         Func<Task<MessageDeletedEvent>> task = () => eventReceived.Task;
-        await task.Should().NotCompleteWithinAsync(3.Seconds(), "DeleteMessage should broadcast MessageDeleted");
+        await task.Should().CompleteWithinAsync(3.Seconds(), "DeleteMessage should broadcast MessageDeleted");
 
+        // database values
         await using var dbContext = await CreateDbContext();
         
         var messageEntity = await dbContext.Messages
-            .Where(c => c.Id == message.Id)
+            .Where(m => m.Id == message.Id)
             .Include(m => m.Attachments)
             .SingleAsync();
 
-        messageEntity.DeletedAt.Should().NotBeNull();
+        messageEntity.DeletedAt.Should().NotBeNull();   // soft-deletion
+        
+        // attachment existence
+        IMessageMediaService messageMediaService = Factory.Services.GetRequiredService<IMessageMediaService>();
+        var singleAttachment = messageEntity.Attachments.Should().ContainSingle().Which;
+        
+        (await messageMediaService.HasAttachment(singleAttachment.Id)).Should().BeTrue("DeleteMessage should not delete attachment object (soft-deletion)");
     }
 }

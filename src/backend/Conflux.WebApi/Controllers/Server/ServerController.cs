@@ -21,7 +21,7 @@ public sealed class ServerController(
     IMediator mediator,
     IServerMediaService serverMediaService
 ) : ControllerBase {
-    [HttpPost, Idempotent(45), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(45)]
     public async Task<ActionResult<ApiResponse<ServerIdentityDto>>> CreateCommunityServer([FromForm] CreateServerRequest serverRequest) {
         await using var stream = serverRequest.Avatar?.OpenReadStream();
         var result = await mediator.Send(new CreateServerCommand(serverRequest.Name, stream));
@@ -95,7 +95,7 @@ public sealed class ServerController(
         };
     }
 
-    [HttpDelete("{serverId:guid}"), ValidateAntiForgeryToken]
+    [HttpDelete("{serverId:guid}")]
     public async Task<ActionResult<ApiResponse>> LeaveServer(Guid serverId) {
         var result = await mediator.Send(new LeaveServerCommand(serverId));
         

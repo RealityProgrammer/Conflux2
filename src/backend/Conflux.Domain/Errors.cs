@@ -150,4 +150,7 @@ public static class Errors {
 
     public static Error MessageUniqueReactionLimit(int count) =>
         new(nameof(MessageUniqueReactionLimit), $"Message has hit unique reaction limit ({count}).");
+    
+    public static Error InvalidResetPasswordToken() => 
+        new(nameof(InvalidResetPasswordToken), "Invalid reset password token.");
 }

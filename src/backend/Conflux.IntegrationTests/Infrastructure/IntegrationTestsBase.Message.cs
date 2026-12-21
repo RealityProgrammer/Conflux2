@@ -44,6 +44,14 @@ partial class IntegrationTestsBase {
         return apiResponse.Data;
     }
 
+    protected static async Task DeleteMessage(HttpClient client, Guid conversationId, Guid messageId) {
+        await SetAntiforgeryToken(client);
+        
+        using var response = await client.DeleteAsync($"api/conversations/{conversationId}/messages/{messageId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     protected static async Task<TimelineMessageDto> PinMessage(HttpClient client, Guid conversationId, Guid messageId) {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/conversations/{conversationId}/messages/{messageId}/pin");
         SetIdempotencyKey(request);

@@ -7,6 +7,7 @@
     </PropertyGroup>
     
     <ItemGroup>
+        <PackageReference Include="Bogus" Version="35.6.5" />
         <PackageReference Include="JetBrains.dotCover.Framework" Version="1.0.2" />
         <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
@@ -16,7 +17,7 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="TUnit.Core" Version="1.92.1" />
+        <PackageReference Include="TUnit.Core" Version="1.95.9" />
     </ItemGroup>
     
     <ItemGroup>

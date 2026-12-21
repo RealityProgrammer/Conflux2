@@ -11,19 +11,6 @@ namespace Conflux.IntegrationTests.Features.Identity;
 
 public sealed class EmailConfirmationTests : IntegrationTestsBase {
     [Test]
-    public async Task ConfirmEmail_Unauthorized_AllowThrough() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsJsonAsync(
-            "api/auth/confirm-email", 
-            new AuthenticateController.ConfirmEmailRequest("", ""), 
-            DefaultSerializerOptions
-        );
-        
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
     public async Task ConfirmEmail_NonExistingEmail_Returns400AndInvalidCredentialsError() {
         var client = Factory.CreateClient();
 
@@ -114,15 +101,6 @@ public sealed class EmailConfirmationTests : IntegrationTestsBase {
         );
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    [Test]
-    public async Task ResendConfirmEmail_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsync( "api/auth/resend-confirm-email", null);
-        
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Test]

@@ -128,4 +128,50 @@ partial class IntegrationTestsBase {
 
         return response.Data;
     }
+    
+    protected static async Task<ChannelCategoryIdentityDto> CreateChannelCategory(
+        HttpClient client, 
+        Guid serverId, 
+        ChannelCategoryController.CreateChannelCategoryRequest request
+    ) {
+        await SetAntiforgeryToken(client);
+        
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/communities/{serverId}/channel-categories");
+        SetIdempotencyKey(httpRequest);
+        httpRequest.Content = JsonContent.Create(request, options: DefaultSerializerOptions);
+        
+        using var response = await client.SendAsync(httpRequest);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<ChannelCategoryIdentityDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+
+        return apiResponse.Data;
+    }
+
+    protected static async Task<ServerChannelIdentityDto> CreateChannel(
+        HttpClient client, 
+        Guid serverId, 
+        ChannelController.CreateChannelRequest request
+    ) {
+        await SetAntiforgeryToken(client);
+        
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/communities/{serverId}/channels");
+        SetIdempotencyKey(httpRequest);
+        httpRequest.Content = JsonContent.Create(request, options: DefaultSerializerOptions);
+        
+        using var response = await client.SendAsync(httpRequest);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<ServerChannelIdentityDto>>(DefaultSerializerOptions);
+        apiResponse.Should().NotBeNull();
+        apiResponse.Error.Code.Should().BeNullOrEmpty();
+        apiResponse.Data.Should().NotBeNull();
+
+        return apiResponse.Data;
+    }
 }

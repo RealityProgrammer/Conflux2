@@ -25,7 +25,7 @@ public sealed class MappingConfiguration : IRegister {
         config.NewConfig<ApplicationUser, UserIdentityProfileDto>();
 
         config.NewConfig<Channel, ServerChannelIdentityDto>()
-            .Map(d => d.ChannelType, s => s.Type)
-            .Map(d => d.CategoryId, s => s.ChannelCategoryId);
+            .Map(d => d.CategoryId, s => s.ChannelCategoryId)
+            .Map(d => d.ChannelType, s => s.Type);
     }
 }

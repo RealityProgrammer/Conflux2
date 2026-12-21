@@ -13,7 +13,7 @@ namespace Conflux.IntegrationTests.Features.Server.UpdateRole;
 
 public sealed class LogicTests : IntegrationTestsBase {
     [Test]
-    public async Task UpdateRole_NonExistingRole_Returns400() {
+    public async Task UpdateRole_NoRole_Returns404() {
         var clients = await QuickSetupUserClients(0);
         var serverDto = await CreateServer(clients[0]);
         

@@ -125,6 +125,9 @@ file sealed class FaultyUserRepository(
     public Task<Result<PresenceStatus>> GetManualPresenceStatus(Guid userId, CancellationToken cancellationToken = default) =>
         inner.GetManualPresenceStatus(userId, cancellationToken);
 
+    public Task<bool> AnonymizeUser(Guid userId, CancellationToken cancellationToken = default) =>
+        inner.AnonymizeUser(userId, cancellationToken);
+
     public Task<int> AnonymizeUsers(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken = default) =>
         inner.AnonymizeUsers(userIds, cancellationToken);
 }

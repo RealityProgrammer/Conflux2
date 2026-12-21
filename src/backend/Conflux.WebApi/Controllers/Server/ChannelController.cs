@@ -13,7 +13,7 @@ namespace Conflux.WebApi.Controllers.Server;
 [ApiController, Route("api/communities/{serverId:guid}/channels")]
 [Authorize(Policy = PolicyNames.EmailVerified), Authorize(Policy = PolicyNames.UserProfileSetup)]
 public sealed class ChannelController(ISender sender) : ControllerBase {
-    [HttpGet("{channelId:guid}"), ValidateAntiForgeryToken]
+    [HttpGet("{channelId:guid}")]
     public async Task<ActionResult<ApiResponse<ChannelDetailsDto>>> GetSummary(Guid serverId, Guid channelId) {
         var idClaim = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 
@@ -33,7 +33,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
         };
     }
     
-    [HttpPost, Idempotent(15), ValidateAntiForgeryToken]
+    [HttpPost, Idempotent(15)]
     public async Task<ActionResult<ApiResponse<ServerChannelIdentityDto>>> CreateChannel(
         Guid serverId,
         [FromBody] CreateChannelRequest request
@@ -41,7 +41,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
         var result = await sender.Send(new CreateServerChannelCommand(
             serverId, 
             request.Name, 
-            request.Type, 
+            request.Type!.Value, 
             request.CategoryId
         ));
         
@@ -52,11 +52,12 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
         return result.Error.Code switch {
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
     
-    [HttpDelete("{channelId:guid}"), ValidateAntiForgeryToken]
+    [HttpDelete("{channelId:guid}")]
     public async Task<ActionResult> DeleteChannel(Guid serverId, Guid channelId) {
         var result = await sender.Send(new DeleteServerChannelCommand(serverId, channelId));
         
@@ -73,7 +74,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
     
     public sealed record CreateChannelRequest(
         string Name,
-        ChannelType Type,
+        [Required] ChannelType? Type,
         Guid? CategoryId
     );
 }

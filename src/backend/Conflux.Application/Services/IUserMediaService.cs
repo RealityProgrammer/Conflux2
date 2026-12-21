@@ -23,5 +23,6 @@ public interface IUserMediaService {
     string GetAvatarPreSignedUrl(Guid userId, TimeSpan expireIn);
     string GetBannerPreSignedUrl(Guid userId, TimeSpan expireIn);
     
+    Task Purge(Guid userId, CancellationToken cancellationToken = default);
     Task Purge(IReadOnlyList<Guid> userIds, CancellationToken cancellationToken = default);
 }

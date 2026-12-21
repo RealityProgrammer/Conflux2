@@ -130,7 +130,7 @@ public sealed class LogicTests : IntegrationTestsBase {
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+        var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>(DefaultSerializerOptions);
         apiResponse.Should().NotBeNull();
         apiResponse.Error.Code.Should().Be(nameof(Errors.Forbidden));
         apiResponse.Error.Message.Should().Contain("authorize level").And.Contain("greater");
@@ -200,7 +200,7 @@ public sealed class LogicTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task UpdateMemberRoles_NonMember_Returns400() {
+    public async Task UpdateMemberRoles_NonMember_Returns404() {
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         

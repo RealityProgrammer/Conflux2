@@ -1,5 +1,6 @@
 using Conflux.Application.Services;
 using Conflux.Domain;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conflux.Application.Features.Identity;
 
-public sealed record RestoreAccountCommand(string Password) : ICommand<Result>, IAllowDeletingAccount;
+public sealed record RestoreAccountCommand(string RestorationPassword) : ICommand<Result>, IAllowDeletingAccount;
 
 public sealed class RestoreAccountHandler(
     ICurrentUserService currentUserService,
@@ -37,7 +38,7 @@ public sealed class RestoreAccountHandler(
         // check for grace-period time
         var utcNow = timeProvider.GetUtcNow();
 
-        if (utcNow >= deletion.CreatedAt + TimeSpan.FromDays(14)) {
+        if (utcNow >= deletion.CreatedAt + UserAccountDeletion.GracePeriodDuration) {
             return Errors.AccountExpired();
         }
         
@@ -45,11 +46,13 @@ public sealed class RestoreAccountHandler(
         var verificationResult = passwordHasher.VerifyHashedPassword(
             new(), 
             deletion.RestorationPasswordHash ?? string.Empty, 
-            command.Password
+            command.RestorationPassword
         );
         
         if (verificationResult == PasswordVerificationResult.Failed) {
-            return Errors.InvalidCredentials();
+            return Errors.ValidationErrorsOccurred(new() {
+                [nameof(RestoreAccountCommand.RestorationPassword)] = ["Incorrect password."],
+            });
         }
 
         deletion.Status = UserAccountDeleteStatus.Canceled;

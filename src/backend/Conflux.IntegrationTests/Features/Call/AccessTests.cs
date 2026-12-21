@@ -14,7 +14,7 @@ public sealed class AccessTests : IntegrationTestsBase {
     
     [Test]
     [MethodDataSource(typeof(AccessTests), nameof(MethodAndUrlArguments))]
-    public async Task ConversationMessageEndpoints_Unauthorized_Returns401(HttpMethod method, string url) {
+    public async Task CallEndpoints_Unauthorized_Returns401(HttpMethod method, string url) {
         var client = Factory.CreateClient();
         
         using var request = new HttpRequestMessage(method, url);
@@ -25,7 +25,7 @@ public sealed class AccessTests : IntegrationTestsBase {
     
     [Test]
     [MethodDataSource(typeof(AccessTests), nameof(MethodAndUrlArguments))]
-    public async Task ConversationMessageEndpoints_UnverifiedAccount_Returns403(HttpMethod method, string url) {
+    public async Task CallEndpoints_UnverifiedAccount_Returns403(HttpMethod method, string url) {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, 1);

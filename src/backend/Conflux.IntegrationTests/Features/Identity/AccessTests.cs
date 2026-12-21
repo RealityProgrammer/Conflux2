@@ -14,7 +14,7 @@ public sealed class AccessTests : IntegrationTestsBase {
         yield return () => (HttpMethod.Post, "api/auth/change-password");
         yield return () => (HttpMethod.Get, "api/auth/sessions");
         yield return () => (HttpMethod.Delete, $"api/auth/sessions/{Guid.Empty}");
-        yield return () => (HttpMethod.Delete, $"api/auth/sessions/others");
+        yield return () => (HttpMethod.Delete, "api/auth/sessions/others");
     }
 
     [Test]
@@ -23,6 +23,11 @@ public sealed class AccessTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         using var request = new HttpRequestMessage(method, url);
+
+        if (method.Method == "POST") {
+            request.Content = JsonContent.Create(new { }, options: DefaultSerializerOptions);
+        }
+        
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);

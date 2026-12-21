@@ -4,27 +4,15 @@ namespace Conflux.IntegrationTests.Features.Identity;
 
 public class LogoutTests : IntegrationTestsBase {
     [Test]
-    public async Task Logout_Unauthorized_Returns401() {
-        var client = Factory.CreateClient();
-
-        using var response = await client.PostAsync("api/auth/logout", null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Test]
     public async Task Logout_Authorized_Succeeds() {
         var client = Factory.CreateClient();
 
         await CreateAndAuthenticateUser(client, 1);
 
-        using var healthcheckResponse1 = await client.GetAsync("api/auth-healthcheck");
-        healthcheckResponse1.StatusCode.Should().Be(HttpStatusCode.OK);
-
         using var logoutResponse = await client.PostAsync("api/auth/logout", null);
         logoutResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        using var healthcheckResponse2 = await client.GetAsync("api/auth-healthcheck");
-        healthcheckResponse2.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var healthcheckResponse = await client.GetAsync("api/auth-healthcheck");
+        healthcheckResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

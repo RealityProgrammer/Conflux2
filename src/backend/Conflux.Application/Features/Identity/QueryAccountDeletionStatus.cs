@@ -1,6 +1,7 @@
 using Conflux.Application.Services;
 using Conflux.Domain;
 using Conflux.Domain.Dto;
+using Conflux.Domain.Entities;
 using Conflux.Domain.Enums;
 using Conflux.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,7 @@ public sealed class QueryAccountDeletionStatusHandler(
 
         return Result<AccountDeletionStatusDto>.Success(new(
             deletion.CreatedAt,
-            deletion.CreatedAt + TimeSpan.FromDays(14),
+            deletion.CreatedAt + UserAccountDeletion.GracePeriodDuration,
             deletion.Reason,
             deletion.ExtraMessage
         ));

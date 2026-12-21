@@ -3,6 +3,8 @@ using Conflux.Domain.Enums;
 namespace Conflux.Domain.Entities;
 
 public class UserAccountDeletion : IHasCreatedAt {
+    public static TimeSpan GracePeriodDuration { get; } = TimeSpan.FromDays(14);
+    
     public Guid Id { get; set; }
     
     public UserAccountDeleteReason Reason { get; set; }
