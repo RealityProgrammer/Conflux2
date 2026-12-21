@@ -9,7 +9,7 @@ namespace Conflux.IntegrationTests.Features.Server;
 
 public sealed class LeaveServerTests : IntegrationTestsBase {
     [Test]
-    public async Task LeaveServer_NoServer_Returns400() {
+    public async Task LeaveServer_NoServer_Returns404() {
         var clients = await QuickSetupUserClients(0);
         await SetAntiforgeryToken(clients[0]);
 
@@ -18,7 +18,7 @@ public sealed class LeaveServerTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task LeaveServer_NotJoinedServer_Returns400() {
+    public async Task LeaveServer_NotJoinedServer_Returns404() {
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         

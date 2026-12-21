@@ -41,7 +41,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
         var result = await sender.Send(new CreateServerChannelCommand(
             serverId, 
             request.Name, 
-            request.Type, 
+            request.Type!.Value, 
             request.CategoryId
         ));
         
@@ -52,6 +52,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
         return result.Error.Code switch {
             nameof(Errors.Forbidden) => StatusCode(StatusCodes.Status403Forbidden, new ApiResponse(result.Error)),
             nameof(Errors.ValidationErrorsOccurred) => BadRequest(new ApiResponse(result.Error)),
+            nameof(Errors.ResourceNotFound) => NotFound(new ApiResponse(result.Error)),
             _ => StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse(result.Error)),
         };
     }
@@ -73,7 +74,7 @@ public sealed class ChannelController(ISender sender) : ControllerBase {
     
     public sealed record CreateChannelRequest(
         string Name,
-        ChannelType Type,
+        [Required] ChannelType? Type,
         Guid? CategoryId
     );
 }

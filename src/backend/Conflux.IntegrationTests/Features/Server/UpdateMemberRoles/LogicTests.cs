@@ -200,7 +200,7 @@ public sealed class LogicTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task UpdateMemberRoles_NonMember_Returns400() {
+    public async Task UpdateMemberRoles_NonMember_Returns404() {
         var clients = await QuickSetupUserClients(0, 1);
         var serverDto = await CreateServer(clients[0]);
         

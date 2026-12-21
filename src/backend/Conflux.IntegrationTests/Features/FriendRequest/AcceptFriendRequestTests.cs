@@ -10,7 +10,7 @@ namespace Conflux.IntegrationTests.Features.FriendRequest;
 
 public sealed class AcceptFriendRequestTests : IntegrationTestsBase {
     [Test]
-    public async Task AcceptFriendRequest_NoFriendRequest_Returns400() {
+    public async Task AcceptFriendRequest_NoFriendRequest_Returns404() {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1);

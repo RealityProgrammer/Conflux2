@@ -16,6 +16,7 @@ public sealed class AntiforgeryTokenTests : IntegrationTestsBase {
     public async Task IdentityEndpoints_MissingAntiforgeryToken_Returns401(HttpMethod method, string url) {
         var client = Factory.CreateClient();
         await QuickSetupUser(client, 0);
+        RemoveAntiforgeryToken(client);
     
         using var request = new HttpRequestMessage(method, url);
         using var response = await client.SendAsync(request);

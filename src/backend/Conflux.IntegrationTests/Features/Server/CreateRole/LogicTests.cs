@@ -13,7 +13,7 @@ namespace Conflux.IntegrationTests.Features.Server.CreateRole;
 
 public sealed class LogicTests : IntegrationTestsBase {
     [Test]
-    public async Task CreateRole_NoServer_Returns400() {
+    public async Task CreateRole_NoServer_Returns404() {
         var clients = await QuickSetupUserClients(0);
         await SetAntiforgeryToken(clients[0]);
         

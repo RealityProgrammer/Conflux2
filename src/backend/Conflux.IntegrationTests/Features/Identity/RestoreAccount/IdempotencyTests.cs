@@ -45,7 +45,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
     
     [Test]
-    public async Task RestoreAccount_Idempotency_OnlyStoresOnce() {
+    public async Task RestoreAccount_Idempotency_OnlyUpdatesOnce() {
         var utcNow = FakeTimeProvider.GetUtcNow();
         
         var client = Factory.CreateClient();

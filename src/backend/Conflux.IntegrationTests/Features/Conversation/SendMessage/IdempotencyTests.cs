@@ -40,7 +40,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task SendMessage_Idempotency_OnlyStoresOnce() {
+    public async Task SendMessage_Idempotency_OnlyCreatesOnce() {
         (HttpClient client1, _, Guid conversationId) = await QuickSetupDirectConversationScenario();
         
         string idempotencyKey = Guid.NewGuid().ToString();

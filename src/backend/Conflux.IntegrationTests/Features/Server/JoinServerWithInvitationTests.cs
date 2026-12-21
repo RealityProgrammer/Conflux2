@@ -12,7 +12,7 @@ namespace Conflux.IntegrationTests.Features.Server;
 
 public sealed class JoinServerWithInvitationTests : IntegrationTestsBase {
     [Test]
-    public async Task JoinServerWithInvitation_NoInvitation_Returns400() {
+    public async Task JoinServerWithInvitation_NoInvitation_Returns404() {
         var clients = await QuickSetupUserClients(0);
         
         await SetAntiforgeryToken(clients[0]);

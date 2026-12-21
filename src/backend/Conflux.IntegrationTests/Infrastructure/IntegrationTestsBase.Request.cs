@@ -18,6 +18,12 @@ partial class IntegrationTestsBase {
     protected static void RemoveAntiforgeryToken(HttpClient client) {
         client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
     }
+
+    protected static void RemoveAntiforgeryToken(IEnumerable<HttpClient> clients) {
+        foreach (var client in clients) {
+            RemoveAntiforgeryToken(client);
+        }
+    }
     
     protected static void SetIdempotencyKey(HttpRequestMessage request, string? value = null) {
         request.Headers.Add("Idempotency-Key", value ?? Guid.NewGuid().ToString());

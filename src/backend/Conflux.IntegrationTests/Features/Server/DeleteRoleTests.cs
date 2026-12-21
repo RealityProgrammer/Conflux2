@@ -12,7 +12,7 @@ namespace Conflux.IntegrationTests.Features.Server;
 
 public sealed class DeleteRoleTests : IntegrationTestsBase {
     [Test]
-    public async Task DeleteRole_NonExistingRole_Returns400() {
+    public async Task DeleteRole_NoRole_Returns404() {
         // setup owner, member, role, event listener
         var clients = await QuickSetupUserClients(0);
         var serverDto = await CreateServer(clients[0]);

@@ -1,5 +1,4 @@
 using Conflux.Application.Dto;
-using Conflux.Domain.Dto;
 using Conflux.Domain.Entities;
 using Mapster;
 
@@ -11,8 +10,5 @@ public sealed class MappingConfiguration : IRegister {
         config.NewConfig<Emoji, EmojiDto>();
         
         config.NewConfig<CommunityServer, ServerIdentityDto>();
-
-        config.NewConfig<Channel, ServerChannelIdentityDto>()
-            .Map(d => d.CategoryId, s => s.ChannelCategoryId);
     }
 }

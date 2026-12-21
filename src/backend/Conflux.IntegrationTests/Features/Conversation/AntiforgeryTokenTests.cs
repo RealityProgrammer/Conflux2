@@ -20,6 +20,7 @@ public sealed class AntiforgeryTokenTests : IntegrationTestsBase {
         var client = Factory.CreateClient();
         
         await QuickSetupUser(client, 1);
+        RemoveAntiforgeryToken(client);
 
         using var request = new HttpRequestMessage(method, url);
         using var response = await client.SendAsync(request);

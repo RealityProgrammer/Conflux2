@@ -38,7 +38,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task CreateServer_Idempotency_OnlyStoresOnce() {
+    public async Task CreateServer_Idempotency_OnlyCreatesOnce() {
         var client = Factory.CreateClient();
 
         await QuickSetupUser(client, 1);

@@ -32,7 +32,7 @@ public sealed class IdempotencyTests : IntegrationTestsBase {
     }
 
     [Test]
-    public async Task CreateRole_Idempotency_OnlyStoresOnce() {
+    public async Task CreateRole_Idempotency_OnlyCreatesOnce() {
         var clients = await QuickSetupUserClients(0);
         var serverDto = await CreateServer(clients[0]);
 
